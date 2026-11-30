@@ -68,10 +68,34 @@ jobs:
       # ---- offline maps: the catalog of countries (offline-pack.yml), and the packs marked `site`
       # in scripts/offline/regions.json copied from their release so the browser can download them
       - uses: actions/cache/restore@v4
+        id: catalog
         with:
           path: offline-catalog
           key: offline-catalog-v1-newest
           restore-keys: offline-catalog-v1-
+      # The Actions cache forgets what has not been used for a week: then the catalog is put
+      # together again from the entry each region's release keeps, and kept in the cache again.
+      - name: The offline maps catalog from the releases
+        if: steps.catalog.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_REPO: ${{ env.SITE_REPO }}
+        run: |
+          mkdir -p offline-entries
+          for id in $(node -p 'require("./scripts/offline/regions.json").regions.map((r) => r.id).join(" ")'); do
+            gh release download "maps-$id" -R "$SITE_REPO" -p entry.json -D "offline-entries/$id" --clobber 2>/dev/null || true
+          done
+          if ls offline-entries/*/entry.json >/dev/null 2>&1; then
+            mkdir -p offline-catalog
+            node scripts/offline/make-catalog.mjs offline-entries - offline-catalog/catalog.json
+          else
+            echo "::notice::No offline maps on the releases yet."
+          fi
+      - uses: actions/cache/save@v4
+        if: steps.catalog.outputs.cache-matched-key == '' && hashFiles('offline-catalog/catalog.json') != ''
+        with:
+          path: offline-catalog
+          key: offline-catalog-v1-${{ github.run_id }}-${{ github.run_attempt }}
       # Before the first catalog: the single pack the older workflow kept in the cache.
       - uses: actions/cache/restore@v4
         if: hashFiles('offline-catalog/catalog.json') == ''
