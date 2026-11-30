@@ -1,57 +1,15 @@
 /**
- * How the 3D junction view frames the junction from where the driver is: the camera stands over
- * the car's real position on the approach (from 300 m out, when the view comes up), raised above
- * the road, and zooms so the splits ahead fill the middle of the view, between the signs at the
- * top and the chips at the bottom. Far out it is a long lens, so the junction looks as it does
- * from the car, only larger; it widens as the car comes nearer.
+ * How the 3D junction view looks at the junction: from the driver's seat, moving along the road
+ * with the car. The camera rides a little behind and above the car (which is on the route line, in
+ * the lanes to be in), straight back along the way the car is heading, and looks along the road
+ * ahead, through bends, the way a driver does. It keeps the
+ * road ahead (up to the horizon, or the top of a climb) just under the signs at the top of the
+ * view, and the car just above the chips at the bottom, so the lanes between the two are as large
+ * as the view allows. Far out it closes in a little, like a short zoom, and opens up near the split.
+ *
+ * The map mode (zoomMap.ts) shares the weights at the end for where it looks.
  */
-import { angleDiff, clamp, lerp, smoothstep } from '../geo/geo';
-
-/** A point the view should show (scene metres; h is height), with how much it counts (0 to 1). */
-export interface FocusPoint {
-  x: number;
-  y: number;
-  h: number;
-  w: number;
-  /**
-   * Whether it must fit up and down too (the junction's own split; points of other splits only
-   * need to fit across, and may run under the signs or the chips).
-   */
-  v?: boolean;
-}
-
-export interface FrameInput {
-  /** Camera position (scene metres) and height. */
-  x: number;
-  y: number;
-  h: number;
-  /** Direction of travel at the camera (degrees from north). */
-  heading: number;
-  points: FocusPoint[];
-  /** Width / height of the view. */
-  aspect: number;
-  /** The part of the view's height the junction should sit in (0 = top, 1 = bottom). */
-  band: [number, number];
-  /** Horizontal field of view limits (degrees). */
-  hfovMin: number;
-  hfovMax: number;
-  /**
-   * The zoom for the distance (horizontal field of view, degrees): the view is at least this
-   * close, and opens wider only where the junction would not fit.
-   */
-  hfov?: number;
-  /** The point that goes to the middle of the band (the split), when not the middle of the points. */
-  aim?: { x: number; y: number; h: number };
-}
-
-export interface Frame {
-  /** Where the camera looks: compass direction and angle below the horizon (degrees). */
-  yaw: number;
-  pitch: number;
-  /** Vertical and horizontal field of view (degrees). */
-  vfov: number;
-  hfov: number;
-}
+import { angleDiff, clamp, lerp, smoothstep, xyBearing, type XY } from '../geo/geo';
 
 const RAD = Math.PI / 180;
 
@@ -63,90 +21,207 @@ export function vfovOf(hfov: number, aspect: number): number {
   return (2 * Math.atan(Math.tan((hfov * RAD) / 2) / aspect)) / RAD;
 }
 
+/** A line of the scene with heights, its points at `s` metres along the route (0 at the split). */
+export interface PathXYH {
+  pts: XY[];
+  h: number[];
+  s: number[];
+}
+
 /**
- * Aim and zoom so the points fill the band. Points that count fully set the box; points that
- * count partly (fading in as they come into view, out as the car reaches them) widen it partly,
- * so the camera never jumps.
+ * The point `s` metres along the route on a path, with its height and the direction of travel
+ * there (a unit vector). Before the first point and past the last it carries on straight, level.
  */
-export function frameFocus(f: FrameInput): Frame {
-  const pts = f.points.map((p) => {
-    const dx = p.x - f.x;
-    const dy = p.y - f.y;
-    const r = Math.max(1, Math.hypot(dx, dy));
-    const az = angleDiff(f.heading, Math.atan2(dx, dy) / RAD);
-    const el = Math.atan2(p.h - f.h, r) / RAD;
-    return { az, el, w: clamp(p.w, 0, 1), v: p.v !== false };
-  });
-  const core = pts.filter((p) => p.w >= 0.999);
-  const base = core.length ? core : pts.filter((p) => p.w > 0);
-  if (!base.length) {
-    const vfov = vfovOf(f.hfovMax, f.aspect);
-    return { yaw: f.heading, pitch: 8, vfov, hfov: f.hfovMax };
-  }
-  const vBase = base.some((p) => p.v) ? base.filter((p) => p.v) : base;
-  let azMin = Math.min(...base.map((p) => p.az));
-  let azMax = Math.max(...base.map((p) => p.az));
-  let elMin = Math.min(...vBase.map((p) => p.el));
-  let elMax = Math.max(...vBase.map((p) => p.el));
-  if (core.length) {
-    // Partly counted points stretch the box by their share of the way out.
-    const [a0, a1, e0, e1] = [azMin, azMax, elMin, elMax];
-    for (const p of pts) {
-      if (p.w <= 0 || p.w >= 0.999) continue;
-      azMin = Math.min(azMin, lerp(clamp(p.az, a0, a1), p.az, p.w));
-      azMax = Math.max(azMax, lerp(clamp(p.az, a0, a1), p.az, p.w));
-      if (!p.v) continue;
-      elMin = Math.min(elMin, lerp(clamp(p.el, e0, e1), p.el, p.w));
-      elMax = Math.max(elMax, lerp(clamp(p.el, e0, e1), p.el, p.w));
+export function along(path: PathXYH, s: number): { p: XY; h: number; dir: XY } {
+  const { pts, h, s: ss } = path;
+  const n = pts.length;
+  if (n === 0) return { p: [0, 0], h: 0, dir: [0, 1] };
+  if (n === 1) return { p: pts[0], h: h[0] ?? 0, dir: [0, 1] };
+  // The segment that holds s (the first or last one past the ends), skipping repeated points.
+  let i: number;
+  if (s <= ss[0]) i = 0;
+  else if (s >= ss[n - 1]) i = n - 2;
+  else {
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (ss[mid] <= s) lo = mid;
+      else hi = mid;
     }
+    i = lo;
   }
-  const [b0, b1] = f.band;
-  const share = Math.max(0.2, b1 - b0);
-  // The aim: the split, or the middle of the box.
-  let aimAz = (azMin + azMax) / 2;
-  let aimEl = (elMin + elMax) / 2;
-  if (f.aim) {
-    const dx = f.aim.x - f.x;
-    const dy = f.aim.y - f.y;
-    aimAz = clamp(angleDiff(f.heading, Math.atan2(dx, dy) / RAD), azMin, azMax);
-    aimEl = Math.atan2(f.aim.h - f.h, Math.max(1, Math.hypot(dx, dy))) / RAD;
-  }
-  // Wide enough for the box either side of the aim (with a margin); with a zoom for the distance,
-  // the box may run under the signs or the chips up and down, so only its width counts then.
-  const needH = 2 * Math.max(aimAz - azMin, azMax - aimAz) * 1.12 + 2;
-  const needV = (2 * Math.max(aimEl - elMin, elMax - aimEl)) / share + 1;
-  let hfov = f.hfov != null ? Math.max(f.hfov, needH, hfovOf(needV * 0.8, f.aspect)) : Math.max(needH, hfovOf(needV, f.aspect));
-  hfov = clamp(hfov, f.hfovMin, f.hfovMax);
-  const vfov = vfovOf(hfov, f.aspect);
-  // The aim goes to the middle of the band: the camera looks a little above or below it.
-  const yc = (b0 + b1) / 2;
-  const tilt = Math.atan((1 - 2 * yc) * Math.tan((vfov * RAD) / 2)) / RAD;
-  return { yaw: f.heading + aimAz, pitch: -(aimEl - tilt), vfov, hfov };
+  let a = i;
+  let b = i + 1;
+  while (b < n - 1 && ss[b] - ss[a] < 1e-6) b++;
+  while (a > 0 && ss[b] - ss[a] < 1e-6) a--;
+  const len = ss[b] - ss[a];
+  const dx = pts[b][0] - pts[a][0];
+  const dy = pts[b][1] - pts[a][1];
+  const dl = Math.hypot(dx, dy) || 1;
+  const dir: XY = [dx / dl, dy / dl];
+  if (s <= ss[0]) return { p: [pts[0][0] + dir[0] * (s - ss[0]), pts[0][1] + dir[1] * (s - ss[0])], h: h[0] ?? 0, dir };
+  if (s >= ss[n - 1]) return { p: [pts[n - 1][0] + dir[0] * (s - ss[n - 1]), pts[n - 1][1] + dir[1] * (s - ss[n - 1])], h: h[n - 1] ?? 0, dir };
+  const t = len > 0 ? clamp((s - ss[a]) / len, 0, 1) : 0;
+  return { p: [lerp(pts[a][0], pts[b][0], t), lerp(pts[a][1], pts[b][1], t)], h: lerp(h[a] ?? 0, h[b] ?? 0, t), dir };
+}
+
+export interface DriverCamInput {
+  /** The route line through the splits: the camera and the car ride on it. */
+  route: PathXYH;
+  /** Metres from the car to the split (negative once the car is past it). */
+  dist: number;
+  /** Width / height of the view. */
+  aspect: number;
+  /** The part of the view between the signs (top) and the chips (bottom): 0 is the top, 1 the bottom. */
+  band: [number, number];
+}
+
+export interface DriverCam {
+  /** Where the camera is (scene metres east, north, and height): straight behind the car. */
+  eye: { x: number; y: number; h: number };
+  /** A point ahead on the camera's axis, to look at. */
+  look: { x: number; y: number; h: number };
+  /** Compass direction of the view and its angle above the horizon (degrees; negative looks down). */
+  yaw: number;
+  pitch: number;
+  /** Vertical and horizontal field of view (degrees). */
+  vfov: number;
+  hfov: number;
+  /** The car on the route line: position, height, compass heading and slope (rise per metre). */
+  car: { x: number; y: number; h: number; heading: number; slope: number };
+  /** How far behind the car the camera rides (metres) and how high above the road. */
+  back: number;
+  height: number;
+}
+
+/** How high above the road the camera rides `d` metres before the split: higher far out. */
+export function driverHeight(d: number): number {
+  return clamp(6.5 + 0.015 * d, 6.5, 11);
+}
+
+/** The horizontal field of view `d` metres before the split: a little closed in far out (degrees). */
+export function driverFov(d: number): number {
+  return clamp(64 - 0.05 * d, 48, 64);
+}
+
+/** How far ahead along the road the camera looks `d` metres before the split (metres). */
+export function lookAhead(d: number): number {
+  return clamp(40 + 0.35 * d, 40, 150);
 }
 
 /**
- * The zoom for a distance (horizontal field of view, degrees): about 80 m across at the split,
- * a long lens far out (14° at 300 m), opening to a normal view near it.
+ * Never closer behind the car than this, nor further: further back, on a bend or among flyovers,
+ * the camera would lose the car behind the road's turn or a pier.
  */
-export function zoomFor(d: number): number {
-  return (2 * Math.atan(40 / (d + 25))) / RAD;
+const BACK_MIN = 12;
+const BACK_MAX = 45;
+
+/**
+ * The driver's view `dist` metres before the split. The height and zoom come from the distance;
+ * the camera tilts so the top of the road ahead lands just under the signs, and rides as far behind
+ * the car as puts the car just above the chips. Where the signs and chips leave little room
+ * between them, the view opens wider rather than the camera falling further back.
+ */
+export function driverCamera(f: DriverCamInput): DriverCam {
+  const d = f.dist;
+  const sCar = -d;
+  const route = f.route;
+  const car = along(route, sCar);
+  const fore = along(route, sCar + 4);
+  const aft = along(route, sCar - 4);
+  const heading = xyBearing(fore.p[0] - aft.p[0], fore.p[1] - aft.p[1]);
+  const hx = Math.sin(heading * RAD);
+  const hy = Math.cos(heading * RAD);
+  const slope = (fore.h - aft.h) / 8;
+  const height = driverHeight(d);
+  const aspect = Math.max(0.3, f.aspect);
+  const [b0, b1] = f.band;
+  const span = Math.max(0.2, b1 - b0);
+  const yTop = b0 + 0.06 * span;
+  const yCar = b1 - 0.1 * span;
+  // Behind the car, but not off the start of what the scene draws.
+  const backLimit = clamp(sCar - route.s[0] + 12, BACK_MIN, BACK_MAX);
+  // The zoom for the distance, kept within sensible bounds up and down on very tall or wide views.
+  const vfov0 = clamp(vfovOf(driverFov(d), aspect), 24, 64);
+  const vfovMax = Math.min(64, vfov0 * 1.5);
+  let vfov = vfov0;
+  // Straight back from the car (not back along the road, which on a bend or a loop would turn the
+  // camera away from it), at its height over the road there, and never below the car.
+  const eyeAt = (b: number) => {
+    const p: XY = [car.p[0] - hx * b, car.p[1] - hy * b];
+    return { p, h: Math.max(along(route, sCar - b).h + height, car.h + 2.5) };
+  };
+  let back = Math.min(30, backLimit);
+  let pitch = 0;
+  let eye = eyeAt(back);
+  let eyeH = eye.h;
+  for (let round = 0; round < 8; round++) {
+    const T = Math.tan((vfov * RAD) / 2);
+    let want = back;
+    // The tilt and the distance behind depend on each other a little: settle them in a few rounds.
+    for (let k = 0; k < 4; k++) {
+      eye = eyeAt(back);
+      eyeH = eye.h;
+      const top = topElevation(route, sCar, eye.p, eyeH);
+      pitch = top - Math.atan((0.5 - yTop) * 2 * T) / RAD;
+      const elCar = pitch + Math.atan((0.5 - yCar) * 2 * T) / RAD;
+      const drop = Math.max(0.5, eyeH - car.h);
+      want = elCar < -0.5 ? drop / Math.tan(-elCar * RAD) : Infinity;
+      back = clamp(want, BACK_MIN, backLimit);
+    }
+    // Room enough for the camera to stay close behind: done. Otherwise a wider view, up to a point.
+    if (want <= backLimit + 0.5 || backLimit < BACK_MAX || vfov >= vfovMax) break;
+    vfov = Math.min(vfovMax, vfov * 1.08);
+  }
+  const hfov = hfovOf(vfov, aspect);
+  eye = eyeAt(back);
+  eyeH = eye.h;
+  // Along the road ahead: towards a point on it, further out the further the split, but never so
+  // far round a bend that the car leaves the middle of the view.
+  const ahead = along(route, sCar + lookAhead(d));
+  const toAhead = xyBearing(ahead.p[0] - eye.p[0], ahead.p[1] - eye.p[1]);
+  const turn = clamp(angleDiff(heading, toAhead), -0.3 * hfov, 0.3 * hfov);
+  const yaw = (heading + turn + 360) % 360;
+  const yr = yaw * RAD;
+  const pr = pitch * RAD;
+  const L = 100;
+  return {
+    eye: { x: eye.p[0], y: eye.p[1], h: eyeH },
+    look: { x: eye.p[0] + Math.sin(yr) * Math.cos(pr) * L, y: eye.p[1] + Math.cos(yr) * Math.cos(pr) * L, h: eyeH + Math.sin(pr) * L },
+    yaw,
+    pitch,
+    vfov,
+    hfov,
+    car: { x: car.p[0], y: car.p[1], h: car.h, heading, slope },
+    back,
+    height,
+  };
 }
 
-/** How high the camera stands over the car, `d` metres before the split (metres). */
-export function cameraHeight(d: number, climbing: boolean): number {
-  // About 16° above the split far out (over the flyovers in between), steeper close to it.
-  const h = clamp(10 + 0.25 * d, 18, 90);
-  // Up a ramp: lower, so the climb is seen rising ahead rather than lying flat from above.
-  return climbing ? Math.max(11, h * 0.62) : h;
+/**
+ * The highest the road ahead of the car rises in the view from the eye (degrees above the
+ * horizon), or the horizon itself: the top of a climb ahead stays in view, and on the level the
+ * road runs on to the horizon.
+ */
+function topElevation(route: PathXYH, sCar: number, eye: XY, eyeH: number): number {
+  let top = 0;
+  for (let s = sCar + 10; s <= sCar + 420; s += 10) {
+    const q = along(route, s);
+    const r = Math.hypot(q.p[0] - eye[0], q.p[1] - eye[1]);
+    if (r < 5) continue;
+    top = Math.max(top, Math.atan2(q.h + 1 - eyeH, r) / RAD);
+  }
+  return top + 0.4;
 }
 
-/** How much a point `ahead` metres in front of the camera counts: not at all once the car is on it. */
+/** How much a point `ahead` metres in front of the car counts: not at all once the car is on it. */
 export function aheadWeight(ahead: number): number {
   return smoothstep(5, 30, ahead);
 }
 
 /**
- * How much a split counts for where the view looks, `ahead` metres in front of the car: the
+ * How much a split counts for where the map mode looks, `ahead` metres in front of the car: the
  * junction's own always; another one fully from about 140 m and not at all within 60 m, so a
  * split close in front of the car does not pull the view wide (its pin still shows while it is in
  * view) while the junction is still a long way off.

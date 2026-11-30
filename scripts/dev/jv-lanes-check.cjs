@@ -102,7 +102,7 @@ const COLOURS = {
       const off0 = r.pulseTex?.offset.y;
       await sleep(400);
       const off1 = r.pulseTex?.offset.y;
-      const running3d = !!r.pulseRaf;
+      const running3d = !!r.loopRaf;
       const c = a.engine.junctions.find((j) => j.id === a.activeJ);
       a.settings.jvMode = 'map';
       a.showJunction(c, true);
@@ -116,7 +116,7 @@ const COLOURS = {
       await sleep(300);
       a.panel.hide();
       await sleep(300);
-      return { off0, off1, running3d, flat, runningMap, ribbon, stopped: !r.pulseRaf && !a.zoom.pulseRaf };
+      return { off0, off1, running3d, flat, runningMap, ribbon, stopped: !r.loopRaf && !a.zoom.pulseRaf };
     });
     check(`${appearance}: impulses run along the 3D arrow while it shows`, pulse.off0 !== pulse.off1 && pulse.running3d, pulse);
     check(`${appearance}: and along the route in the map mode (the flat line and the 3D ribbon)`, pulse.runningMap && pulse.flat >= 1 && pulse.ribbon, pulse);

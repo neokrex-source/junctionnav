@@ -1014,6 +1014,9 @@ button { cursor: pointer; }
 .jv-pin.is-left > span, .jv-pin.is-right > span { bottom: auto; top: 0; transform: translateY(-50%); }
 .jv-pin.is-left > span { left: auto; right: calc(var(--stem) + 6px); }
 .jv-pin.is-right > span { left: calc(var(--stem) + 6px); }
+/* Above or below its point, a tag can lean off to one side of its stem, clear of a neighbour. */
+.jv-pin.lean-r > span { transform: translateX(-10px); }
+.jv-pin.lean-l > span { transform: translateX(calc(10px - 100%)); }
 .jv-pin.is-dot::after, .jv-pin.is-dot > span { display: none; }
 .jv[data-compact="true"] .jv-pin > span { font-size: 11px; padding: 3px 6px; }
 .jv[data-compact="true"] .jv-pin::before { left: -5px; top: -5px; width: 10px; height: 10px; }

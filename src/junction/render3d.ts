@@ -1,17 +1,19 @@
 /**
- * Perspective "junction view" renderer. Draws the junction scene from a camera
- * placed on the approach road, looking ahead at the split, with the driving
- * line drawn as a large arrow. Uses unlit materials for an illustration look.
+ * Perspective "junction view" renderer. Draws the junction scene from the driver's view: a camera
+ * riding behind the car along the route and looking along the road ahead (framing.ts), with the
+ * car on the road and the driving line drawn as a large arrow from under it. Uses unlit materials
+ * for an illustration look.
  */
 import * as THREE from 'three';
-import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, smoothstep, xyAt, type XY } from '../geo/geo';
+import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, xyAt, type XY } from '../geo/geo';
 import type { GroundMap } from './groundMap';
 import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround, type SceneSplit } from './scene';
 import { signCanvas, type SignTheme } from './signs';
 import { buildSurroundings, surroundPalette } from './surroundRender';
 import { inTheme } from '../theme/tint';
 import { motionOk, PULSE_PERIOD, PULSE_SPEED, pulseTexture } from './pulse';
-import { aheadWeight, cameraHeight, frameFocus, splitWeight, zoomFor, type FocusPoint } from './framing';
+import { driverCamera, type DriverCam } from './framing';
+import { themeFor } from '../theme/palette';
 
 export interface JvPalette {
   skyTop: string;
@@ -132,25 +134,20 @@ export function jvPalette(night: boolean): JvPalette {
   return night ? inTheme(NIGHT, true, NIGHT_SET) : inTheme(DAY, false, DAY_SET);
 }
 
-/**
- * The camera follows the car: it stands over the car's real position on the approach, from 300 m
- * out (when the view comes up) to this close to the split, where it stops so the split stays in
- * view to the end.
- */
-export const CAM_NEAR = 40;
-/** The furthest the camera stands back (the approach is drawn a little further). */
+/** How far before the split the view can start (the approach is drawn a little further). */
 export const CAM_FAR = 320;
 const GANTRY_S = -8;
-
+const RAD = Math.PI / 180;
 /**
- * How the camera looks at a scene. Where the route climbs (onto a flyover, or a ramp up to an
- * elevated expressway) it stands lower over the car and the view takes in the whole climb, so
- * the ramp is seen rising ahead instead of lying flat seen from above.
+ * The car icon on the road: about this share of the view's width, like the car icon on the map
+ * (within these sizes, metres across), and how far it floats over the road.
  */
-export function climbView(jv: Pick<JunctionScene, 'vertical' | 'profile' | 'kind'>, d = 150): { height: number; to: number } {
-  const up = jv.vertical === 'up';
-  return { height: cameraHeight(d, up), to: up ? clamp(jv.profile.peak.s + 20, 70, 200) : 70 };
-}
+const CAR_SHARE = 0.15;
+const CAR_MIN = 2.6;
+const CAR_MAX = 6.5;
+const CAR_LIFT = 0.45;
+/** The angle the car icon is seen at, at least (degrees between the line of sight and its face). */
+const CAR_SEEN = 38;
 
 /**
  * Heights are drawn this much taller than they are (as the map mode does, at 1.8), so a 7 m
@@ -179,6 +176,64 @@ export function splitsOf(jv: JunctionScene): SceneSplit[] {
   const r = jv.route;
   const i = Math.max(0, r.s.findIndex((v) => v >= 0));
   return r.pts[i] ? [{ s: 0, p: r.pts[i], h: r.h[i] ?? 0, side: 'both', route: true }] : [];
+}
+
+type Box = [number, number, number, number];
+type PinSpot = 'up' | 'left' | 'right' | 'down';
+/**
+ * Where a pin's tag goes from its point: above, below or beside it, the stem's length (px) and,
+ * above or below, whether the tag leans off to the right (1) or the left (-1) of its stem.
+ */
+type PinPlace = [PinSpot, number, -1 | 0 | 1];
+/** How far a leaning tag reaches back past its stem (px). */
+const LEAN_BACK = 10;
+
+/**
+ * Where a pin's tag can go, in order: on the side its road leaves to (a road off to the left has
+ * its tag on the left, or above or below leaning left), the route's own above or below its point;
+ * then the other places, short stems before long ones.
+ */
+function pinTries(sp: SceneSplit): PinPlace[] {
+  const side: 'left' | 'right' | null = sp.route || sp.side === 'both' ? null : sp.side;
+  if (!side)
+    return [
+      ['up', 18, 0],
+      ['up', 18, 1],
+      ['up', 18, -1],
+      ['down', 12, 0],
+      ['down', 12, 1],
+      ['down', 12, -1],
+      ['left', 12, 0],
+      ['right', 12, 0],
+      ['up', 43, 0],
+      ['down', 36, 0],
+      ['down', 36, 1],
+      ['down', 36, -1],
+      ['left', 40, 0],
+      ['right', 40, 0],
+      ['up', 68, 0],
+      ['down', 60, 0],
+      ['left', 75, 0],
+      ['right', 75, 0],
+    ];
+  const lean = side === 'left' ? -1 : 1;
+  const other = side === 'left' ? 'right' : 'left';
+  return [
+    [side, 12, 0],
+    ['up', 18, lean],
+    ['down', 12, lean],
+    [side, 40, 0],
+    ['up', 18, 0],
+    ['down', 12, 0],
+    ['up', 43, lean],
+    ['down', 36, lean],
+    [side, 75, 0],
+    [other, 12, 0],
+    [other, 40, 0],
+    ['up', 68, 0],
+    ['down', 60, 0],
+    [other, 75, 0],
+  ];
 }
 
 /** Accumulates triangles per material so the scene is a handful of draw calls. */
@@ -269,12 +324,19 @@ export class JunctionRenderer {
   private palette: JvPalette = DAY;
   private night = false;
   private theme: SignTheme | null = null;
-  /** Real distance from the car to the split (metres). */
+  /** Real distance from the car to the split (metres; negative once past it), as last given. */
   private dist = 300;
-  /** What the view frames: the route through the splits and the other ways off it. */
-  private focus: (FocusPoint & { s: number; split: number })[] = [];
-  /** The splits the camera aims between. */
-  private aimSplits: SceneSplit[] = [];
+  /** The distance as drawn: it glides from one update to the next, as the car icon on the map does. */
+  private shown = 300;
+  private glide: { from: number; to: number; t0: number; dur: number } | null = null;
+  private distAt = 0;
+  /** The camera as last placed. */
+  private cam: DriverCam | null = null;
+  /** The car on the road: the map's car icon, lying in the lanes to be in. */
+  private car: THREE.Mesh | null = null;
+  private carAxes = { f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), b: new THREE.Vector3() };
+  /** The car icon's box on screen (pixels), which the pins keep clear of. */
+  private carBox: [number, number, number, number] | null = null;
   private arrowGroup = new THREE.Group();
   private arrowFrom = Infinity;
   private width = 0;
@@ -285,8 +347,8 @@ export class JunctionRenderer {
   private arrowMats: THREE.MeshBasicMaterial[] = [];
   private pulseTex: THREE.CanvasTexture | null = null;
   private pulseMat: THREE.MeshBasicMaterial | null = null;
-  private pulseRaf = 0;
-  private pulseLast = 0;
+  private loopRaf = 0;
+  private loopLast = 0;
   /** HTML labels for nearby roads, places and stops, positioned over the canvas each frame. */
   readonly labelLayer: HTMLDivElement;
   private labelEls: HTMLDivElement[] = [];
@@ -343,46 +405,93 @@ export class JunctionRenderer {
     this.palette = jvPalette(night);
     this.clear();
     this.build();
-    this.buildFocus();
     this.arrowFrom = Infinity;
+    // A new scene: the next distance places the car straight away, without a glide.
+    this.distAt = 0;
+    this.glide = null;
     this.requestRender();
-    this.startPulse();
+    this.startLoop();
   }
 
-  /** Runs the impulses along the arrow while the view is on screen (stops by itself when it is not). */
-  private startPulse() {
-    if (this.pulseRaf || !this.pulseTex || !this.renderer || !motionOk()) return;
-    this.pulseLast = 0;
-    this.pulseRaf = requestAnimationFrame(this.pulseFrame);
+  /**
+   * Runs while the view is on screen and something moves: the camera gliding along the road
+   * between updates, and the impulses along the arrow. Stops by itself when neither does, or when
+   * the view is not on screen (closed, or the map mode showing) until it comes back.
+   */
+  private startLoop() {
+    if (this.loopRaf || !this.renderer || !this.jv) return;
+    this.loopLast = 0;
+    this.loopRaf = requestAnimationFrame(this.loopFrame);
   }
 
-  private pulseFrame = (now: number) => {
-    this.pulseRaf = 0;
-    // Not on screen (the view closed, or the map mode showing): stop until the view comes back.
-    if (!this.jv || !this.pulseTex || this.lost || !this.canvas.isConnected || this.canvas.offsetParent === null) return;
-    this.pulseRaf = requestAnimationFrame(this.pulseFrame);
-    // About 25 frames a second, and nothing while the app is in the background.
-    if (document.hidden || now - this.pulseLast < 40) return;
-    const dt = this.pulseLast ? Math.min(0.2, (now - this.pulseLast) / 1000) : 0;
-    this.pulseLast = now;
-    this.pulseTex.offset.y = (this.pulseTex.offset.y - (dt * PULSE_SPEED) / PULSE_PERIOD) % 1;
+  private loopFrame = (now: number) => {
+    this.loopRaf = 0;
+    if (!this.jv || this.lost || !this.canvas.isConnected || this.canvas.offsetParent === null) return;
+    if (!this.pulseTex && !this.glide) return;
+    this.loopRaf = requestAnimationFrame(this.loopFrame);
+    // About 30 frames a second while the camera glides (25 for the impulses alone), and nothing
+    // while the app is in the background.
+    if (document.hidden || now - this.loopLast < (this.glide ? 30 : 40)) return;
+    const dt = this.loopLast ? Math.min(0.2, (now - this.loopLast) / 1000) : 0;
+    this.loopLast = now;
+    if (this.pulseTex) this.pulseTex.offset.y = (this.pulseTex.offset.y - (dt * PULSE_SPEED) / PULSE_PERIOD) % 1;
     this.render();
   };
 
-  /** Real distance from the car to the split in metres: the camera stands over the car. */
+  /**
+   * Real distance from the car to the split in metres (negative once the car is past it). The
+   * camera rides along the road with the car: it glides there from where it was over the time
+   * since the last update, as the car icon on the map does.
+   */
   setDistance(d: number) {
-    const nd = Math.max(0, d);
-    this.startPulse();
-    if (Math.abs(nd - this.dist) < 0.25 && this.arrowFrom !== Infinity) return;
-    this.dist = nd;
+    if (!Number.isFinite(d)) return;
+    const now = performance.now();
+    const since = now - this.distAt;
+    this.distAt = now;
+    this.dist = d;
+    const from = this.shown;
+    if (!motionOk() || since > 3000 || Math.abs(d - from) > 250) {
+      this.shown = d;
+      this.glide = null;
+    } else if (Math.abs(d - from) > 0.05) this.glide = { from, to: d, t0: now, dur: clamp(since * 1.05, 100, 1100) };
     this.requestRender();
+    this.startLoop();
   }
 
-  /** Where the camera stands: the car's distance before the split, within what the scene covers. */
-  private camDist(): number {
-    const c = this.jv?.camera;
-    const len = c ? c.s[c.s.length - 1] - c.s[0] : CAM_FAR;
-    return clamp(this.dist, CAM_NEAR, Math.max(CAM_NEAR, Math.min(CAM_FAR, len - 5)));
+  /** Where the car is drawn: metres before the split, within what the scene covers. */
+  private carDist(): number {
+    return clamp(this.shown, -CAM_FAR, CAM_FAR + 10);
+  }
+
+  /** Moves the drawn distance on along its glide. */
+  private advance(now: number) {
+    const g = this.glide;
+    if (!g) return;
+    const t = clamp((now - g.t0) / g.dur, 0, 1);
+    this.shown = lerp(g.from, g.to, t);
+    if (t >= 1) this.glide = null;
+  }
+
+  /** Where the camera and the car are, for the checks: the camera's place and aim, the car's distance and its spot in the view. */
+  viewState() {
+    const cam = this.cam;
+    if (!cam) return null;
+    const p = W(cam.car.x, cam.car.y, cam.car.h + CAR_LIFT);
+    this.v3.set(p[0], p[1], p[2]).project(this.camera);
+    return {
+      target: Math.round(this.dist * 10) / 10,
+      car: Math.round(this.carDist() * 10) / 10,
+      back: Math.round(cam.back * 10) / 10,
+      height: Math.round(cam.height * 10) / 10,
+      yaw: Math.round(cam.yaw * 10) / 10,
+      pitch: Math.round(cam.pitch * 10) / 10,
+      heading: Math.round(cam.car.heading * 10) / 10,
+      hfov: Math.round(cam.hfov * 10) / 10,
+      eye: [Math.round(cam.eye.x * 10) / 10, Math.round(cam.eye.y * 10) / 10, Math.round(cam.eye.h * 10) / 10],
+      carAt: [Math.round(cam.car.x * 10) / 10, Math.round(cam.car.y * 10) / 10],
+      carScreen: [Math.round(((this.v3.x + 1) / 2) * 1000) / 1000, Math.round(((1 - this.v3.y) / 2) * 1000) / 1000],
+      gliding: !!this.glide,
+    };
   }
 
   resize() {
@@ -412,6 +521,7 @@ export class JunctionRenderer {
   render() {
     if (!this.renderer || !this.jv || this.lost) return;
     this.resize();
+    this.advance(performance.now());
     this.updateCamera();
     this.renderer.render(this.scene3, this.camera);
     this.updateLabels();
@@ -467,7 +577,14 @@ export class JunctionRenderer {
     this.updatePins();
   }
 
-  /** The pins over the splits ahead, nearest first, lifted clear of each other and of the signs. */
+  /** Where each split's tag went last time (by its place along the route), so tags keep their places. */
+  private pinSpots = new Map<number, PinPlace>();
+
+  /**
+   * The pins over the splits ahead, each with its distance, nearest first: the tags on the side
+   * their road leaves to where they can, clear of each other, of the other points and stems, of
+   * the car and of the signs. A tag stays where it was while that spot is still clear.
+   */
   private updatePins() {
     const jv = this.jv;
     let used = 0;
@@ -476,12 +593,10 @@ export class JunctionRenderer {
       const Ht = this.height;
       const top = this.topInset;
       const bottom = Ht - Math.max(0, this.bottomInset - 8);
-      const placed: [number, number, number, number][] = [];
-      let lastTagged = -Infinity;
       // Where every split ahead lands in the view first, so no tag covers another split's point.
       const seen: { sp: SceneSplit; ahead: number; x: number; y: number }[] = [];
       for (const sp of splitsOf(jv)) {
-        const ahead = sp.s + this.dist;
+        const ahead = sp.s + this.carDist();
         if (ahead < 12 || seen.length >= 5) continue;
         const wp = W(sp.p[0], sp.p[1], sp.h + 0.3);
         this.v3.set(wp[0], wp[1], wp[2]).project(this.camera);
@@ -491,45 +606,77 @@ export class JunctionRenderer {
         if (x < 10 || x > Wd - 10 || y < top + 14 || y > bottom) continue;
         seen.push({ sp, ahead, x, y });
       }
-      const dots: [number, number, number, number][] = seen.map((q) => [q.x - 8, q.y - 8, q.x + 8, q.y + 8]);
-      for (const [k, { sp, ahead, x, y }] of seen.entries()) {
-        // A split within a few metres of the last one tagged keeps just its point.
-        const tagged = sp.s - lastTagged > 28;
-        const label = tagged ? this.pinLabel(ahead) : '';
-        const compact = (this.container.closest('.jv') as HTMLElement | null)?.dataset.compact === 'true';
-        const tw = label.length * (compact ? 6.4 : 7.4) + (compact ? 14 : 18);
-        const th = compact ? 18 : 22;
-        // Above the point, beside it, higher or below it: wherever the tag is clear of the others
-        // and of the signs.
-        type Spot = 'up' | 'left' | 'right' | 'down';
-        let stem = 18;
-        let spot: Spot = 'up';
-        if (tagged) {
-          const tries: [Spot, number][] = [
-            ['up', 18],
-            ['left', 12],
-            ['right', 12],
-            ['up', 43],
-            ['down', 16],
-            ['down', 41],
-            ['up', 68],
-          ];
-          const rectOf = (k: Spot, st: number): [number, number, number, number] =>
-            k === 'up'
-              ? [x - tw / 2, y - st - th, x + tw / 2, y - st]
-              : k === 'down'
-                ? [x - tw / 2, y + st, x + tw / 2, y + st + th]
-                : k === 'left'
-                  ? [x - st - tw, y - th / 2, x - st, y + th / 2]
-                  : [x + st, y - th / 2, x + st + tw, y + th / 2];
-          const hits = (r: [number, number, number, number], q: [number, number, number, number]) => r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 2 && r[3] > q[1] - 2;
-          const fits = (r: [number, number, number, number]) =>
-            r[1] >= top && r[3] <= Ht - 4 && r[0] >= 2 && r[2] <= Wd - 2 && !placed.some((q) => hits(r, q)) && !dots.some((q, j) => j !== k && hits(r, q));
-          const ok = tries.find(([k, st]) => fits(rectOf(k, st))) ?? (['up', 18] as [Spot, number]);
-          [spot, stem] = ok;
-          placed.push(rectOf(spot, stem));
-          lastTagged = sp.s;
+      const dots: Box[] = seen.map((q) => [q.x - 8, q.y - 8, q.x + 8, q.y + 8]);
+      // And nothing over the car.
+      if (this.carBox) dots.push(this.carBox);
+      // A split within a few metres of the last one with a tag keeps just its point.
+      let lastTagged = -Infinity;
+      const tagged = seen.map(({ sp }) => {
+        const t = sp.s - lastTagged > 28;
+        if (t) lastTagged = sp.s;
+        return t;
+      });
+      const compact = (this.container.closest('.jv') as HTMLElement | null)?.dataset.compact === 'true';
+      const th = compact ? 18 : 22;
+      const hits = (r: Box, q: Box) => r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 2 && r[3] > q[1] - 2;
+      const placed: Box[] = [];
+      const stems: Box[] = [];
+      const spots = new Map<number, PinPlace>();
+      for (let k = 0; k < seen.length; k++) {
+        if (!tagged[k]) continue;
+        const { sp, ahead, x, y } = seen[k];
+        const tw = this.pinLabel(ahead).length * (compact ? 6.4 : 7.4) + (compact ? 14 : 18);
+        // The tag starts 6 px past the end of its stem, which starts at the point's edge; above or
+        // below, it is centred on the stem or leans off to one side of it.
+        const rectOf = ([k, st, lean]: PinPlace): Box => {
+          const x0 = lean > 0 ? x - LEAN_BACK : lean < 0 ? x + LEAN_BACK - tw : x - tw / 2;
+          return k === 'up'
+            ? [x0, y - st - 6 - th, x0 + tw, y - st - 6]
+            : k === 'down'
+              ? [x0, y + st + 6, x0 + tw, y + st + 6 + th]
+              : k === 'left'
+                ? [x - st - 6 - tw, y - th / 2, x - st - 6, y + th / 2]
+                : [x + st + 6, y - th / 2, x + st + 6 + tw, y + th / 2];
+        };
+        const stemOf = ([k, st]: PinPlace): Box =>
+          k === 'up' ? [x - 2, y - st - 6, x + 2, y - 6] : k === 'down' ? [x - 2, y + 6, x + 2, y + st + 6] : k === 'left' ? [x - st - 6, y - 2, x - 6, y + 2] : [x + 6, y - 2, x + st + 6, y + 2];
+        // What a spot is in the way of: under the signs or off the view the most, then over another
+        // tag, the car, another split's point or another stem.
+        const cost = (pl: PinPlace) => {
+          const r = rectOf(pl);
+          const m = stemOf(pl);
+          let c = 0;
+          if (r[1] < top) c += 1000 + (top - r[1]) * 10;
+          if (r[3] > Ht - 4 || r[0] < 2 || r[2] > Wd - 2) c += 500;
+          for (const q of placed) c += (hits(r, q) ? 100 : 0) + (hits(m, q) ? 40 : 0);
+          for (const q of stems) if (hits(r, q)) c += 40;
+          dots.forEach((q, j) => {
+            if (j === k) return;
+            const car = j >= seen.length;
+            c += (hits(r, q) ? (car ? 80 : 50) : 0) + (hits(m, q) ? (car ? 20 : 40) : 0);
+          });
+          return c;
+        };
+        const key = Math.round(sp.s);
+        const prev = this.pinSpots.get(key);
+        const tries = pinTries(sp);
+        let ok: PinPlace = tries[0];
+        if (prev && cost(prev) === 0) ok = prev;
+        else {
+          let best = Infinity;
+          for (const t of tries) {
+            const c = cost(t);
+            if (c < best) [ok, best] = [t, c];
+            if (c === 0) break;
+          }
         }
+        placed.push(rectOf(ok));
+        stems.push(stemOf(ok));
+        spots.set(key, ok);
+      }
+      this.pinSpots = spots;
+      for (const [k, { sp, ahead, x, y }] of seen.entries()) {
+        const [spot, stem, lean] = spots.get(Math.round(sp.s)) ?? pinTries(sp)[0];
         let el = this.pinEls[used];
         if (!el) {
           el = document.createElement('div');
@@ -537,12 +684,12 @@ export class JunctionRenderer {
           this.pinLayer.appendChild(el);
           this.pinEls.push(el);
         }
-        el.className = `jv-pin ${sp.route ? 'is-route' : 'is-other'} is-${spot}${tagged ? '' : ' is-dot'}`;
+        el.className = `jv-pin ${sp.route ? 'is-route' : 'is-other'} is-${spot}${lean ? (lean > 0 ? ' lean-r' : ' lean-l') : ''}${tagged[k] ? '' : ' is-dot'}`;
         el.dataset.s = String(Math.round(sp.s));
         el.style.setProperty('--pin', sp.route ? this.palette.arrow : this.palette.lanesOther);
         el.style.setProperty('--stem', `${Math.round(stem)}px`);
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-        el.firstElementChild!.textContent = label;
+        el.firstElementChild!.textContent = tagged[k] ? this.pinLabel(ahead) : '';
         el.hidden = false;
         used++;
       }
@@ -552,8 +699,8 @@ export class JunctionRenderer {
 
   dispose() {
     cancelAnimationFrame(this.raf);
-    cancelAnimationFrame(this.pulseRaf);
-    this.pulseRaf = 0;
+    cancelAnimationFrame(this.loopRaf);
+    this.loopRaf = 0;
     this.clear();
     this.renderer?.dispose();
     this.canvas.remove();
@@ -566,6 +713,7 @@ export class JunctionRenderer {
     this.disposables = [];
     this.scene3.clear();
     this.arrowGroup = new THREE.Group();
+    this.car = null;
   }
 
   private mat(color: string, extra: THREE.MeshBasicMaterialParameters = {}) {
@@ -588,127 +736,92 @@ export class JunctionRenderer {
   bottomInset = 0;
 
   /**
-   * The camera stands over the car, at its real distance before the split, raised above the road,
-   * and zooms so the junction ahead (the route through every split and the other ways off it)
-   * fills the view between the signs and the chips.
+   * The driver's view: the camera rides behind the car on the route line and looks along the road
+   * ahead (framing.ts), the road ahead between the signs and the chips. The car is drawn where it
+   * is, and the arrow starts under it.
    */
   private updateCamera() {
     const jv = this.jv!;
-    const d = this.camDist();
-    const pose = cameraPose(jv, d);
-    // Over the lanes to be in, so the route runs up the middle of the view.
-    const rc = jv.route.s.map((v) => v - jv.route.s[0]);
-    const routeAt = xyAt(jv.route.pts, rc, clamp(-d - jv.route.s[0], 0, rc[rc.length - 1])).p;
-    const cx = lerp(pose.pos[0], routeAt[0], 0.6);
-    const cy = lerp(pose.pos[1], routeAt[1], 0.6);
-    const v = climbView(jv, d);
-    const ch = pose.h + v.height;
+    const d = this.carDist();
     const Ht = Math.max(1, this.height);
-    const top = clamp((this.topInset + 6) / Ht, 0.08, 0.45);
-    const bottom = clamp(1 - (this.bottomInset + 6) / Ht, top + 0.25, 0.95);
-    const f = frameFocus({
-      x: cx,
-      y: cy,
-      h: ch,
-      heading: pose.heading,
-      points: this.focus.map((p) => ({ x: p.x, y: p.y, h: p.h, w: p.w * aheadWeight(p.s + d) * splitWeight(p.split + d, p.split === 0), v: p.split === 0 })),
-      aspect: Math.max(0.3, this.width / Ht),
-      band: [top, bottom],
-      hfovMin: 9,
-      hfovMax: 72,
-      hfov: zoomFor(d),
-      aim: this.aimAt(d),
-    });
-    this.camera.fov = f.vfov;
+    const top = clamp((this.topInset + 4) / Ht, 0.04, 0.55);
+    const bottom = clamp(1 - (this.bottomInset + 4) / Ht, top + 0.25, 0.98);
+    const cam = driverCamera({ route: jv.route, dist: d, aspect: Math.max(0.3, this.width / Ht), band: [top, bottom] });
+    this.cam = cam;
+    this.camera.fov = cam.vfov;
+    // Nothing right in front of the lens (a flyover's pier by the camera, on a bend): the road at
+    // the bottom of the view is further off than this, and so is the car.
+    this.camera.near = clamp(cam.back * 0.5, 2, 20);
     this.camera.updateProjectionMatrix();
-    this.camera.position.set(...(W(cx, cy, ch) as [number, number, number]));
-    const yr = (f.yaw * Math.PI) / 180;
-    const pr = (f.pitch * Math.PI) / 180;
-    const look = 100;
-    this.camera.lookAt(...(W(cx + Math.sin(yr) * Math.cos(pr) * look, cy + Math.cos(yr) * Math.cos(pr) * look, ch - Math.sin(pr) * look) as [number, number, number]));
+    this.camera.position.set(...(W(cam.eye.x, cam.eye.y, cam.eye.h) as [number, number, number]));
+    this.camera.lookAt(...(W(cam.look.x, cam.look.y, cam.look.h) as [number, number, number]));
+    this.placeCar(cam);
     // The haze starts beyond the junction, wherever the camera is.
     const fog = this.scene3.fog as THREE.Fog | null;
     if (fog) {
-      fog.near = d + (jv.surround ? 320 : 260);
-      fog.far = d + (jv.surround ? 1450 : 1150);
+      fog.near = cam.back + clamp(d, 0, CAM_FAR) + (jv.surround ? 320 : 260);
+      fog.far = fog.near + (jv.surround ? 1130 : 890);
     }
-    // Rebuild the arrow when the camera has moved enough.
-    if (Math.abs(this.arrowFrom - d) > 4) this.buildArrow();
+    // The arrow starts under the car: rebuilt as the car moves on.
+    if (Math.abs(this.arrowFrom - d) > 3) this.buildArrow();
   }
 
   /**
-   * What the view frames: the route through the split (from a little before it to past it, up a
-   * climb to its top) at the edges of the lanes to be in, the other ways for their first stretch,
-   * and the signs over the road. Each point carries its distance along the route, so points the
-   * car has reached drop out of the frame.
+   * The car icon on the road where the car is, pointing along the road: tipped up towards the
+   * camera (front edge raised) as much as it takes to read as well as the car icon on the map
+   * from a camera riding low behind it, and the same size on screen however far behind that is.
    */
-  private buildFocus() {
-    const jv = this.jv!;
-    const out: (FocusPoint & { s: number; split: number })[] = [];
-    const r = jv.route;
-    const half = jv.routeHalf;
-    const to = climbView(jv).to;
-    const splits = splitsOf(jv).filter((sp) => sp.s <= Math.max(0, jv.laneHorizon ?? 0) + 1);
-    this.aimSplits = splits;
-    // Around every split: from a little before it to past it (up a climb, to its top). Each point
-    // counts as much as its split does.
-    const owner = (s: number): number | null => {
-      if (s >= -40 && s <= to) return 0;
-      let best: number | null = null;
-      for (const sp of splits) if (s >= sp.s - 40 && s <= sp.s + 70 && (best == null || Math.abs(s - sp.s) < Math.abs(s - best))) best = sp.s;
-      return best;
-    };
-    for (let i = 0; i < r.pts.length; i++) {
-      const s = r.s[i];
-      const split = owner(s);
-      if (split == null || (i % 3 !== 0 && i !== r.pts.length - 1)) continue;
-      const n = i + 1 < r.pts.length ? [r.pts[i + 1][1] - r.pts[i][1], -(r.pts[i + 1][0] - r.pts[i][0])] : [r.pts[i][1] - r.pts[i - 1][1], -(r.pts[i][0] - r.pts[i - 1][0])];
-      const nl = Math.hypot(n[0], n[1]) || 1;
-      const hw = (half?.[i] ?? jv.arrowWidth) + 1;
-      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split });
-    }
-    // The other ways, for their first stretch (their s is along the route from the split).
-    for (const st of jv.roads) {
-      if (st.role !== 'branch' && st.role !== 'incoming') continue;
-      const s0 = st.s[0];
-      for (let i = 0; i < st.pts.length; i += 3) {
-        const along = st.role === 'incoming' ? st.s[st.s.length - 1] - st.s[i] : st.s[i] - s0;
-        if (along > 70) continue;
-        out.push({ x: st.pts[i][0], y: st.pts[i][1], h: st.h[i], w: 1, s: st.s[i], split: st.role === 'incoming' ? 0 : s0 });
-      }
-    }
-    // The gantry over the approach, just before the split.
-    const approach = jv.roads.find((x) => x.role === 'approach');
-    if (approach && jv.signs.length && jv.kind !== 'merge') {
-      const smp = new StripSampler(approach);
-      const sm = smp.at(Math.max(0, smp.length + GANTRY_S));
-      out.push({ x: sm.p[0], y: sm.p[1], h: sm.h + 8.5, w: 1, s: GANTRY_S, split: 0 });
-    }
-    this.focus = out;
+  private placeCar(cam: DriverCam) {
+    const car = this.car;
+    if (!car) return;
+    const { f, r, u, b } = this.carAxes;
+    const hr = cam.car.heading * RAD;
+    f.set(Math.sin(hr), cam.car.slope, -Math.cos(hr)).normalize();
+    r.set(-f.z, 0, f.x).normalize();
+    u.crossVectors(r, f);
+    const range = Math.hypot(cam.back, cam.height);
+    const size = clamp(CAR_SHARE * 2 * range * Math.tan((cam.hfov * RAD) / 2), CAR_MIN, CAR_MAX);
+    const down = Math.atan2(cam.height, cam.back) / RAD;
+    const tip = clamp(CAR_SEEN - down, 0, 30) * RAD;
+    // Turned about its crosswise axis: the front edge up by `tip`.
+    b.copy(f).multiplyScalar(Math.cos(tip)).addScaledVector(u, Math.sin(tip));
+    u.multiplyScalar(Math.cos(tip)).addScaledVector(f, -Math.sin(tip));
+    f.copy(b);
+    b.negate();
+    // Raised so its back edge stays on the road.
+    const p = W(cam.car.x, cam.car.y, cam.car.h + CAR_LIFT + Math.sin(tip) * size * 0.42);
+    car.matrix.makeBasis(r.multiplyScalar(size), u.multiplyScalar(size), b.multiplyScalar(size)).setPosition(p[0], p[1], p[2]);
+    car.matrixWorldNeedsUpdate = true;
+    // Where it is on screen, so the pins keep clear of it.
+    this.v3.set(p[0], p[1], p[2]).project(this.camera);
+    const half = (size / (2 * range * Math.tan((cam.hfov * RAD) / 2))) * this.width * 0.5;
+    const cx = ((this.v3.x + 1) / 2) * this.width;
+    const cy = ((1 - this.v3.y) / 2) * this.height;
+    // Seen at about CAR_SEEN degrees, the ring is about 0.6 as tall as it is wide on screen.
+    this.carBox = [cx - half * 0.85, cy - half * 0.55, cx + half * 0.85, cy + half * 0.55];
   }
 
-  /**
-   * What the camera aims at from `d` metres before the split: between the splits still ahead
-   * (the route's own counting more), on the lanes to be in, so the whole run of forks is in view;
-   * a split the car is reaching drops out smoothly.
-   */
-  private aimAt(d: number): { x: number; y: number; h: number } | undefined {
-    const jv = this.jv!;
-    let sw = 0;
-    let acc = 0;
-    for (const sp of this.aimSplits) {
-      // Splits after the junction's own count less as the car comes up to it: then the view is on it.
-      const later = sp.s > 0 ? smoothstep(40, 140, d) : 1;
-      const w = splitWeight(sp.s + d, sp.s === 0) * aheadWeight(sp.s + d + 30) * later * (sp.route ? 1.5 : 1);
-      sw += w;
-      acc += w * sp.s;
-    }
-    const sAim = sw > 1e-3 ? acc / sw : 0;
-    const r = jv.route;
-    const rc = r.s.map((v) => v - r.s[0]);
-    const at = xyAt(r.pts, rc, clamp(sAim - r.s[0], 0, rc[rc.length - 1]));
-    const j = Math.min(at.i + 1, r.pts.length - 1);
-    return { x: at.p[0], y: at.p[1], h: lerp(r.h[at.i] ?? 0, r.h[j] ?? 0, at.t) };
+  /** The car: the map's car icon (white ring, the route's colour, the arrow), lying on the road. */
+  private addCar() {
+    if (typeof document === 'undefined') return;
+    const t = themeFor(this.night);
+    const tex = new THREE.CanvasTexture(puckCanvas(t.route, t.routeInk));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    // One metre across, scaled as it moves (see placeCar).
+    const geo = new THREE.PlaneGeometry(1, 1);
+    // Flat on the road, the icon's top pointing ahead (the car's axes are set as it moves).
+    geo.rotateX(-Math.PI / 2);
+    this.disposables.push(tex, geo);
+    const mesh = new THREE.Mesh(
+      geo,
+      this.mat('#ffffff', { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 }),
+    );
+    mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = 12;
+    mesh.frustumCulled = false;
+    this.car = mesh;
+    this.scene3.add(mesh);
   }
 
   private build() {
@@ -885,6 +998,7 @@ export class JunctionRenderer {
       });
     } else this.pulseMat = null;
     this.scene3.add(this.arrowGroup);
+    this.addCar();
   }
 
   private ribbonStrip(
@@ -1385,7 +1499,7 @@ export class JunctionRenderer {
       m.geometry.dispose();
       this.arrowGroup.remove(c);
     }
-    this.arrowFrom = this.camDist();
+    this.arrowFrom = this.carDist();
     const r = jv.route;
     const strip: RoadStrip = {
       id: 'arrow',
@@ -1404,7 +1518,8 @@ export class JunctionRenderer {
     };
     const smp = new StripSampler(strip);
     const sOf = (rel: number) => clamp(rel - r.s[0], 0, smp.length);
-    const start = sOf(-this.arrowFrom + 16);
+    // From just behind the car, so the arrow runs on from under it.
+    const start = sOf(-this.arrowFrom - 12);
     const takenRoad = jv.roads.find((x) => x.role === 'taken');
     const portal = takenRoad ? portalIndex(takenRoad, jv.ground) : -1;
     let endRel = jv.kind === 'merge' ? 150 : Math.max(135, (jv.laneHorizon ?? 0) + 50);
@@ -1449,6 +1564,37 @@ export class JunctionRenderer {
       }
     }
   }
+}
+
+/**
+ * The map's car icon (PUCK_SVG in mapView.ts) drawn for the 3D view, on a faint shadow: a white
+ * ring, a disc in the route's colour and the arrow, pointing up (ahead).
+ */
+function puckCanvas(core: string, ink: string): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(160 / 40, 160 / 40);
+  const disc = (r: number, fill: string) => {
+    g.beginPath();
+    g.arc(20, 20, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+  };
+  disc(19.6, 'rgba(0, 0, 0, 0.16)');
+  disc(18.4, 'rgba(0, 0, 0, 0.18)');
+  disc(17, '#ffffff');
+  disc(14, core);
+  g.beginPath();
+  g.moveTo(20, 8);
+  g.lineTo(28.5, 28);
+  g.lineTo(20, 23.5);
+  g.lineTo(11.5, 28);
+  g.closePath();
+  g.fillStyle = ink;
+  g.fill();
+  return c;
 }
 
 /**

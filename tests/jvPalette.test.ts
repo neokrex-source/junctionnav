@@ -66,7 +66,8 @@ describe('junction view colours: the route’s lanes apart from the other ways',
 
 describe('the 3D view’s camera and heights', () => {
   it('draws heights taller, and keeps the real ones for the height strip', async () => {
-    const { exaggerated, JV_EXAGGERATE, climbView } = await import('../src/junction/render3d');
+    const { exaggerated, JV_EXAGGERATE } = await import('../src/junction/render3d');
+    const { driverCamera } = await import('../src/junction/framing');
     const { buildDemo } = await import('../src/demo/network');
     const { detectJunctions } = await import('../src/junction/detect');
     const { buildScene } = await import('../src/junction/scene');
@@ -82,10 +83,24 @@ describe('the 3D view’s camera and heights', () => {
     expect(tall.profile).toBe(sc.profile);
     // The scene itself is left as it was.
     expect(Math.max(...taken(sc).h)).toBe(top);
-    // Up a ramp the camera stands lower over the car and the view takes in the climb to its top.
-    const up = climbView(sc);
-    const flat = climbView({ ...sc, vertical: null });
-    expect(up.height).toBeLessThan(flat.height);
-    expect(up.to).toBeGreaterThan(flat.to);
+    // The driver's view rides over the road drawn taller: the camera stays the same height over
+    // it, and the highest point of the road ahead stays under the signs.
+    const band: [number, number] = [0.32, 0.86];
+    for (const d of [250, 120, 40]) {
+      const c = driverCamera({ route: tall.route, dist: d, aspect: 1.6, band });
+      const R = Math.PI / 180;
+      const r = tall.route;
+      let worst = Infinity;
+      for (let i = 0; i < r.pts.length; i++) {
+        if (r.s[i] < -d + 10 || r.s[i] > -d + 420) continue;
+        const dx = r.pts[i][0] - c.eye.x;
+        const dy = r.pts[i][1] - c.eye.y;
+        const el = Math.atan2(r.h[i] - c.eye.h, Math.hypot(dx, dy)) / R;
+        // Its place down the view: above the axis by (el - pitch).
+        const y = 0.5 - Math.tan((el - c.pitch) * R) / (2 * Math.tan((c.vfov * R) / 2));
+        worst = Math.min(worst, y);
+      }
+      expect(worst).toBeGreaterThan(band[0]);
+    }
   });
 });
