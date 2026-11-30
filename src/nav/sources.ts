@@ -47,15 +47,51 @@ export class GpsSource implements LocationSource {
   }
 }
 
-/** One-off position lookup. */
+/** One-off position lookup. A failure carries the browser's reason on `code` (1: location refused). */
 export function currentPosition(timeout = 8000): Promise<LngLat> {
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) return reject(new Error('No geolocation'));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve([p.coords.longitude, p.coords.latitude]),
-      (e) => reject(new Error(e.message)),
+      (e) => reject(Object.assign(new Error(e.message), { code: e.code })),
       { enableHighAccuracy: true, timeout, maximumAge: 30000 },
     );
+  });
+}
+
+/** Whether a position lookup failed because location is refused (nothing to wait for then). */
+export function locationRefused(err: unknown): boolean {
+  return (err as { code?: unknown } | null)?.code === 1;
+}
+
+/**
+ * The first fix from a GPS still warming up: a cold start can take a minute or more, longer than
+ * a one-off lookup waits. Listens until a fix comes, for up to `patience` ms; rejects when location
+ * is refused or nothing came in time.
+ */
+export function waitForFix(patience = 120_000): Promise<LngLat> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) return reject(new Error('No geolocation'));
+    const geo = navigator.geolocation;
+    let id: number | null = null;
+    let done = false;
+    const end = (then: () => void) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (id != null) geo.clearWatch(id);
+      then();
+    };
+    const timer = setTimeout(() => end(() => reject(new Error('No GPS fix yet'))), patience);
+    id = geo.watchPosition(
+      (p) => end(() => resolve([p.coords.longitude, p.coords.latitude])),
+      (e) => {
+        if (e.code === 1) end(() => reject(Object.assign(new Error(e.message), { code: e.code })));
+      },
+      { enableHighAccuracy: true, maximumAge: 30000 },
+    );
+    // Answered before the watch had its id (a fix kept from just before).
+    if (done) geo.clearWatch(id);
   });
 }
 

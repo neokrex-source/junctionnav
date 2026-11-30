@@ -199,7 +199,7 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     };
     const t0 = Date.now();
     let s = seen();
-    while (Date.now() - t0 < 30_000 && !s.jobs.length && !s.card) {
+    while (Date.now() - t0 < 60_000 && !s.jobs.length && !s.card) {
       await new Promise((r) => setTimeout(r, 1000));
       s = seen();
     }

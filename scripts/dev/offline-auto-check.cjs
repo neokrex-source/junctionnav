@@ -3,7 +3,8 @@
  * the Peninsular Malaysia download on a card with its size (the browser always asks), downloads it
  * on Download, and then plans routes there on the phone with TomTom out of reach and no routing
  * server answering. Once it is on the device the card stays away; "Not now" keeps it away too.
- * Settings → Downloads has both switches.
+ * Settings → Downloads has both switches. With a cold GPS (the quick lookup at start timing out)
+ * the app keeps listening, and the late fix still brings the offer without moving the map.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
  *   npx vite preview --outDir dist-alert --port 4184 &
@@ -110,8 +111,8 @@ const CATALOG = {
 
 const KL = { latitude: 3.14, longitude: 101.69 };
 
-async function open(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1, geolocation: KL, permissions: ['geolocation'] });
+async function open(browser, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1, geolocation: o.at ?? KL, permissions: ['geolocation'] });
   const asked = [];
   await ctx.route('**/*', (r) => {
     const url = r.request().url();
@@ -133,6 +134,41 @@ async function open(browser) {
     sessionStorage.setItem('seeded', '1');
     if (!localStorage.getItem('junctionnav.settings.v1')) localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', voice: false }));
   });
+  // A GPS warming up from cold: for its first `ms` the lookups time out and a watch hears nothing,
+  // then the fix comes through.
+  if (o.slowGps)
+    await page.addInitScript((ms) => {
+      const geo = navigator.geolocation;
+      const real = { get: geo.getCurrentPosition.bind(geo), watch: geo.watchPosition.bind(geo), clear: geo.clearWatch.bind(geo) };
+      const t0 = Date.now();
+      const seen = (window.__slowGps = { lookups: 0, watches: 0, open: 0 });
+      const stops = new Map();
+      let n = 0;
+      geo.getCurrentPosition = (ok, no, opt) => {
+        seen.lookups++;
+        if (Date.now() - t0 >= ms) return real.get(ok, no, opt);
+        setTimeout(() => no?.({ code: 3, message: 'Timeout expired' }), Math.min(opt?.timeout ?? 8000, ms - (Date.now() - t0)));
+      };
+      geo.watchPosition = (ok, no, opt) => {
+        seen.watches++;
+        seen.open++;
+        const id = 9000 + ++n;
+        let realId = null;
+        const t = setTimeout(() => (realId = real.watch(ok, no, opt)), Math.max(0, ms - (Date.now() - t0)));
+        stops.set(id, () => {
+          clearTimeout(t);
+          if (realId != null) real.clear(realId);
+          seen.open--;
+        });
+        return id;
+      };
+      geo.clearWatch = (id) => {
+        const stop = stops.get(id);
+        if (!stop) return real.clear(id);
+        stops.delete(id);
+        stop();
+      };
+    }, o.slowGps);
   const start = async () => {
     await page.goto(BASE);
     const guest = page.getByText('Continue without an account');
@@ -191,6 +227,27 @@ const cardShown = (page, ms) => page.waitForSelector('.offline-ask:not([hidden])
   await a.page.screenshot({ path: join(OUT, '03-settings.png') });
   check('no page errors (download)', a.errors.length === 0, a.errors);
   await a.ctx.close();
+
+  /* ---------------------------------------------------------------- a cold GPS */
+  // The quick lookup at start times out; the fix (in Ipoh) comes 14 s in. The offer still comes,
+  // the dot goes there, and the map stays where it is.
+  const IPOH = { latitude: 4.597, longitude: 101.09 };
+  const c = await open(browser, { slowGps: 14_000, at: IPOH });
+  const before = await c.page.evaluate(() => ({ center: window.__app.map.map.getCenter().toArray(), pos: window.__app.myPos, gps: window.__slowGps }));
+  const late = await cardShown(c.page, 40_000);
+  const after = await c.page.evaluate(() => ({
+    center: window.__app.map.map.getCenter().toArray(),
+    pos: window.__app.myPos,
+    puck: window.__app.map.puckAt,
+    text: document.querySelector('.offline-ask')?.textContent ?? '',
+    gps: window.__slowGps,
+  }));
+  check('with a cold GPS the app has no position at first', before.pos == null && before.gps.lookups >= 1, before);
+  check('it keeps listening and the late fix still brings the offer of Peninsular Malaysia', late && /Peninsular Malaysia/.test(after.text) && Array.isArray(after.pos) && Math.abs(after.pos[1] - IPOH.latitude) < 0.01, after);
+  check('the late fix moves the dot but not the map, and the listening ends', Array.isArray(after.puck) && Math.abs(after.puck[1] - IPOH.latitude) < 0.01 && Math.abs(after.center[1] - before.center[1]) < 0.05 && after.gps.watches === 1 && after.gps.open === 0, { before: before.center, after: after.center, puck: after.puck, gps: after.gps });
+  await c.page.screenshot({ path: join(OUT, '04-cold-gps.png') });
+  check('no page errors (cold GPS)', c.errors.length === 0, c.errors);
+  await c.ctx.close();
 
   /* ---------------------------------------------------------------- Not now */
   const b = await open(browser);

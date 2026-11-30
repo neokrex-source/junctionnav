@@ -37,7 +37,7 @@ import { distinctAlternatives, matchAlternative } from './nav/alternatives';
 import { isMajor, OverpassTunnelProvider, TunnelLoader, type TunnelSpan } from './nav/tunnels';
 import { TollLoader, tollPayment, type TollPay, type TollPlaza } from './nav/tolls';
 import { limitAt, OverpassRoadsAhead, SpeedLoader, type SpeedInfo } from './nav/speed';
-import { currentPosition, GpsSource, ScreenWake, Simulator, Voice, type LocationSource } from './nav/sources';
+import { currentPosition, GpsSource, locationRefused, ScreenWake, Simulator, Voice, waitForFix, type LocationSource } from './nav/sources';
 import { arrivalNearSpeech, arrivalSpeech, describeStep, forkInfo, forkSpeech, stoppedNearSpeech, formatDistance, formatSplitDistance, formatDuration, joinSpeech, lanePhrase, LANGS, speedIn, speedSpeech, speedWords, spokenInstruction, t, tollPayLabel, tollSpeech, tollTitle, tunnelSpeech, turnSidePhrase, type LangCode, type UiKey } from './routing/instructions';
 import { AligningRouter, RouteAligner, routeData } from './routing/aligner';
 import { OsrmRouter } from './routing/osrm';
@@ -778,8 +778,8 @@ class App {
   /**
    * Gets the offline map for where you are, so routes are planned on the phone when TomTom cannot
    * answer and everything keeps working without a signal: in the Android app on Wi-Fi by itself,
-   * on mobile data or in the browser after asking once. Checked at start, when guidance starts,
-   * and when the connection changes (Wi-Fi joined).
+   * on mobile data or in the browser after asking once. Checked at start, at the first GPS fix
+   * (however long a cold GPS takes) and when the connection changes (Wi-Fi joined).
    */
   private async autoOffline() {
     if (ARTIFACT || this.demo || this.autoBusy || !this.settings.offlineAuto || !this.offline.supported) return;
@@ -973,21 +973,27 @@ class App {
       return;
     }
 
+    // Where you are: a quick lookup, and when a cold GPS needs longer than that, listening quietly
+    // for its first fix. A late fix leaves the map where it is; the dot, the sun times and the
+    // offline map for here follow it all the same.
+    const here = (p: LngLat, fly: boolean) => {
+      rememberPosition(p);
+      // Sunrise and sunset where the user actually is.
+      setSunPlace(p);
+      this.checkDayNight();
+      if (this.demo) return; // the demo drive keeps its own position
+      this.myPos = p;
+      void this.offlineStarted.then(() => this.autoOffline());
+      if (this.view !== 'nav') {
+        this.map.setPuck(p, 0);
+        if (fly && this.view === 'browse') this.map.flyTo(p, 14);
+      }
+    };
     currentPosition()
-      .then((p) => {
-        this.myPos = p;
-        rememberPosition(p);
-        void this.offlineStarted.then(() => this.autoOffline());
-        // Sunrise and sunset where the user actually is.
-        setSunPlace(p);
-        this.checkDayNight();
-        if (this.view !== 'nav' && !this.demo) {
-          this.map.setPuck(p, 0);
-          if (this.view === 'browse') this.map.flyTo(p, 14);
-        }
-      })
+      .then((p) => here(p, true))
+      .catch((err) => (locationRefused(err) ? undefined : waitForFix().then((p) => here(p, false))))
       .catch(() => {
-        /* no permission yet; GPS starts with navigation */
+        /* no permission yet, or no fix in two minutes; GPS starts with navigation */
       });
 
     this.offlineStarted = this.initOffline();
