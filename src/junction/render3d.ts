@@ -4,13 +4,14 @@
  * line drawn as a large arrow. Uses unlit materials for an illustration look.
  */
 import * as THREE from 'three';
-import { angleDiff, clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, xyAt, type XY } from '../geo/geo';
+import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, smoothstep, xyAt, type XY } from '../geo/geo';
 import type { GroundMap } from './groundMap';
-import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround } from './scene';
+import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround, type SceneSplit } from './scene';
 import { signCanvas, type SignTheme } from './signs';
 import { buildSurroundings, surroundPalette } from './surroundRender';
 import { inTheme } from '../theme/tint';
 import { motionOk, PULSE_PERIOD, PULSE_SPEED, pulseTexture } from './pulse';
+import { aheadWeight, cameraHeight, frameFocus, splitWeight, zoomFor, type FocusPoint } from './framing';
 
 export interface JvPalette {
   skyTop: string;
@@ -131,30 +132,24 @@ export function jvPalette(night: boolean): JvPalette {
   return night ? inTheme(NIGHT, true, NIGHT_SET) : inTheme(DAY, false, DAY_SET);
 }
 
-const CAM_HEIGHT = 15;
-const CAM_PITCH = (5.5 * Math.PI) / 180;
-const MIN_DIST = 55;
-const MAX_DIST = 150;
+/**
+ * The camera follows the car: it stands over the car's real position on the approach, from 300 m
+ * out (when the view comes up) to this close to the split, where it stops so the split stays in
+ * view to the end.
+ */
+export const CAM_NEAR = 40;
+/** The furthest the camera stands back (the approach is drawn a little further). */
+export const CAM_FAR = 320;
 const GANTRY_S = -8;
 
 /**
- * Map the real distance to the junction onto a camera distance. The view appears
- * up to ~1 km out but the camera never sits further than 150 m back, so the split
- * stays readable; it then glides in as you approach.
- */
-export function virtualDistance(real: number): number {
-  return clamp(50 + real * 0.11, MIN_DIST, MAX_DIST);
-}
-
-/**
  * How the camera looks at a scene. Where the route climbs (onto a flyover, or a ramp up to an
- * elevated expressway) it sits lower and looks more level, turned part of the way towards the
- * middle of the climb, so the ramp is seen rising ahead instead of lying flat seen from above.
+ * elevated expressway) it stands lower over the car and the view takes in the whole climb, so
+ * the ramp is seen rising ahead instead of lying flat seen from above.
  */
-export function climbView(jv: Pick<JunctionScene, 'vertical' | 'profile' | 'kind'>): { height: number; pitch: number; turn: number; at: number } {
-  if (jv.vertical !== 'up') return { height: CAM_HEIGHT, pitch: CAM_PITCH, turn: 0, at: 0 };
-  const peak = jv.profile.peak;
-  return { height: 11, pitch: (4 * Math.PI) / 180, turn: jv.kind === 'entry' ? 0.6 : 0.35, at: Math.max(40, peak.s * 0.6) };
+export function climbView(jv: Pick<JunctionScene, 'vertical' | 'profile' | 'kind'>, d = 150): { height: number; to: number } {
+  const up = jv.vertical === 'up';
+  return { height: cameraHeight(d, up), to: up ? clamp(jv.profile.peak.s + 20, 70, 200) : 70 };
 }
 
 /**
@@ -174,7 +169,16 @@ export function exaggerated(jv: JunctionScene, k = JV_EXAGGERATE): JunctionScene
     route: { ...jv.route, h: up(jv.route.h) },
     camera: { ...jv.camera, h: up(jv.camera.h) },
     ground: { level: g.level * k, ...(g.grid ? { grid: { ...g.grid, h: Float32Array.from(g.grid.h, (v) => v * k) } } : {}) },
+    ...(jv.splits ? { splits: jv.splits.map((sp) => ({ ...sp, h: sp.h * k })) } : {}),
   };
+}
+
+/** The splits of a scene; without road data, the junction's own on the route line. */
+export function splitsOf(jv: JunctionScene): SceneSplit[] {
+  if (jv.splits?.length) return jv.splits;
+  const r = jv.route;
+  const i = Math.max(0, r.s.findIndex((v) => v >= 0));
+  return r.pts[i] ? [{ s: 0, p: r.pts[i], h: r.h[i] ?? 0, side: 'both', route: true }] : [];
 }
 
 /** Accumulates triangles per material so the scene is a handful of draw calls. */
@@ -265,7 +269,12 @@ export class JunctionRenderer {
   private palette: JvPalette = DAY;
   private night = false;
   private theme: SignTheme | null = null;
-  private dist = 200;
+  /** Real distance from the car to the split (metres). */
+  private dist = 300;
+  /** What the view frames: the route through the splits and the other ways off it. */
+  private focus: (FocusPoint & { s: number; split: number })[] = [];
+  /** The splits the camera aims between. */
+  private aimSplits: SceneSplit[] = [];
   private arrowGroup = new THREE.Group();
   private arrowFrom = Infinity;
   private width = 0;
@@ -283,6 +292,14 @@ export class JunctionRenderer {
   private labelEls: HTMLDivElement[] = [];
   /** Pixels at the top covered by the sign strip; labels stay below it. */
   topInset = 0;
+  /**
+   * A pin on every split ahead, at the point where the roads part, with the distance to it: the
+   * route's own in its colour, the other roads leaving in the other lanes' blue.
+   */
+  readonly pinLayer: HTMLDivElement;
+  private pinEls: HTMLDivElement[] = [];
+  /** How a distance to a split is written on its pin (the panel sets it for the units in use). */
+  pinLabel: (metres: number) => string = (m) => `${Math.max(10, Math.round(m / 10) * 10)} m`;
   private v3 = new THREE.Vector3();
 
   constructor(private container: HTMLElement) {
@@ -293,6 +310,10 @@ export class JunctionRenderer {
     this.labelLayer.className = 'jv-labels';
     this.labelLayer.setAttribute('aria-hidden', 'true');
     container.appendChild(this.labelLayer);
+    this.pinLayer = document.createElement('div');
+    this.pinLayer.className = 'jv-pins';
+    this.pinLayer.setAttribute('aria-hidden', 'true');
+    container.appendChild(this.pinLayer);
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
       this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -322,6 +343,7 @@ export class JunctionRenderer {
     this.palette = jvPalette(night);
     this.clear();
     this.build();
+    this.buildFocus();
     this.arrowFrom = Infinity;
     this.requestRender();
     this.startPulse();
@@ -347,13 +369,20 @@ export class JunctionRenderer {
     this.render();
   };
 
-  /** Real distance to the junction in metres; the camera position is derived from it. */
+  /** Real distance from the car to the split in metres: the camera stands over the car. */
   setDistance(d: number) {
-    const nd = virtualDistance(d);
+    const nd = Math.max(0, d);
     this.startPulse();
     if (Math.abs(nd - this.dist) < 0.25 && this.arrowFrom !== Infinity) return;
     this.dist = nd;
     this.requestRender();
+  }
+
+  /** Where the camera stands: the car's distance before the split, within what the scene covers. */
+  private camDist(): number {
+    const c = this.jv?.camera;
+    const len = c ? c.s[c.s.length - 1] - c.s[0] : CAM_FAR;
+    return clamp(this.dist, CAM_NEAR, Math.max(CAM_NEAR, Math.min(CAM_FAR, len - 5)));
   }
 
   resize() {
@@ -367,9 +396,6 @@ export class JunctionRenderer {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     this.camera.aspect = w / h;
-    // Keep a ~62° horizontal field of view regardless of aspect.
-    const hfov = (66 * Math.PI) / 180;
-    this.camera.fov = clamp((2 * Math.atan(Math.tan(hfov / 2) / this.camera.aspect) * 180) / Math.PI, 28, 75);
     this.camera.updateProjectionMatrix();
     this.requestRender();
   }
@@ -438,6 +464,90 @@ export class JunctionRenderer {
       }
     }
     for (let i = used; i < this.labelEls.length; i++) this.labelEls[i].hidden = true;
+    this.updatePins();
+  }
+
+  /** The pins over the splits ahead, nearest first, lifted clear of each other and of the signs. */
+  private updatePins() {
+    const jv = this.jv;
+    let used = 0;
+    if (jv && this.width > 0) {
+      const Wd = this.width;
+      const Ht = this.height;
+      const top = this.topInset;
+      const bottom = Ht - Math.max(0, this.bottomInset - 8);
+      const placed: [number, number, number, number][] = [];
+      let lastTagged = -Infinity;
+      // Where every split ahead lands in the view first, so no tag covers another split's point.
+      const seen: { sp: SceneSplit; ahead: number; x: number; y: number }[] = [];
+      for (const sp of splitsOf(jv)) {
+        const ahead = sp.s + this.dist;
+        if (ahead < 12 || seen.length >= 5) continue;
+        const wp = W(sp.p[0], sp.p[1], sp.h + 0.3);
+        this.v3.set(wp[0], wp[1], wp[2]).project(this.camera);
+        if (this.v3.z > 1 || this.v3.z < -1) continue;
+        const x = ((this.v3.x + 1) / 2) * Wd;
+        const y = ((1 - this.v3.y) / 2) * Ht;
+        if (x < 10 || x > Wd - 10 || y < top + 14 || y > bottom) continue;
+        seen.push({ sp, ahead, x, y });
+      }
+      const dots: [number, number, number, number][] = seen.map((q) => [q.x - 8, q.y - 8, q.x + 8, q.y + 8]);
+      for (const [k, { sp, ahead, x, y }] of seen.entries()) {
+        // A split within a few metres of the last one tagged keeps just its point.
+        const tagged = sp.s - lastTagged > 28;
+        const label = tagged ? this.pinLabel(ahead) : '';
+        const compact = (this.container.closest('.jv') as HTMLElement | null)?.dataset.compact === 'true';
+        const tw = label.length * (compact ? 6.4 : 7.4) + (compact ? 14 : 18);
+        const th = compact ? 18 : 22;
+        // Above the point, beside it, higher or below it: wherever the tag is clear of the others
+        // and of the signs.
+        type Spot = 'up' | 'left' | 'right' | 'down';
+        let stem = 18;
+        let spot: Spot = 'up';
+        if (tagged) {
+          const tries: [Spot, number][] = [
+            ['up', 18],
+            ['left', 12],
+            ['right', 12],
+            ['up', 43],
+            ['down', 16],
+            ['down', 41],
+            ['up', 68],
+          ];
+          const rectOf = (k: Spot, st: number): [number, number, number, number] =>
+            k === 'up'
+              ? [x - tw / 2, y - st - th, x + tw / 2, y - st]
+              : k === 'down'
+                ? [x - tw / 2, y + st, x + tw / 2, y + st + th]
+                : k === 'left'
+                  ? [x - st - tw, y - th / 2, x - st, y + th / 2]
+                  : [x + st, y - th / 2, x + st + tw, y + th / 2];
+          const hits = (r: [number, number, number, number], q: [number, number, number, number]) => r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 2 && r[3] > q[1] - 2;
+          const fits = (r: [number, number, number, number]) =>
+            r[1] >= top && r[3] <= Ht - 4 && r[0] >= 2 && r[2] <= Wd - 2 && !placed.some((q) => hits(r, q)) && !dots.some((q, j) => j !== k && hits(r, q));
+          const ok = tries.find(([k, st]) => fits(rectOf(k, st))) ?? (['up', 18] as [Spot, number]);
+          [spot, stem] = ok;
+          placed.push(rectOf(spot, stem));
+          lastTagged = sp.s;
+        }
+        let el = this.pinEls[used];
+        if (!el) {
+          el = document.createElement('div');
+          el.append(document.createElement('span'));
+          this.pinLayer.appendChild(el);
+          this.pinEls.push(el);
+        }
+        el.className = `jv-pin ${sp.route ? 'is-route' : 'is-other'} is-${spot}${tagged ? '' : ' is-dot'}`;
+        el.dataset.s = String(Math.round(sp.s));
+        el.style.setProperty('--pin', sp.route ? this.palette.arrow : this.palette.lanesOther);
+        el.style.setProperty('--stem', `${Math.round(stem)}px`);
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        el.firstElementChild!.textContent = label;
+        el.hidden = false;
+        used++;
+      }
+    }
+    for (let i = used; i < this.pinEls.length; i++) this.pinEls[i].hidden = true;
   }
 
   dispose() {
@@ -474,32 +584,131 @@ export class JunctionRenderer {
     this.scene3.add(mesh);
   }
 
+  /** Pixels at the bottom covered by the chips (kind, height strip); the junction stays above them. */
+  bottomInset = 0;
+
+  /**
+   * The camera stands over the car, at its real distance before the split, raised above the road,
+   * and zooms so the junction ahead (the route through every split and the other ways off it)
+   * fills the view between the signs and the chips.
+   */
   private updateCamera() {
     const jv = this.jv!;
-    const pose = cameraPose(jv, this.dist);
-    // Drift the camera toward the driving line so the arrow sits near the centre.
+    const d = this.camDist();
+    const pose = cameraPose(jv, d);
+    // Over the lanes to be in, so the route runs up the middle of the view.
     const rc = jv.route.s.map((v) => v - jv.route.s[0]);
-    const routeAt = xyAt(jv.route.pts, rc, clamp(-this.dist - jv.route.s[0], 0, rc[rc.length - 1])).p;
-    // Up/down scenes keep the camera centred so the walls of the ramp stay in view.
-    const drift = jv.vertical === 'up' ? 0.25 : jv.vertical === 'down' ? 0.1 : 0.4;
-    const cx = lerp(pose.pos[0], routeAt[0], drift);
-    const cy = lerp(pose.pos[1], routeAt[1], drift);
+    const routeAt = xyAt(jv.route.pts, rc, clamp(-d - jv.route.s[0], 0, rc[rc.length - 1])).p;
+    const cx = lerp(pose.pos[0], routeAt[0], 0.6);
+    const cy = lerp(pose.pos[1], routeAt[1], 0.6);
+    const v = climbView(jv, d);
+    const ch = pose.h + v.height;
+    const Ht = Math.max(1, this.height);
+    const top = clamp((this.topInset + 6) / Ht, 0.08, 0.45);
+    const bottom = clamp(1 - (this.bottomInset + 6) / Ht, top + 0.25, 0.95);
+    const f = frameFocus({
+      x: cx,
+      y: cy,
+      h: ch,
+      heading: pose.heading,
+      points: this.focus.map((p) => ({ x: p.x, y: p.y, h: p.h, w: p.w * aheadWeight(p.s + d) * splitWeight(p.split + d, p.split === 0), v: p.split === 0 })),
+      aspect: Math.max(0.3, this.width / Ht),
+      band: [top, bottom],
+      hfovMin: 9,
+      hfovMax: 72,
+      hfov: zoomFor(d),
+      aim: this.aimAt(d),
+    });
+    this.camera.fov = f.vfov;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(...(W(cx, cy, ch) as [number, number, number]));
+    const yr = (f.yaw * Math.PI) / 180;
+    const pr = (f.pitch * Math.PI) / 180;
     const look = 100;
-    const v = climbView(jv);
-    // Where the route climbs onto a flyover or a ramp up to an expressway: the camera comes down
-    // nearer the road and turns a little towards the climb, so the ramp is seen rising ahead.
-    let heading = pose.heading;
-    if (v.turn > 0) {
-      const at = xyAt(jv.route.pts, rc, clamp(v.at - jv.route.s[0], 0, rc[rc.length - 1])).p;
-      const toClimb = (Math.atan2(at[0] - cx, at[1] - cy) * 180) / Math.PI;
-      heading += clamp(angleDiff(pose.heading, toClimb), -14, 14) * v.turn;
+    this.camera.lookAt(...(W(cx + Math.sin(yr) * Math.cos(pr) * look, cy + Math.cos(yr) * Math.cos(pr) * look, ch - Math.sin(pr) * look) as [number, number, number]));
+    // The haze starts beyond the junction, wherever the camera is.
+    const fog = this.scene3.fog as THREE.Fog | null;
+    if (fog) {
+      fog.near = d + (jv.surround ? 320 : 260);
+      fog.far = d + (jv.surround ? 1450 : 1150);
     }
-    const hr = (heading * Math.PI) / 180;
-    this.camera.position.set(...(W(cx, cy, pose.h + v.height) as [number, number, number]));
-    const ty = pose.h + v.height - Math.tan(v.pitch) * look;
-    this.camera.lookAt(...(W(cx + Math.sin(hr) * look, cy + Math.cos(hr) * look, ty) as [number, number, number]));
     // Rebuild the arrow when the camera has moved enough.
-    if (Math.abs(this.arrowFrom - this.dist) > 4) this.buildArrow();
+    if (Math.abs(this.arrowFrom - d) > 4) this.buildArrow();
+  }
+
+  /**
+   * What the view frames: the route through the split (from a little before it to past it, up a
+   * climb to its top) at the edges of the lanes to be in, the other ways for their first stretch,
+   * and the signs over the road. Each point carries its distance along the route, so points the
+   * car has reached drop out of the frame.
+   */
+  private buildFocus() {
+    const jv = this.jv!;
+    const out: (FocusPoint & { s: number; split: number })[] = [];
+    const r = jv.route;
+    const half = jv.routeHalf;
+    const to = climbView(jv).to;
+    const splits = splitsOf(jv).filter((sp) => sp.s <= Math.max(0, jv.laneHorizon ?? 0) + 1);
+    this.aimSplits = splits;
+    // Around every split: from a little before it to past it (up a climb, to its top). Each point
+    // counts as much as its split does.
+    const owner = (s: number): number | null => {
+      if (s >= -40 && s <= to) return 0;
+      let best: number | null = null;
+      for (const sp of splits) if (s >= sp.s - 40 && s <= sp.s + 70 && (best == null || Math.abs(s - sp.s) < Math.abs(s - best))) best = sp.s;
+      return best;
+    };
+    for (let i = 0; i < r.pts.length; i++) {
+      const s = r.s[i];
+      const split = owner(s);
+      if (split == null || (i % 3 !== 0 && i !== r.pts.length - 1)) continue;
+      const n = i + 1 < r.pts.length ? [r.pts[i + 1][1] - r.pts[i][1], -(r.pts[i + 1][0] - r.pts[i][0])] : [r.pts[i][1] - r.pts[i - 1][1], -(r.pts[i][0] - r.pts[i - 1][0])];
+      const nl = Math.hypot(n[0], n[1]) || 1;
+      const hw = (half?.[i] ?? jv.arrowWidth) + 1;
+      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split });
+    }
+    // The other ways, for their first stretch (their s is along the route from the split).
+    for (const st of jv.roads) {
+      if (st.role !== 'branch' && st.role !== 'incoming') continue;
+      const s0 = st.s[0];
+      for (let i = 0; i < st.pts.length; i += 3) {
+        const along = st.role === 'incoming' ? st.s[st.s.length - 1] - st.s[i] : st.s[i] - s0;
+        if (along > 70) continue;
+        out.push({ x: st.pts[i][0], y: st.pts[i][1], h: st.h[i], w: 1, s: st.s[i], split: st.role === 'incoming' ? 0 : s0 });
+      }
+    }
+    // The gantry over the approach, just before the split.
+    const approach = jv.roads.find((x) => x.role === 'approach');
+    if (approach && jv.signs.length && jv.kind !== 'merge') {
+      const smp = new StripSampler(approach);
+      const sm = smp.at(Math.max(0, smp.length + GANTRY_S));
+      out.push({ x: sm.p[0], y: sm.p[1], h: sm.h + 8.5, w: 1, s: GANTRY_S, split: 0 });
+    }
+    this.focus = out;
+  }
+
+  /**
+   * What the camera aims at from `d` metres before the split: between the splits still ahead
+   * (the route's own counting more), on the lanes to be in, so the whole run of forks is in view;
+   * a split the car is reaching drops out smoothly.
+   */
+  private aimAt(d: number): { x: number; y: number; h: number } | undefined {
+    const jv = this.jv!;
+    let sw = 0;
+    let acc = 0;
+    for (const sp of this.aimSplits) {
+      // Splits after the junction's own count less as the car comes up to it: then the view is on it.
+      const later = sp.s > 0 ? smoothstep(40, 140, d) : 1;
+      const w = splitWeight(sp.s + d, sp.s === 0) * aheadWeight(sp.s + d + 30) * later * (sp.route ? 1.5 : 1);
+      sw += w;
+      acc += w * sp.s;
+    }
+    const sAim = sw > 1e-3 ? acc / sw : 0;
+    const r = jv.route;
+    const rc = r.s.map((v) => v - r.s[0]);
+    const at = xyAt(r.pts, rc, clamp(sAim - r.s[0], 0, rc[rc.length - 1]));
+    const j = Math.min(at.i + 1, r.pts.length - 1);
+    return { x: at.p[0], y: at.p[1], h: lerp(r.h[at.i] ?? 0, r.h[j] ?? 0, at.t) };
   }
 
   private build() {
@@ -558,7 +767,29 @@ export class JunctionRenderer {
     const strips = visible.filter((r) => !r.opposite);
     const others = new Acc();
     const merge = jv.kind === 'merge';
+    // Flyovers of other roads high over the route, between the camera and the splits, would hide
+    // them from where the camera stands: those stretches are drawn see-through.
+    const over = overRoute(jv);
+    const see = { asphalt: new Acc(), deck: new Acc(), concrete: new Acc(), dark: new Acc(), marks: new Acc(), rails: new Acc() };
+    const drawn: RoadStrip[] = [];
     for (const st of strips) {
+      if (st.role !== 'context') {
+        drawn.push(st);
+        continue;
+      }
+      for (const run of runsBy(st, (i) => over(st.pts[i], st.h[i]))) {
+        if (!run.flag) drawn.push(run.strip);
+        else if (run.strip.pts.length >= 2) {
+          const smp = new StripSampler(run.strip);
+          this.ribbonStrip(smp, see.asphalt, (x) => -(x.w / 2 + run.strip.shoulder), (x) => x.w / 2 + run.strip.shoulder, 0);
+          this.deckOverlay(smp, see.deck);
+          this.markings(smp, see.marks, see.marks);
+          if (run.strip.guardrail) this.guardrails(smp, see.rails, []);
+          this.structures(smp, see.concrete, see.dark);
+        }
+      }
+    }
+    for (const st of drawn) {
       const portal = portalIndex(st, jv.ground);
       const sub = portal >= 0 ? truncate(st, portal + 1) : st;
       if (sub.pts.length < 2) continue;
@@ -572,14 +803,16 @@ export class JunctionRenderer {
       // Every lane at the split in a bright colour (the route's own lanes go over it in theirs):
       // the rest of the approach and the other ways; the road taken is all the route's own,
       // except at a merge, where it is the road joined. On a two-way road, our side only.
-      if (atSplit && (st.role !== 'taken' || merge)) {
-        const own = jv.drivingSide === 'left' ? -1 : 1;
-        const lo = (x: Sample) => (st.oneway ? -x.w / 2 : own < 0 ? -x.w / 2 : 0);
-        const hi = (x: Sample) => (st.oneway ? x.w / 2 : own < 0 ? 0 : x.w / 2);
-        this.ribbonStrip(smp, others, lo, hi, 0.008);
-      }
+      // With more splits soon after, the road taken is the route's own only in the lanes that go
+      // on along it: the rest of it is bright too, up to the last of those splits.
+      const horizon = jv.laneHorizon ?? 0;
+      const own = jv.drivingSide === 'left' ? -1 : 1;
+      const lo = (x: Sample) => (st.oneway ? -x.w / 2 : own < 0 ? -x.w / 2 : 0);
+      const hi = (x: Sample) => (st.oneway ? x.w / 2 : own < 0 ? 0 : x.w / 2);
+      if (atSplit && (st.role !== 'taken' || merge)) this.ribbonStrip(smp, others, lo, hi, 0.008);
+      else if (st.role === 'taken' && horizon > 0) this.ribbonStrip(smp, others, lo, hi, 0.008, 0, Math.min(smp.length, horizon - sub.s[0] + 25));
       this.markings(smp, atSplit ? marks : marksDim, atSplit ? edges : edgesDim);
-      if (st.guardrail) this.guardrails(smp, rails, strips.filter((o) => o !== st));
+      if (st.guardrail) this.guardrails(smp, rails, strips.filter((o) => o !== st && o.id !== st.id));
       this.structures(smp, concrete, concreteDark);
       if (portal >= 0) this.portal(st, portal, tunnel, concrete);
     }
@@ -599,10 +832,18 @@ export class JunctionRenderer {
     this.addMesh(concrete, this.mat(P.concrete), 4);
     this.addMesh(concreteDark, this.mat(P.concreteDark), 4);
     this.addMesh(tunnel, this.mat(P.tunnel), 4);
+    // The see-through flyovers last, over everything they would hide.
+    const ghost = (color: string, opacity: number) => this.mat(color, { transparent: true, opacity, depthWrite: false });
+    this.addMesh(see.asphalt, ghost(P.asphalt, 0.22), 10);
+    this.addMesh(see.deck, ghost(P.deck, 0.18), 10);
+    this.addMesh(see.concrete, ghost(P.concrete, 0.2), 10);
+    this.addMesh(see.dark, ghost(P.concreteDark, 0.2), 10);
+    this.addMesh(see.rails, ghost(P.guardrail, 0.25), 10);
+    this.addMesh(see.marks, ghost(P.markingDim, 0.25), 11);
 
     let blocked: ((p: XY) => boolean) | undefined;
     if (jv.surround) {
-      const pose = cameraPose(jv, MAX_DIST);
+      const pose = cameraPose(jv, CAM_FAR);
       const built = buildSurroundings(jv.surround, surroundPalette(this.night), jv.seed, { pos: pose.pos, heading: pose.heading }, (x, y) => groundAt(jv.ground, x, y), {
         flat: !gm,
       });
@@ -992,7 +1233,7 @@ export class JunctionRenderer {
     const P = this.palette;
     const jv = this.jv!;
     const r = rng(jv.seed);
-    const pose = cameraPose(jv, MAX_DIST + 20);
+    const pose = cameraPose(jv, CAM_FAR);
     const hr = (pose.heading * Math.PI) / 180;
     const fwd: XY = [Math.sin(hr), Math.cos(hr)];
     const right: XY = [Math.cos(hr), -Math.sin(hr)];
@@ -1120,10 +1361,10 @@ export class JunctionRenderer {
     // As far as the arrow goes: not into a tunnel the road takes.
     const takenRoad = strips.find((x) => x.role === 'taken');
     const portal = takenRoad ? portalIndex(takenRoad, jv.ground) : -1;
-    let endRel = jv.kind === 'merge' ? 150 : 140;
+    let endRel = jv.kind === 'merge' ? 150 : Math.max(140, (jv.laneHorizon ?? 0) + 60);
     if (jv.vertical === 'up') endRel = clamp(jv.profile.peak.s + 30, endRel, 265);
     if (portal >= 0 && takenRoad) endRel = Math.min(endRel, takenRoad.s[portal] + 3);
-    const from = sOf(-MAX_DIST - 90);
+    const from = sOf(-CAM_FAR - 30);
     const to = sOf(endRel);
     if (to - from < 20) return;
     const fill = new Acc();
@@ -1144,7 +1385,7 @@ export class JunctionRenderer {
       m.geometry.dispose();
       this.arrowGroup.remove(c);
     }
-    this.arrowFrom = this.dist;
+    this.arrowFrom = this.camDist();
     const r = jv.route;
     const strip: RoadStrip = {
       id: 'arrow',
@@ -1163,10 +1404,10 @@ export class JunctionRenderer {
     };
     const smp = new StripSampler(strip);
     const sOf = (rel: number) => clamp(rel - r.s[0], 0, smp.length);
-    const start = sOf(-this.dist + 16);
+    const start = sOf(-this.arrowFrom + 16);
     const takenRoad = jv.roads.find((x) => x.role === 'taken');
     const portal = takenRoad ? portalIndex(takenRoad, jv.ground) : -1;
-    let endRel = jv.kind === 'merge' ? 150 : 135;
+    let endRel = jv.kind === 'merge' ? 150 : Math.max(135, (jv.laneHorizon ?? 0) + 50);
     // Up a ramp: on to the top of the climb, so the arrow is seen going up.
     if (jv.vertical === 'up') endRel = clamp(jv.profile.peak.s + 25, endRel, 260);
     if (portal >= 0 && takenRoad) endRel = Math.min(endRel, takenRoad.s[portal] + 3);
@@ -1242,6 +1483,56 @@ function pulseRibbon(smp: StripSampler, from: number, to: number, half: number, 
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   return g;
+}
+
+/**
+ * Whether a point of another road is high over the route where the camera looks along it: within
+ * 35 m of the route from where the camera starts to past the splits, and well above it.
+ */
+function overRoute(jv: JunctionScene): (p: XY, h: number) => boolean {
+  const r = jv.route;
+  const end = Math.max(150, (jv.laneHorizon ?? 0) + 90);
+  const samples: { p: XY; h: number }[] = [];
+  let last = -Infinity;
+  for (let i = 0; i < r.pts.length; i++) {
+    if (r.s[i] < -CAM_FAR - 20 || r.s[i] > end || r.s[i] - last < 6) continue;
+    last = r.s[i];
+    samples.push({ p: r.pts[i], h: r.h[i] });
+  }
+  const R2 = 35 * 35;
+  return (p, h) => {
+    for (const q of samples) {
+      const dx = q.p[0] - p[0];
+      const dy = q.p[1] - p[1];
+      if (dx * dx + dy * dy < R2 && h - q.h > 6) return true;
+    }
+    return false;
+  };
+}
+
+/** A road cut into runs of points that do (or do not) meet a test; runs share their end points. */
+function runsBy(st: RoadStrip, test: (i: number) => boolean): { strip: RoadStrip; flag: boolean }[] {
+  const out: { strip: RoadStrip; flag: boolean }[] = [];
+  let start = 0;
+  let flag = st.pts.length ? test(0) : false;
+  const cut = (a: number, b: number): RoadStrip => ({
+    ...st,
+    pts: st.pts.slice(a, b + 1),
+    h: st.h.slice(a, b + 1),
+    width: st.width.slice(a, b + 1),
+    lanes: st.lanes.slice(a, b + 1),
+    tunnel: st.tunnel.slice(a, b + 1),
+    s: st.s.slice(a, b + 1),
+  });
+  for (let i = 1; i < st.pts.length; i++) {
+    const f = test(i);
+    if (f === flag) continue;
+    out.push({ strip: cut(start, i), flag });
+    start = i;
+    flag = f;
+  }
+  if (st.pts.length) out.push({ strip: cut(start, st.pts.length - 1), flag });
+  return out.length === 1 ? [{ strip: st, flag: out[0].flag }] : out;
 }
 
 /** Bounding box [minX, minY, maxX, maxY, pad] expanded by pad. */

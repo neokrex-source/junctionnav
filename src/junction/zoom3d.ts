@@ -223,7 +223,12 @@ export class JunctionLayer3D implements CustomLayerInterface {
     // joined, at a merge); the route's lanes go over it in their own colour.
     const others = new Acc();
     for (const st of roads) {
-      if (st.role === 'context' || (st.role === 'taken' && sc.kind !== 'merge')) continue;
+      if (st.role === 'context') continue;
+      // The road taken is the route's own, but for the lanes that leave it at the next splits.
+      if (st.role === 'taken' && sc.kind !== 'merge') {
+        if (sc.laneHorizon) this.laneOverlay(st, ground, others, sc.drivingSide, sc.laneHorizon - st.s[0] + 25);
+        continue;
+      }
       this.laneOverlay(st, ground, others, sc.drivingSide);
     }
 
@@ -245,13 +250,13 @@ export class JunctionLayer3D implements CustomLayerInterface {
   }
 
   /** A road's lanes (our side of a two-way road) as a band riding on it, on the map or its deck. */
-  private laneOverlay(st: RoadStrip, ground: (p: XY) => number, acc: Acc, drivingSide: 'left' | 'right') {
+  private laneOverlay(st: RoadStrip, ground: (p: XY) => number, acc: Acc, drivingSide: 'left' | 'right', to = Infinity) {
     const smp = sampler(st, 0, ground);
     const own = drivingSide === 'left' ? -1 : 1;
     const lo = (x: Sample) => (st.oneway ? -x.w : own < 0 ? -x.w : 0);
     const hi = (x: Sample) => (st.oneway ? x.w : own < 0 ? 0 : x.w);
     let prev: Sample | null = null;
-    for (let d = 0; d <= smp.len + 0.01; d += STEP) {
+    for (let d = 0; d <= Math.min(smp.len, to) + 0.01; d += STEP) {
       const s = smp.at(d);
       const hidden = s.tunnel && s.z < -3 * EXAGGERATE;
       if (prev && !hidden) {

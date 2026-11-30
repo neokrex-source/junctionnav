@@ -209,6 +209,20 @@ export function buildDemo(): DemoData {
   net.way(['J3', [297, 3360], [286, 3460], [256, 3580], [212, 3720], [152, 3900], [100, 4100]], e1({ lanes: '2', destination: 'Ipoh;Rawang' }), 15);
   const e35 = (o: Tags) => T({ highway: 'motorway', oneway: 'yes', ref: 'E35', name: 'Lebuhraya Demo Timur', toll: 'yes', maxspeed: '90', ...o });
   net.way(['J3', [303, 3360], [318, 3460], [350, 3580], [402, 3710], [462, 3860], [522, 4010], 'K1'], e35({ lanes: '2', destination: 'Kuala Lumpur;Sungai Buloh' }), 15);
+  // Two more roads leave around the JCT, so it is a run of forks close together: the slip road to
+  // R&R Bukit Demo on the left 125 m before the split, and the Kepong exit on the right of E35
+  // 160 m after it. They start from nodes the roads already have, so the drive is unchanged.
+  /** The node of the way starting at `from` (with `ref`) nearest a point. */
+  const nodeOn = (from: string, ref: string, x: number, y: number) => {
+    const w = net.ways.find((v) => v.nodes[0] === net.named.get(from) && v.tags.ref === ref)!;
+    const d = (id: number) => Math.hypot(net.nodes.get(id)!.x - x, net.nodes.get(id)!.y - y);
+    return w.nodes.reduce((a, b) => (d(b) < d(a) ? b : a));
+  };
+  net.named.set('E_c', nodeOn('E_b', 'E1', 300, 3175));
+  net.named.set('K0', nodeOn('J3', 'E35', 318, 3460));
+  const slip = { highway: 'motorway_link', oneway: 'yes', lanes: '1', maxspeed: '60' };
+  net.way(['E_c', [296, 3225], [287, 3285], [268, 3350], [245, 3410], [215, 3460]], { ...slip, destination: 'R&R Bukit Demo' }, 12);
+  net.way(['K0', [330, 3500], [350, 3535], [378, 3565], [410, 3590]], { ...slip, destination: 'Kepong;Batu Caves', 'destination:ref': 'B23' }, 12);
   net.way(['K1', [579, 4320], 'J4'], e35({ lanes: '3', 'turn:lanes': 'slight_left|through|through' }), 18);
 
   // --- Section E: exit 114 diving under Jalan Atas; mainline bridges over it

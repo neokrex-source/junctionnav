@@ -607,6 +607,15 @@ export function formatDistance(m: number, units: Units = 'metric'): string {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
 }
 
+/**
+ * The distance to a split on its pin in the junction view: in tens of metres under a kilometre,
+ * so splits close together read apart ("180 m", "230 m"); otherwise as everywhere else.
+ */
+export function formatSplitDistance(m: number, units: Units = 'metric'): string {
+  if (units === 'imperial' || m >= 995) return formatDistance(m, units);
+  return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+}
+
 /** A short time to the next maneuver: "25 s" (in fives), "4 min", "1 h 5 min". */
 export function formatShortTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '';

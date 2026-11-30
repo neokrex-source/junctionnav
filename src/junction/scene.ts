@@ -168,11 +168,34 @@ export interface JunctionScene {
    * there (the router's maneuver point need not be at the split, notably TomTom's).
    */
   shift?: number;
+  /**
+   * Every split on the route in the view, in order along it: the junction's own and the other
+   * roads that leave the route on the way to it and soon after (several forks close together).
+   */
+  splits?: SceneSplit[];
+  /** Where the lanes to be in are worked out to (metres past the split): the last split they lead through. */
+  laneHorizon?: number;
 }
 
 export interface ForkLine {
   role: 'branch' | 'incoming';
   pts: LngLat[];
+}
+
+/**
+ * A split on the route in the view: the junction's own (at s = 0), or another road leaving the
+ * route before or after it, where the lanes that go off there part from the route's.
+ */
+export interface SceneSplit {
+  /** Distance along the route from the junction's split (metres, negative before it). */
+  s: number;
+  /** Where the roads part (scene metres) and the road's height there. */
+  p: XY;
+  h: number;
+  /** The side the other road leaves on (both sides: a three-way split with the route in the middle). */
+  side: 'left' | 'right' | 'both';
+  /** The route turns off here (the junction's split, or the next maneuver), rather than passing a road that leaves. */
+  route: boolean;
 }
 
 export interface SceneOptions {
@@ -464,7 +487,12 @@ interface Strip extends RoadStrip {
 }
 
 function toStrip(raw: RawStrip): Strip {
-  const { pts, src } = resampleXY(raw.pts, RESAMPLE);
+  const r = resampleXY(raw.pts, RESAMPLE);
+  // A point twice in a row (where two ways meet) would get two different normals at a corner,
+  // and the lane offsets would pull the pair apart: keep one.
+  const keep = r.pts.map((p, i) => i === 0 || Math.hypot(p[0] - r.pts[i - 1][0], p[1] - r.pts[i - 1][1]) > 0.05);
+  const pts = r.pts.filter((_, i) => keep[i]);
+  const src = r.src.filter((_, i) => keep[i]);
   const cum = xyLength(pts);
   const s = cum.map((c) => c + raw.s0);
   const tags = src.map((i) => raw.segTags[i] ?? raw.defaultTags);
@@ -516,9 +544,25 @@ function smoothByDistance(v: number[], cum: number[], half: number): number[] {
 }
 
 function applyOffset(strip: Strip, off: (i: number) => number) {
-  const n = rightNormals(strip.pts);
-  strip.pts = strip.pts.map((p, i) => {
-    const o = off(i);
+  const pts = strip.pts;
+  const n = rightNormals(pts);
+  const last = pts.length - 1;
+  strip.pts = pts.map((p, i) => {
+    let o = off(i);
+    // How sharply the road bends here: moved towards the inside of a bend further than its
+    // radius, the road would fold back on itself.
+    const a = pts[Math.max(0, i - 2)];
+    const c = pts[Math.min(last, i + 2)];
+    const la = Math.hypot(p[0] - a[0], p[1] - a[1]);
+    const lc = Math.hypot(c[0] - p[0], c[1] - p[1]);
+    if (o !== 0 && la > 0.01 && lc > 0.01) {
+      let d = Math.atan2(c[0] - p[0], c[1] - p[1]) - Math.atan2(p[0] - a[0], p[1] - a[1]);
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      const k = d / ((la + lc) / 2);
+      // Turning right, the inside is on the right (+), and the other way round.
+      if (Math.abs(k) > 1e-4 && Math.sign(o) === Math.sign(k)) o = Math.sign(o) * Math.min(Math.abs(o), 0.8 / Math.abs(k));
+    }
     return [p[0] + n[i][0] * o, p[1] + n[i][1] * o] as XY;
   });
 }
@@ -750,7 +794,13 @@ export function buildScene(
   const base = { id: cand.id, kind: cand.kind, origin, drivingSide: step.drivingSide, seed };
   let scene: JunctionScene | null = null;
   if (osm && osm.ways.length) {
-    const s = fromOsm(cand, step, frame, before, after, osm, opts);
+    // The route's next maneuvers soon after the split (with their lane data), in scene metres.
+    const zero = cand.s + shift;
+    const later: LaterStep[] = route.steps
+      .slice(cand.stepIndex + 1)
+      .filter((st) => st.s - zero > 5 && st.s - zero < LANE_REACH + 40)
+      .map((st) => ({ s: st.s - zero, lanes: st.intersections[0]?.lanes }));
+    const s = fromOsm(cand, step, frame, before, after, osm, opts, later);
     if (s) scene = { ...base, ...s, source: 'osm', ...(Math.abs(shift) > 0.5 ? { shift } : {}) };
   }
   if (!scene) {
@@ -806,6 +856,313 @@ function chainRaw(g: RoadGraph, edges: GEdge[], id: string, role: Role, s0: numb
   return { id, role, pts, segTags: edges.map((e) => e.way.tags), s0 };
 }
 
+
+/* ---------------------------------------------------------------- other splits on the route */
+
+/** A road leaving the route at another split than the junction's own (before or after it). */
+interface SideFork {
+  node: number;
+  /** Position along the route (metres from the junction's split). */
+  s: number;
+  side: -1 | 1;
+  edges: GEdge[];
+  /** Lanes of the road that leaves, and of the route's road just before and just after the split. */
+  out: number;
+  before: number;
+  after: number;
+}
+
+/** A maneuver of the route soon after the junction (scene metres), with its lane data. */
+export interface LaterStep {
+  s: number;
+  lanes?: Lane[];
+}
+
+const NOT_A_FORK = /^(service|footway|path|track|cycleway|pedestrian|steps|bridleway|corridor|construction|proposed|platform|busway|raceway)$/;
+/** How far ahead of the junction's split other splits count for the lanes to be in. */
+const LANE_REACH = 220;
+/** How far back before the split other splits are looked for (the approach drawn is a little longer). */
+const SPLIT_REACH_BACK = 330;
+
+/** Position and heading on a polyline whose first point is at s0. */
+function onLine(pts: XY[], cum: number[], s0: number, p: XY) {
+  let best = { d: Infinity, s: 0, brg: 0 };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[i + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy;
+    if (l2 < 1e-6) continue;
+    const t = clamp(((p[0] - ax) * dx + (p[1] - ay) * dy) / l2, 0, 1);
+    const d = Math.hypot(ax + dx * t - p[0], ay + dy * t - p[1]);
+    if (d < best.d) best = { d, s: s0 + cum[i] + t * Math.sqrt(l2), brg: xyBearing(dx, dy) };
+  }
+  return best;
+}
+
+/**
+ * The other splits on the route laid on the roads: nodes on the line before the junction's split
+ * (within SPLIT_REACH_BACK) and after it (within LANE_REACH) where a road leaves forward that is
+ * not the route's own: a ramp or a one-way road, or a main road at a shallow angle (not side
+ * streets, service roads or paths).
+ */
+function findSideForks(g: RoadGraph, jId: number, before: XY[], after: XY[], taken: Set<string>): SideFork[] {
+  const lenB = xyLength(before);
+  const line = [...before, ...after.slice(1)];
+  const cum = xyLength(line);
+  const s0 = -lenB[lenB.length - 1];
+  const end = s0 + cum[cum.length - 1];
+  const key = (e: GEdge) => (e.a < e.b ? `${e.a}-${e.b}` : `${e.b}-${e.a}`);
+  // Nodes on the line.
+  const cands = new Set<number>();
+  for (let s = Math.max(s0, -SPLIT_REACH_BACK); s <= Math.min(end - 30, LANE_REACH); s += 3) {
+    const n = g.nearest(xyAt(line, cum, s - s0).p, 2.5);
+    if (n && n.id !== jId) cands.add(n.id);
+  }
+  const offLine = (p: XY) => onLine(line, cum, s0, p).d;
+  const out: SideFork[] = [];
+  for (const id of cands) {
+    const node = g.nodes.get(id)!;
+    const at = onLine(line, cum, s0, node.p);
+    if (at.d > 2.5 || Math.abs(at.s) < 6) continue;
+    const hdg = xyBearing(...(((): [number, number] => {
+      const a = xyAt(line, cum, clamp(at.s - 12 - s0, 0, cum[cum.length - 1])).p;
+      const b = xyAt(line, cum, clamp(at.s + 12 - s0, 0, cum[cum.length - 1])).p;
+      return [b[0] - a[0], b[1] - a[1]];
+    })()));
+    const outs = g.out.get(id) ?? [];
+    // The route's own way on, and the way in.
+    const cont = outs
+      .filter((e) => Math.abs(angleDiff(hdg, e.brg)) < 60 && offLine(alongChain(g, g.walk(e, 20, true), 20)) < 3)
+      .sort((x, y) => Math.abs(angleDiff(hdg, x.brg)) - Math.abs(angleDiff(hdg, y.brg)))[0];
+    if (!cont) continue;
+    const inn = (g.inn.get(id) ?? []).filter((e) => Math.abs(angleDiff(hdg, e.brg)) < 60).sort((x, y) => Math.abs(angleDiff(hdg, x.brg)) - Math.abs(angleDiff(hdg, y.brg)))[0];
+    const mainRoad = MAIN_ROAD.test(cont.way.tags.highway ?? '') && !/_link$/.test(cont.way.tags.highway ?? '');
+    for (const e of outs) {
+      if (e === cont || taken.has(key(e))) continue;
+      const turn = Math.abs(angleDiff(hdg, e.brg));
+      if (turn > 70) continue;
+      const hw = e.way.tags.highway ?? '';
+      if (NOT_A_FORK.test(hw)) continue;
+      const oneway = onewayDir(e.way.tags) !== 0;
+      const isLink = /_link$/.test(hw);
+      // Side streets leave a main road at a corner, not as a fork.
+      if (!oneway && !isLink && (turn > 45 || !MAIN_ROAD.test(hw))) continue;
+      if (mainRoad && !oneway && !isLink && classOf(e.way.tags) === 'minor') continue;
+      const edges = g.walk(e, 260, true);
+      const len = edges.reduce((a, x) => a + x.len, 0);
+      if (len < 40) continue;
+      const p30 = alongChain(g, edges, 30);
+      // Still beside the route 90 m on: the same road drawn twice, not a fork (a slip road
+      // parts by a few degrees, so it is a few metres off only by then).
+      if (offLine(alongChain(g, edges, Math.min(90, len))) < 3.5) continue;
+      const lat = lateralOf([p30[0] - node.p[0], p30[1] - node.p[1]], hdg);
+      const side: -1 | 1 = lat < 0 ? -1 : 1;
+      if (out.some((f) => f.side === side && Math.abs(f.s - at.s) < 6)) continue;
+      out.push({
+        node: id,
+        s: at.s,
+        side,
+        edges,
+        out: lanesForward(e.way.tags),
+        before: inn ? lanesForward(inn.way.tags) : lanesForward(cont.way.tags),
+        after: lanesForward(cont.way.tags),
+      });
+    }
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+
+/**
+ * Lines a road that leaves the route at another split up with the lanes it takes: it starts on
+ * that side of the route's road, as wide as its lanes, and the route's road narrows from that side
+ * only (its far edge goes straight on), easing back onto its own line further on.
+ */
+function alignSideFork(f: SideFork, road: Strip, branch: Strip, lw: number, nodeP: XY) {
+  const wb = f.before * lw;
+  const wa = f.after * lw;
+  const wo = f.out * branch.laneWidth;
+  const lost = wb - wa;
+  if (lost > 0.5) {
+    // Before the junction's split the road is back on its line by the split, where the lane
+    // groups there take over.
+    const end = f.s < 0 ? Math.min(f.s + 190, -10) : f.s + 190;
+    const start = Math.max(f.s + 5, Math.min(f.s + 40, end - 25));
+    const k = (s: number) => smoothstep(f.s - 30, f.s + 30, s) * (1 - smoothstep(start, end, s));
+    applyOffset(road, (i) => (f.side * -lost * k(road.s[i])) / 2);
+  }
+  // Where the route's road lies at the split now, against the node it leaves from.
+  const roadAt = pointAtS(road, f.s);
+  const hdg = headingAt(road.pts, road.s.map((v) => v - road.s[0]), f.s - road.s[0], 20);
+  const base = lateralOf([roadAt[0] - nodeP[0], roadAt[1] - nodeP[1]], hdg);
+  // Its lanes are the outer ones of the road before the split (or beside the road, when the
+  // road does not lose any).
+  const lat0 = lost > 0.5 ? (f.side * (wb - wo)) / 2 : (f.side * (wa + wo)) / 2 - f.side * 0.2;
+  const cum = branch.s.map((v) => v - branch.s[0]);
+  // Across the route's road there, whichever way the branch turns off.
+  const t = (hdg * Math.PI) / 180;
+  displace(branch, [Math.cos(t), -Math.sin(t)], (i) => (base + lat0) * (1 - smoothstep(0, 75, cum[i])));
+}
+
+/** Moves a road's points along one direction, by an amount for each point. */
+function displace(strip: Strip, dir: XY, by: (i: number) => number) {
+  strip.pts = strip.pts.map((p, i) => {
+    const k = by(i);
+    return [p[0] + dir[0] * k, p[1] + dir[1] * k] as XY;
+  });
+}
+
+/** The lanes to be in, across one stretch of road: measured from one of its edges (metres). */
+interface Band {
+  /** The edge it is measured from: -1 left, 1 right. */
+  ref: -1 | 1;
+  a: number;
+  b: number;
+}
+
+function flipBand(x: Band, w: number): Band {
+  return { ref: x.ref === -1 ? 1 : -1, a: Math.max(0, w - x.b), b: Math.max(0, w - x.a) };
+}
+function bandFrom(x: Band | null, ref: -1 | 1, w: number): Band {
+  if (!x) return { ref, a: 0, b: w };
+  return x.ref === ref ? x : flipBand(x, w);
+}
+
+/**
+ * Where the lanes to be in lie along the driving line, through every split on the way: at the
+ * junction's split the lanes the route keeps (its lane group); on the road taken, only the lanes
+ * that go on along the route at the next splits soon after (the others go off there); and back
+ * along the approach through the splits before it, where lanes that leave are not the route's.
+ * Each stretch is measured from the edge that runs straight through the split ahead of it, so
+ * the band carries over without a jump. Returns the line in the middle of the band and its half
+ * widths, one per point (approach points, then the road taken from its second point).
+ */
+function routeBand(
+  approach: Strip,
+  taken: Strip,
+  group: { offset: number; lanes: number },
+  W: number,
+  sigma: number,
+  lw: number,
+  forks: SideFork[],
+  later: LaterStep[],
+): { line: ScenePath; half: number[]; horizon: number } {
+  const ahead = forks.filter((f) => f.s > 0 && f.s <= LANE_REACH && f.s < taken.s[taken.s.length - 1] - 30);
+  const back = forks.filter((f) => f.s < 0).sort((a, b) => b.s - a.s);
+  // The road taken: stretches between the splits after the junction's, from the last one back.
+  const bands: (Band | null)[] = new Array(ahead.length + 1).fill(null);
+  for (let k = ahead.length - 1; k >= 0; k--) {
+    const f = ahead[k];
+    const far = (-f.side) as -1 | 1;
+    let x = bandFrom(bands[k + 1], far, f.after * lw);
+    x = { ref: far, a: Math.min(x.a, f.after * lw), b: Math.min(x.b, f.after * lw) };
+    // The router's lanes at a maneuver there say which lanes go the route's way.
+    const st = later.find((l) => Math.abs(l.s - f.s) < 25 && l.lanes && l.lanes.length >= 2 && l.lanes.length === Math.round(f.before));
+    if (st?.lanes) {
+      const v = st.lanes.map((l, i) => (l.valid ? i : -1)).filter((i) => i >= 0);
+      if (v.length && v.length < st.lanes.length) {
+        const o: Band = { ref: -1, a: Math.min(...v) * lw, b: (Math.max(...v) + 1) * lw };
+        const xl = bandFrom(x, -1, f.before * lw);
+        const a = Math.max(o.a, xl.a);
+        const b = Math.min(o.b, xl.b);
+        x = b - a > 0.5 * lw ? { ref: -1, a, b } : o;
+      }
+    }
+    bands[k] = x;
+  }
+  // At the junction's split: the taken road's band within the route's lane group, measured from
+  // the edge the widening before the split leaves straight.
+  const wT = Math.max(lw * 0.8, taken.width[0]);
+  const t0 = bandFrom(bands[0], -1, wT);
+  const scale = (group.lanes * lw) / wT;
+  // In the approach as drawn at the split (it can be wider than the lane groups, when the
+  // router's lanes are fewer than the road's).
+  const wJ = Math.max(W * lw * 0.5, approach.width[approach.width.length - 1]);
+  const left = wJ / 2 + group.offset - (group.lanes * lw) / 2;
+  const atJ: Band = { ref: -1, a: left + t0.a * scale, b: left + t0.b * scale };
+  const straight = (sigma >= 0 ? -1 : 1) as -1 | 1;
+  // Back along the approach: stretches between the splits before the junction's.
+  const backBands: Band[] = [bandFrom(atJ, straight, wJ)];
+  for (let k = 0; k < back.length; k++) {
+    const f = back[k];
+    const far = (-f.side) as -1 | 1;
+    const wAfter = f.after * lw;
+    backBands.push(bandFrom(backBands[k], far, wAfter));
+  }
+  const local = (x: Band | null, w: number): [number, number] => {
+    if (!x) return [-w / 2, w / 2];
+    const a = clamp(x.a, 0, w);
+    const b = clamp(x.b, a, w);
+    return x.ref === -1 ? [-w / 2 + a, -w / 2 + b] : [w / 2 - b, w / 2 - a];
+  };
+  const pts: XY[] = [];
+  const nrm: XY[] = [];
+  const h: number[] = [];
+  const s: number[] = [];
+  const lo: number[] = [];
+  const hi: number[] = [];
+  const which: number[] = [];
+  const roads: [Strip, number][] = [
+    [approach, 0],
+    [taken, 1],
+  ];
+  for (const [st, from] of roads) {
+    // Each road's own normals: the road taken starts beside the approach's end, not on it.
+    const own = rightNormals(st.pts);
+    for (let i = from; i < st.pts.length; i++) {
+      const si = st.s[i];
+      const w = st.width[i];
+      let x: Band | null;
+      if (st === approach) {
+        let k = 0;
+        while (k < back.length && si < back[k].s) k++;
+        x = backBands[k];
+      } else {
+        let k = 0;
+        while (k < ahead.length && si > ahead[k].s) k++;
+        x = bands[k];
+      }
+      const [l, r] = local(x, w);
+      lo.push(l);
+      hi.push(r);
+      pts.push(st.pts[i]);
+      nrm.push(own[i]);
+      which.push(from);
+      h.push(st.h[i]);
+      s.push(si);
+    }
+  }
+  // Smooth the band's edges along each road, so its stretches join without a kink (across the
+  // split the two roads' bands meet already, each measured from its own centre line).
+  const sm = (v: number[]) => v.map((_, i) => {
+    let acc = 0;
+    let n = 0;
+    for (let j = i - 1; j >= 0 && s[i] - s[j] <= 10 && which[j] === which[i]; j--) (acc += v[j]), n++;
+    for (let j = i; j < v.length && s[j] - s[i] <= 10 && which[j] === which[i]; j++) (acc += v[j]), n++;
+    return acc / n;
+  });
+  const L = sm(lo);
+  const R = sm(hi);
+  const n = nrm;
+  const line: ScenePath = { pts: [], h, s };
+  const half: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    let l = L[i];
+    let r = R[i];
+    if (r - l < 0.6 * lw) {
+      const m = (l + r) / 2;
+      l = m - 0.3 * lw;
+      r = m + 0.3 * lw;
+    }
+    const m = (l + r) / 2;
+    line.pts.push([pts[i][0] + n[i][0] * m, pts[i][1] + n[i][1] * m]);
+    half.push((r - l) / 2);
+  }
+  const horizon = ahead.length ? ahead[ahead.length - 1].s : 0;
+  return { line, half, horizon };
+}
+
 function fromOsm(
   cand: JunctionCandidate,
   step: Step,
@@ -814,6 +1171,7 @@ function fromOsm(
   after: XY[],
   osm: OsmData,
   opts: SceneOptions,
+  later: LaterStep[] = [],
 ): Built | null {
   const g = new RoadGraph(osm, frame, STRUCTURE_REACH + 50);
   const J = g.nearest([0, 0], 8);
@@ -866,12 +1224,15 @@ function fromOsm(
 
   // Other branches leaving (diverge) or joining (merge) at J.
   const others: Strip[] = [];
+  const jEdges = new Set<string>();
+  const markJ = (edges: GEdge[]) => edges.forEach((e) => jEdges.add(e.a < e.b ? `${e.a}-${e.b}` : `${e.b}-${e.a}`));
   if (!isMerge) {
     for (const e of g.out.get(J.id) ?? []) {
       if (e === eOut || e.b === eIn.a) continue;
       if (Math.abs(angleDiff(approachBrg, e.brg)) > 80) continue;
       const edges = g.walk(e, AFTER, true);
       markUsed(edges);
+      markJ(edges);
       others.push(toStrip(chainRaw(g, edges, `branch${others.length}`, 'branch', 0)));
     }
   } else {
@@ -880,6 +1241,7 @@ function fromOsm(
       if (Math.abs(angleDiff(takenBrg, e.brg)) > 80) continue;
       const edges = g.walk(e, BEFORE, false);
       markUsed(edges);
+      markJ(edges);
       const raw = chainRaw(g, edges, `incoming${others.length}`, 'incoming', 0);
       const len = xyLength(raw.pts);
       raw.s0 = -len[len.length - 1];
@@ -887,8 +1249,14 @@ function fromOsm(
     }
   }
 
+  // The other splits on the route, before the junction's and soon after it: the roads leaving
+  // there are other ways too (several forks close together).
+  const sideForks = findSideForks(g, J.id, before, after, jEdges);
+  for (const f of sideForks) markUsed(f.edges);
+  const forkStrips = sideForks.map((f, k) => toStrip(chainRaw(g, f.edges, `fork${k}`, 'branch', f.s)));
+
   // The other roads as they lie on the map, before the lanes are lined up for the 3D view.
-  const forks: ForkLine[] = others.map((st) => ({ role: st.role === 'incoming' ? 'incoming' : 'branch', pts: st.pts.map((p) => frame.toLngLat(p[0], p[1])) }));
+  const forks: ForkLine[] = [...others, ...forkStrips].map((st) => ({ role: st.role === 'incoming' ? 'incoming' : 'branch', pts: st.pts.map((p) => frame.toLngLat(p[0], p[1])) }));
 
   // Lane alignment at the junction.
   const shared = isMerge ? taken : approach;
@@ -919,22 +1287,32 @@ function fromOsm(
   }
   const farIdx = isMerge ? shared.pts.length - 1 : 0;
   const lanesFar = Math.round(shared.lanes[farIdx]);
+  const lanesOwnJ = shared.lanes[sharedIdx] ?? lanesFar;
   // Side where lanes are added: away from the main (widest) group.
   const main = [...groups].sort((a, b) => b.lanes - a.lanes)[0];
   const minor = groups.find((gr) => gr !== main);
   const sigma = minor ? Math.sign(minor.lateral - main.lateral) || 1 : 1;
+  // How far the widening before the split moves the lane groups over (see below).
+  const groupShift = (sigma * (W - Math.min(W, lanesOwnJ)) * lw) / 2;
   if (shared.oneway) {
     // Widen the shared carriageway near the junction (taper) and keep the far edge straight.
     const near = (s: number) => (isMerge ? 1 - smoothstep(20, 180, s) : smoothstep(-180, -20, s));
+    const own = shared.lanes.slice();
     for (let i = 0; i < shared.lanes.length; i++) {
       const t = near(shared.s[i]);
       shared.lanes[i] = lerp(shared.lanes[i], Math.max(W, shared.lanes[i]), t);
       shared.width[i] = shared.lanes[i] * lw;
     }
-    const c = (i: number) => (sigma * (shared.lanes[i] - lanesFar) * lw) / 2;
-    const c0 = (sigma * (W - lanesFar) * lw) / 2;
+    // Only the lanes added by the widening move the road over (lanes the road gains or loses
+    // elsewhere, at other splits, are lined up there).
+    const c = (i: number) => (sigma * (shared.lanes[i] - own[i]) * lw) / 2;
+    const c0 = groupShift;
+    // Across the shared road at the split: the way each lane group is moved over, whichever way
+    // its own road turns off there.
+    const across = rightNormals(shared.pts)[sharedIdx];
     applyOffset(shared, c);
-    for (const gr of groups) applyOffset(gr.strip, () => c0 + gr.offset);
+    // Each branch starts on its lane group and eases back onto its own line further on.
+    for (const gr of groups) displace(gr.strip, across, (i) => (c0 + gr.offset) * (1 - smoothstep(80, 220, Math.abs(gr.strip.s[i]))));
     for (const gr of groups) {
       // Branch width at the junction equals its lane group.
       const st = gr.strip;
@@ -947,9 +1325,15 @@ function fromOsm(
     }
   }
 
+  // The roads leaving at the other splits start on the lanes they take.
+  sideForks.forEach((f, k) => {
+    const road = f.s < 0 ? approach : taken;
+    if (road.oneway) alignSideFork(f, road, forkStrips[k], lw, g.nodes.get(f.node)!.p);
+  });
+
   // Context: every other road segment near the junction, joined into runs.
   const context = contextStrips(g, used);
-  markOpposite(context, [approach, taken, ...others]);
+  markOpposite(context, [approach, taken, ...others, ...forkStrips]);
 
   // Heights: ground plus structures, relative to the approach at the split.
   const groundFn = terrainFn(opts.terrain, frame);
@@ -957,7 +1341,7 @@ function fromOsm(
   const jTagsRoad = approach.segTags[approach.segTags.length - 1];
   const datum = model.heightAt(J.p, jTagsRoad);
   const structJ = model.structureAt(J.p, jTagsRoad);
-  for (const st of [approach, taken, ...others, ...context]) {
+  for (const st of [approach, taken, ...others, ...forkStrips, ...context]) {
     const hs = st.pts.map((p, i) => model.at(p, st.segTags[i]));
     st.h = hs.map((x) => x.height - datum);
     st.struct = hs.map((x) => x.structure - structJ);
@@ -965,12 +1349,21 @@ function fromOsm(
   // Without terrain the ground is flat at the base of the structures.
   const ground = sceneGround(opts.terrain, frame, datum, -datum);
 
-  const roads: RoadStrip[] = [...context, ...others, approach, taken].filter((r) => r.pts.length >= 2);
+  const roads: RoadStrip[] = [...context, ...others, ...forkStrips, approach, taken].filter((r) => r.pts.length >= 2);
 
-  // Driving line for the arrow, offset into our lane group.
+  // Driving line for the arrow, in the lanes to be in: through every split on the way (the lanes
+  // that go off at one are not the route's), or offset into our lane group at a merge.
   const tg = groups.find((gr) => gr.taken)!;
-  const route_ = drivingLine(approach, taken, isMerge, tg.offset, tg.lanes, sigma, lw);
-  const routeHalf = routeLaneHalf(approach, taken, isMerge, tg.lanes, lw);
+  let route_ = drivingLine(approach, taken, isMerge, tg.offset, tg.lanes, sigma, lw);
+  let routeHalf = routeLaneHalf(approach, taken, isMerge, tg.lanes, lw);
+  let laneHorizon = 0;
+  if (!isMerge && shared.oneway) {
+    const band = routeBand(approach, taken, tg, W, sigma, lw, sideForks, later);
+    route_ = band.line;
+    routeHalf = band.half;
+    laneHorizon = band.horizon;
+  }
+  const splits = splitsOf(approach, taken, route_, routeHalf, groups, sideForks, later, isMerge, lw);
   const camera: ScenePath = {
     pts: approach.pts.map((p) => [p[0], p[1]] as XY),
     h: approach.h.slice(),
@@ -1016,7 +1409,7 @@ function fromOsm(
       expressway: approachExpressway || expresswayBranch || (gr.taken && cand.kind === 'entry'),
       order,
       vertical: hAt > 3 ? 'up' : hAt < -3 ? 'down' : undefined,
-      lateral: gr.offset + (shared.oneway ? (sigma * (W - lanesFar) * lw) / 2 : 0),
+      lateral: gr.offset + (shared.oneway ? groupShift : 0),
       laneCount: gr.lanes,
     };
   });
@@ -1055,7 +1448,61 @@ function fromOsm(
     ground,
     profile,
     forks,
+    splits,
+    ...(laneHorizon > 0 ? { laneHorizon } : {}),
   };
+}
+
+/**
+ * Where each split on the route lies in the scene: the junction's own where the route's lanes
+ * part from the other ways (on the edge of the lanes to be in that faces them), and the others
+ * where the lanes leaving part from the lanes going on.
+ */
+function splitsOf(
+  approach: Strip,
+  taken: Strip,
+  route: ScenePath,
+  half: number[],
+  groups: Group[],
+  forks: SideFork[],
+  later: LaterStep[],
+  isMerge: boolean,
+  lw: number,
+): SceneSplit[] {
+  const out: SceneSplit[] = [];
+  const iJ = Math.max(0, approach.pts.length - 1);
+  const tg = groups.find((g) => g.taken);
+  const ot = groups.filter((g) => !g.taken);
+  let side: SceneSplit['side'] = 'both';
+  if (tg && ot.length) {
+    if (ot.every((o) => o.offset > tg.offset)) side = 'right';
+    else if (ot.every((o) => o.offset < tg.offset)) side = 'left';
+  }
+  if (route.pts[iJ]) {
+    const n = rightNormals(route.pts)[iJ];
+    const off = isMerge || side === 'both' ? 0 : (side === 'right' ? 1 : -1) * (half[iJ] ?? 0);
+    out.push({ s: 0, p: [route.pts[iJ][0] + n[0] * off, route.pts[iJ][1] + n[1] * off], h: route.h[iJ] ?? 0, side, route: true });
+  }
+  for (const f of forks) {
+    const road = f.s < 0 ? approach : taken;
+    const cum = road.s.map((v) => v - road.s[0]);
+    const at = xyAt(road.pts, cum, clamp(f.s - road.s[0], 0, cum[cum.length - 1]));
+    const j = Math.min(at.i + 1, road.pts.length - 1);
+    const nrm = rightNormals(road.pts)[at.i];
+    const w = lerp(road.width[at.i], road.width[j], at.t);
+    // From the edge that goes straight on, across the lanes that stay on the road.
+    const far = -f.side * (w / 2);
+    const keep = Math.min(w, Math.max(0.5 * lw, f.after * lw));
+    const lat = far + f.side * keep;
+    out.push({
+      s: f.s,
+      p: [at.p[0] + nrm[0] * lat, at.p[1] + nrm[1] * lat],
+      h: lerp(road.h[at.i], road.h[j], at.t),
+      side: f.side < 0 ? 'left' : 'right',
+      route: f.s > 0 && later.some((l) => Math.abs(l.s - f.s) < 25),
+    });
+  }
+  return out.sort((a, b) => a.s - b.s);
 }
 
 function findJunctionNode(osm: OsmData, frame: LocalFrame) {

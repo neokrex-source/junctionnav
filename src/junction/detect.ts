@@ -96,11 +96,18 @@ export function detectJunctions(route: Route): JunctionCandidate[] {
     if (!kind) continue;
     const step = route.steps[i];
     const highway = isHighwayContext(route, i);
-    // The junction view comes up 300 m before the split, as the route turns orange on the map.
+    // The junction view comes up 300 m before the split, as the route turns orange on the map,
+    // or just past the maneuver before it.
     const lead = JUNCTION_LEAD;
     const prevS = route.steps[i - 1].s;
-    const showFromS = Math.max(prevS + 25, step.s - lead);
-    if (step.s - showFromS < 60) continue; // too close to the previous maneuver to be useful
+    const showFromS = Math.max(prevS + 10, step.s - lead);
+    if (step.s - showFromS < 30) {
+      // Too close to the maneuver before it for a view of its own: the view of the junction just
+      // before it, which shows this split as well, stays up until the car is past it.
+      const last = out[out.length - 1];
+      if (last && step.s - last.s < 150) last.hideAtS = Math.max(last.hideAtS, step.s + 20);
+      continue;
+    }
     out.push({
       id: `${route.id}:${i}`,
       stepIndex: i,
@@ -112,6 +119,12 @@ export function detectJunctions(route: Route): JunctionCandidate[] {
       highway,
       side: sideOf(step),
     });
+  }
+  // Forks close together: once the car is past a split, the next junction's view takes over.
+  for (let k = 0; k + 1 < out.length; k++) {
+    const a = out[k];
+    const b = out[k + 1];
+    if (b.showFromS < a.hideAtS) a.hideAtS = Math.max(a.s + 5, b.showFromS);
   }
   return out;
 }

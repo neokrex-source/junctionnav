@@ -82,11 +82,10 @@ describe('the 3D view’s camera and heights', () => {
     expect(tall.profile).toBe(sc.profile);
     // The scene itself is left as it was.
     expect(Math.max(...taken(sc).h)).toBe(top);
-    // Up a ramp the camera comes down and turns towards the climb; elsewhere as usual.
+    // Up a ramp the camera stands lower over the car and the view takes in the climb to its top.
     const up = climbView(sc);
     const flat = climbView({ ...sc, vertical: null });
     expect(up.height).toBeLessThan(flat.height);
-    expect(up.turn).toBeGreaterThan(0);
-    expect(flat.turn).toBe(0);
+    expect(up.to).toBeGreaterThan(flat.to);
   });
 });

@@ -3,12 +3,25 @@ import { PUCK_SVG } from '../map/mapView';
 import { themeFor } from '../theme/palette';
 import maplibregl, { type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
-import { clamp, type LngLat } from '../geo/geo';
+import { clamp, LocalFrame, smoothstep, type LngLat } from '../geo/geo';
 import type { Route } from '../routing/types';
+import { formatSplitDistance } from '../routing/instructions';
 import type { JunctionCandidate } from './detect';
 import type { JunctionScene } from './scene';
 import { JunctionLayer3D } from './zoom3d';
 import { motionOk } from './pulse';
+import { aheadWeight, splitWeight } from './framing';
+import { splitsOf } from './render3d';
+
+/**
+ * Where the map camera looks for a car `ahead` metres before the splits it aims at, from 300 m
+ * out (when the view comes up) in to the split: centred a little before the splits, turned to the
+ * way the car goes, closing in as it comes nearer (the car itself comes into view in the last
+ * stretch). How far ahead of the car the view is centred, and the zoom.
+ */
+export function followCamera(ahead: number): { lead: number; zoom: number } {
+  return { lead: clamp(0.75 * ahead, 25, 230), zoom: clamp(18.1 - 0.0035 * ahead, 16.9, 18.1) };
+}
 
 /**
  * The impulses on the flat route line from the car ahead (three streaks crossing `range` metres
@@ -53,6 +66,12 @@ export class ZoomMap {
   private fromS = 0;
   private pulseRaf = 0;
   private pulseLast = 0;
+  /** The junction shown, its scene, and a pin on each of its splits with the distance to it. */
+  private cand: JunctionCandidate | null = null;
+  private scene: JunctionScene | null = null;
+  private pins: { marker: maplibregl.Marker; el: HTMLElement; s: number; route: boolean }[] = [];
+  /** How a distance to a split is written on its pin. */
+  pinLabel: (metres: number) => string = (m) => formatSplitDistance(m);
 
   constructor(
     private slot: HTMLElement,
@@ -146,26 +165,65 @@ export class ZoomMap {
     }
     this.layer3d.setScene(scene, night);
     this.startPulse();
-    const lifted = !!scene && Math.abs(scene.profile.peak.h) >= 2.5;
     map.resize();
-    if (!lifted || !scene) {
-      map.jumpTo({ center: line.pointAt(Math.min(line.length, cand.s + 30)), bearing: line.bearingAt(Math.max(0, cand.s - 90), 90), zoom: 17.2, pitch: 58 });
-      return;
+    this.cand = cand;
+    this.scene = scene;
+    this.placePins(map, cand, scene, night);
+    // From where the car is (where the view came up, until the first fix comes in).
+    this.follow(this.carS ?? cand.showFromS, false);
+  }
+
+  /** A pin on every split of the junction, at the point where the roads part. */
+  private placePins(map: maplibregl.Map, cand: JunctionCandidate, scene: JunctionScene | null, night: boolean) {
+    for (const p of this.pins) p.marker.remove();
+    this.pins = [];
+    if (!scene) return;
+    const frame = new LocalFrame(scene.origin);
+    const t = themeFor(night);
+    for (const sp of splitsOf(scene)) {
+      const el = document.createElement('div');
+      el.className = `jv-pin jv-map-pin ${sp.route ? 'is-route' : 'is-other'} is-up`;
+      el.style.setProperty('--pin', sp.route ? t.junction : '#7486e0');
+      el.append(document.createElement('span'));
+      const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(frame.toLngLat(sp.p[0], sp.p[1])).addTo(map);
+      this.pins.push({ marker, el, s: cand.s + sp.s, route: sp.route });
     }
-    // Frame the climb or drop: look at the stretch between the split and the ramp's highest (or
-    // lowest) point, from a little to the side, so the deck edges, pillars and walls show.
-    const peakS = scene.profile.peak.s;
-    const focus = cand.s + clamp(peakS * 0.55, -120, 180);
-    const along = line.bearingAt(Math.max(0, cand.s - 60), 120);
-    const towardRamp = Math.sign(scene.signs.find((x) => x.taken)?.lateral ?? 1) || 1;
-    // Phones show a short panel: come a little closer there.
-    const small = (this.slot.clientWidth || 400) < 560;
-    map.jumpTo({
-      center: line.pointAt(clamp(focus, 0, line.length)),
-      bearing: along + 22 * towardRamp,
-      zoom: small ? 17.6 : 17.3,
-      pitch: 66,
-    });
+  }
+
+  /**
+   * The camera follows the car: the map turned to the way ahead and tilted, the car near the
+   * bottom and the splits still ahead in the upper part, closing in on them as the car comes nearer.
+   * Each pin says how far its split is; one the car has passed goes.
+   */
+  private follow(carS: number, animate = true) {
+    const map = this.map;
+    const cand = this.cand;
+    const route = this.route;
+    if (!map || !cand || !route) return;
+    const line = route.line;
+    let sw = 0;
+    let acc = 0;
+    for (const p of this.pins) {
+      const later = p.s > cand.s + 1 ? smoothstep(40, 140, cand.s - carS) : 1;
+      const w = splitWeight(p.s - carS, Math.abs(p.s - cand.s) < 1) * aheadWeight(p.s - carS + 30) * later * (p.route ? 1.5 : 1);
+      sw += w;
+      acc += w * p.s;
+    }
+    const aimS = sw > 1e-3 ? acc / sw : cand.s;
+    const cam = followCamera(Math.max(0, aimS - carS));
+    const centerS = clamp(carS + cam.lead, 0, line.length);
+    let bearing = line.bearingAt(Math.max(0, carS), Math.max(40, centerS - carS));
+    // A ramp up or down is seen a little from the side, so its deck edges, pillars and walls show.
+    const sc = this.scene;
+    if (sc && Math.abs(sc.profile.peak.h) >= 2.5) bearing += 14 * (Math.sign(sc.signs.find((x) => x.taken)?.lateral ?? 1) || 1);
+    const opts = { center: line.pointAt(centerS), bearing, zoom: cam.zoom, pitch: 58 };
+    if (animate && motionOk()) map.easeTo({ ...opts, duration: 900, easing: (x) => x });
+    else map.jumpTo(opts);
+    for (const p of this.pins) {
+      const ahead = p.s - carS;
+      p.el.hidden = ahead < 12;
+      p.el.firstElementChild!.textContent = this.pinLabel(Math.max(0, ahead));
+    }
   }
 
   /** Runs the impulses while the map is on screen (stops by itself when it is not). */
@@ -189,7 +247,10 @@ export class ZoomMap {
   /** Moves the car (at `s` metres along the route, when known); true when it rides on the 3D route. */
   updatePuck(p: LngLat, heading: number, s?: number): boolean {
     if (!this.map || !this.marker) return false;
-    if (s != null) this.carS = s;
+    if (s != null) {
+      this.carS = s;
+      this.follow(s);
+    }
     this.startPulse();
     // Near the junction the car rides on the 3D route at its real height.
     if (this.layer3d.active && this.layer3d.setCar(p, heading)) {

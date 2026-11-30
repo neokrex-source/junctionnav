@@ -38,7 +38,7 @@ import { isMajor, OverpassTunnelProvider, TunnelLoader, type TunnelSpan } from '
 import { TollLoader, tollPayment, type TollPay, type TollPlaza } from './nav/tolls';
 import { limitAt, OverpassRoadsAhead, SpeedLoader, type SpeedInfo } from './nav/speed';
 import { currentPosition, GpsSource, ScreenWake, Simulator, Voice, type LocationSource } from './nav/sources';
-import { arrivalNearSpeech, arrivalSpeech, describeStep, forkInfo, forkSpeech, stoppedNearSpeech, formatDistance, formatDuration, joinSpeech, lanePhrase, LANGS, speedIn, speedSpeech, speedWords, spokenInstruction, t, tollPayLabel, tollSpeech, tollTitle, tunnelSpeech, turnSidePhrase, type LangCode, type UiKey } from './routing/instructions';
+import { arrivalNearSpeech, arrivalSpeech, describeStep, forkInfo, forkSpeech, stoppedNearSpeech, formatDistance, formatSplitDistance, formatDuration, joinSpeech, lanePhrase, LANGS, speedIn, speedSpeech, speedWords, spokenInstruction, t, tollPayLabel, tollSpeech, tollTitle, tunnelSpeech, turnSidePhrase, type LangCode, type UiKey } from './routing/instructions';
 import { AligningRouter, RouteAligner, routeData } from './routing/aligner';
 import { OsrmRouter } from './routing/osrm';
 import type { Avoid, ManeuverType, Route, Router, Step } from './routing/types';
@@ -4533,6 +4533,8 @@ class App {
     if (!cand || !this.engine.route || this.settings.jvMode === 'illustration' || !this.panel.visible) return;
     const route = this.engine.route;
     const scene = this.sceneFor(route, cand);
+    const units = this.settings.units;
+    this.zoom.pinLabel = (m) => formatSplitDistance(m, units);
     requestAnimationFrame(() => this.zoom.show(route, cand, scene, isNight(this.settings)));
   }
 

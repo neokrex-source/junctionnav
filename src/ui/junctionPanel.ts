@@ -2,7 +2,7 @@
 import { JunctionRenderer } from '../junction/render3d';
 import type { JunctionScene } from '../junction/scene';
 import { signCanvas, signHeight, type SignTheme } from '../junction/signs';
-import { formatDistance, type LangCode, type Units } from '../routing/instructions';
+import { formatDistance, formatSplitDistance, type LangCode, type Units } from '../routing/instructions';
 import { h } from './dom';
 import { laneIcon } from './icons';
 import { profilePhrase, ProfileView } from './profileView';
@@ -92,7 +92,7 @@ export class JunctionPanel {
     this.setSize('1:3');
     parent.append(this.el);
     this.renderer = new JunctionRenderer(this.stage);
-    this.stage.prepend(this.renderer.canvas, this.renderer.labelLayer);
+    this.stage.prepend(this.renderer.canvas, this.renderer.labelLayer, this.renderer.pinLayer);
     if (!this.renderer.available) this.fallback.hidden = false;
     this.ro = new ResizeObserver(() => {
       if (this.el.hidden) return;
@@ -116,6 +116,7 @@ export class JunctionPanel {
     this.opts = opts;
     this.el.hidden = false;
     this.el.classList.toggle('is-night', opts.night);
+    this.renderer.pinLabel = (m) => formatSplitDistance(m, opts.units);
     this.setMode(opts.mode, false);
     if (!sameScene) {
       this.renderer.setScene(scene, theme, opts.night);
@@ -139,6 +140,7 @@ export class JunctionPanel {
     );
     this.profileView.el.classList.toggle('is-up', scene.vertical === 'up');
     this.profileView.el.classList.toggle('is-down', scene.vertical === 'down');
+    requestAnimationFrame(() => this.measureInsets());
   }
 
   setDistance(d: number) {
@@ -222,16 +224,20 @@ export class JunctionPanel {
       c.setAttribute('aria-label', [sp.exitRef ? `Exit ${sp.exitRef}` : '', ...sp.refs, ...sp.places].filter(Boolean).join(', '));
       this.signsEl.append(c);
     });
-    requestAnimationFrame(() => {
-      this.renderer.topInset = this.signsEl.getBoundingClientRect().height + 14;
-      this.renderer.requestRender();
-    });
+    requestAnimationFrame(() => this.measureInsets());
     if (signs.length === 1) {
       const sp = signs[0];
       this.signsEl.dataset.align = sp.arrow.includes('left') ? 'left' : sp.arrow.includes('right') ? 'right' : 'center';
     } else {
       delete this.signsEl.dataset.align;
     }
+  }
+
+  /** The signs at the top and the chips at the bottom: the 3D view frames the junction between them. */
+  private measureInsets() {
+    this.renderer.topInset = this.signsEl.getBoundingClientRect().height + 14;
+    this.renderer.bottomInset = Math.max(36, this.chipEl.getBoundingClientRect().height) + 12;
+    this.renderer.requestRender();
   }
 
   private renderLanes() {
