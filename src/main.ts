@@ -114,6 +114,8 @@ import type { AppMode, ModeHooks } from './native/appMode';
 const CLOSE_UP_AT = new Set<ManeuverType>(['turn', 'fork', 'off ramp', 'on ramp', 'merge', 'end of road', 'roundabout', 'rotary', 'roundabout turn', 'exit roundabout', 'exit rotary']);
 
 const KL: LngLat = [101.6869, 3.139];
+/** Seconds before each new try at the list of offline maps after it could not be fetched. */
+const AUTO_RETRY_S = [20, 60, 180, 600];
 /** What Test voice says in Settings. */
 const VOICE_SAMPLE: Record<LangCode, string> = {
   en: 'In 300 metres, keep left for the exit to Kuala Lumpur.',
@@ -759,6 +761,9 @@ class App {
   private autoKv = safeStorage('local');
   private offlineStarted: Promise<void> = Promise.resolve();
   private autoBusy = false;
+  /** The next try when the list of maps could not be fetched, and how many tries missed in a row. */
+  private autoRetry = 0;
+  private autoMisses = 0;
 
   /** What was said before to the offer of each pack ("Later", "Not now"). */
   private autoAnswers(): Record<string, AutoAnswer> {
@@ -779,7 +784,8 @@ class App {
    * Gets the offline map for where you are, so routes are planned on the phone when TomTom cannot
    * answer and everything keeps working without a signal: in the Android app on Wi-Fi by itself,
    * on mobile data or in the browser after asking once. Checked at start, at the first GPS fix
-   * (however long a cold GPS takes) and when the connection changes (Wi-Fi joined).
+   * (however long a cold GPS takes), when the connection changes (Wi-Fi joined) or comes back, and
+   * again a while later when the list of maps could not be fetched.
    */
   private async autoOffline() {
     if (ARTIFACT || this.demo || this.autoBusy || !this.settings.offlineAuto || !this.offline.supported) return;
@@ -788,6 +794,15 @@ class App {
     this.autoBusy = true;
     try {
       const catalog = await this.offline.catalog().catch(() => null);
+      clearTimeout(this.autoRetry);
+      if (!catalog) {
+        // No internet yet (a phone just woken, the network still starting) or the site busy: try
+        // again in a while, less often each time. Coming online tries straight away.
+        const wait = AUTO_RETRY_S[this.autoMisses++];
+        if (wait) this.autoRetry = window.setTimeout(() => void this.autoOffline(), wait * 1000);
+        return;
+      }
+      this.autoMisses = 0;
       const d = autoDecision({
         enabled: this.settings.offlineAuto,
         supported: this.offline.supported,
@@ -1000,6 +1015,7 @@ class App {
     void this.offlineStarted.then(() => this.autoOffline());
     // Joining Wi-Fi (home after a trip somewhere new) is the moment to fetch that region's map.
     (navigator as Navigator & { connection?: EventTarget }).connection?.addEventListener?.('change', () => void this.autoOffline());
+    window.addEventListener('online', () => void this.autoOffline());
     void this.placesSvc.start();
     this.syncTrafficFlow();
     if (this.settings.trafficNews) void this.traffic.refreshNews(true);

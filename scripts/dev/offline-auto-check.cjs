@@ -4,7 +4,8 @@
  * on Download, and then plans routes there on the phone with TomTom out of reach and no routing
  * server answering. Once it is on the device the card stays away; "Not now" keeps it away too.
  * Settings → Downloads has both switches. With a cold GPS (the quick lookup at start timing out)
- * the app keeps listening, and the late fix still brings the offer without moving the map.
+ * the app keeps listening, and the late fix still brings the offer without moving the map. With
+ * no internet at first (the list of maps not reachable) it tries again by itself.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
  *   npx vite preview --outDir dist-alert --port 4184 &
@@ -114,9 +115,19 @@ const KL = { latitude: 3.14, longitude: 101.69 };
 async function open(browser, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1, geolocation: o.at ?? KL, permissions: ['geolocation'] });
   const asked = [];
+  const opened = Date.now();
+  const listAsks = [];
   await ctx.route('**/*', (r) => {
     const url = r.request().url();
-    if (url === `${BASE}offline/catalog.json`) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG) });
+    // No internet yet: the site's name does not resolve for the first `o.noNetFor` ms.
+    if (url.startsWith(`${BASE}offline/`) && o.noNetFor && Date.now() - opened < o.noNetFor) {
+      listAsks.push(Date.now() - opened);
+      return r.abort('namenotresolved');
+    }
+    if (url === `${BASE}offline/catalog.json`) {
+      listAsks.push(Date.now() - opened);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG) });
+    }
     if (url.startsWith(`${BASE}offline/`)) {
       const body = served.get(url.slice(`${BASE}offline/`.length));
       return body ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body }) : r.fulfill({ status: 404, body: '' });
@@ -176,7 +187,7 @@ async function open(browser, o = {}) {
     await page.waitForFunction(() => window.__app?.map?.map?.isStyleLoaded?.(), null, { timeout: 30_000 });
   };
   await start();
-  return { ctx, page, errors, asked, start };
+  return { ctx, page, errors, asked, start, listAsks };
 }
 
 const cardShown = (page, ms) => page.waitForSelector('.offline-ask:not([hidden])', { timeout: ms }).then(() => true, () => false);
@@ -248,6 +259,18 @@ const cardShown = (page, ms) => page.waitForSelector('.offline-ask:not([hidden])
   await c.page.screenshot({ path: join(OUT, '04-cold-gps.png') });
   check('no page errors (cold GPS)', c.errors.length === 0, c.errors);
   await c.ctx.close();
+
+  /* ---------------------------------------------------------------- no internet yet */
+  // The fix is there at once but the site does not answer for the first 12 s (the network still
+  // starting): the app tries the list of maps again by itself, and the offer comes.
+  const d = await open(browser, { noNetFor: 12_000 });
+  const missed = await cardShown(d.page, 8_000);
+  const offered = missed || (await cardShown(d.page, 45_000));
+  const dText = offered ? await d.page.textContent('.offline-ask') : '';
+  check('with no internet at first there is no offer yet', !missed, d.listAsks);
+  check('the app tries the list of maps again by itself and then offers Peninsular Malaysia', offered && /Peninsular Malaysia/.test(dText) && d.listAsks.length >= 2, { asks: d.listAsks, text: dText.slice(0, 60) });
+  check('no page errors (no internet yet)', d.errors.length === 0, d.errors);
+  await d.ctx.close();
 
   /* ---------------------------------------------------------------- Not now */
   const b = await open(browser);
