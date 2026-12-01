@@ -159,7 +159,9 @@ describe.skipIf(!dir)('junction views put the route on its side', () => {
   const G = dir ? new OfflineGraph(ab('graph.bin')) : (null as unknown as OfflineGraph);
   const router = dir ? new OfflineRouter(G) : (null as unknown as OfflineRouter);
 
-  it('routes around KL and Perak, as OpenStreetMap and as TomTom would plan them', () => {
+  // Over a minute of work: it lets the test runner through between trips (else its worker misses
+  // the runner's 60 s heartbeat and the run fails with every test passed).
+  it('routes around KL and Perak, as OpenStreetMap and as TomTom would plan them', { timeout: 300_000 }, async () => {
     const variants = [
       { id: 'osm', label: 'OpenStreetMap route' },
       { id: 'tt', label: 'TomTom, same line', apart: false, shift: 0, lanes: true },
@@ -174,6 +176,7 @@ describe.skipIf(!dir)('junction views put the route on its side', () => {
     const fars: string[] = [];
     let seed = 11;
     for (const [name, a, b] of TRIPS) {
+      await new Promise((r) => setTimeout(r, 0));
       const res = router.route({ coords: [a, b], bearings: [null, null] });
       if (res.code !== 'Ok') {
         lines.push(`  ${name}: no route (${res.message})`);
@@ -236,5 +239,5 @@ describe.skipIf(!dir)('junction views put the route on its side', () => {
       expect(t.osm / t.n, `${v.label}: views from the road data`).toBeGreaterThan(0.9);
       expect(t.far / t.n, `${v.label}: views off the split`).toBeLessThan(0.12);
     }
-  }, 300_000);
+  });
 });
