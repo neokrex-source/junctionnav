@@ -234,13 +234,9 @@ export class JunctionPanel {
   }
 
   /** The signs at the top and the chips at the bottom: the 3D view frames the junction between them. */
-  /** How much of the 3D view the signs (top) and the chips (bottom) cover, from where they actually sit over it. */
   private measureInsets() {
-    const box = this.renderer.canvas.getBoundingClientRect();
-    const signs = this.signsEl.getBoundingClientRect();
-    const chips = this.chipEl.getBoundingClientRect();
-    this.renderer.topInset = signs.height > 0 ? Math.max(0, signs.bottom - box.top) + 8 : 0;
-    this.renderer.bottomInset = Math.max(36, chips.height > 0 ? box.bottom - chips.top : 0) + 8;
+    this.renderer.topInset = this.signsEl.getBoundingClientRect().height + 14;
+    this.renderer.bottomInset = Math.max(36, this.chipEl.getBoundingClientRect().height) + 12;
     this.renderer.requestRender();
   }
 

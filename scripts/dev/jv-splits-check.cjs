@@ -3,9 +3,8 @@
  * run of forks close together (the slip road to R&R Bukit Demo 125 m before the E1 / E35 split,
  * the Kepong exit off E35 160 m after it):
  *
- * - the 3D view is the driver's: the camera rides behind the car on the road (from 300 m out, when
- *   the view comes up), looks along it, and moves on with the car, past the split onto the road
- *   taken; the car is drawn on the road just above the chips, the split between it and the signs;
+ * - the 3D camera stands at the car's real distance before the split (300 m when the view comes
+ *   up), follows the car in and zooms like a long lens far out, the split in the middle of the view;
  * - a pin stands on every split ahead with its distance: orange for the route's, blue for the
  *   roads leaving it, counting down as the car comes nearer, gone once the car is past;
  * - the map mode follows the car the same way, with the same pins;
@@ -75,13 +74,11 @@ const check = (name, ok, detail) => {
           return { text: e.textContent, route: e.classList.contains('is-route'), s: Number(e.dataset.s), x: m ? Number(m[1]) / box.width : null, y: m ? Number(m[2]) / box.height : null };
         });
       const sc = a.panel.current;
-      const st = R.viewState();
       return {
         carToSplit: Math.round(c.s - a.engine.progress.s),
-        cam: st,
+        camDist: Math.round(R.camDist()),
         // Across the view (the camera keeps its field of view up and down).
         fov: Math.round(((2 * Math.atan(Math.tan((R.camera.fov * Math.PI) / 360) * R.camera.aspect) * 180) / Math.PI) * 10) / 10,
-        top: R.topInset / box.height,
         pins,
         splits: (sc?.splits ?? []).map((x) => [Math.round(x.s), x.side, x.route]),
         horizon: Math.round(sc?.laneHorizon ?? 0),
@@ -114,13 +111,11 @@ const check = (name, ok, detail) => {
   const m300 = await map();
   await shot('1-300m');
   check('the JCT has its three splits: the slip road before it (left), its own, the exit after it (right)', JSON.stringify(v300.splits.map((x) => [Math.round(x[0] / 10) * 10 > 0 ? 1 : Math.round(x[0] / 10) * 10 < 0 ? -1 : 0, x[1], x[2]])) === JSON.stringify([[-1, 'left', false], [0, 'left', true], [1, 'right', false]]) && v300.horizon > 100, v300.splits);
-  const turn = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
-  check('the car is drawn where it is, 300 m before the split', v300.cam && Math.abs(v300.cam.car - v300.carToSplit) <= 3, v300.cam);
-  check('the camera rides behind it on the road, looking along the road', v300.cam.back >= 12 && v300.cam.back <= 70 && turn(v300.cam.yaw, v300.cam.heading) < 25, v300.cam);
-  check('the car is in the middle of the view, just above the chips', v300.cam.carScreen[0] > 0.3 && v300.cam.carScreen[0] < 0.7 && v300.cam.carScreen[1] > 0.6 && v300.cam.carScreen[1] < 0.95, v300.cam.carScreen);
+  check('the camera stands at the car’s real distance before the split', Math.abs(v300.camDist - v300.carToSplit) <= 25 && v300.camDist >= 250, v300);
+  check('far out it is a long lens on the split', v300.fov < 25, v300.fov);
   const own300 = v300.pins.find((p) => p.route);
   check('a pin on the route’s split with its distance', own300 && Math.abs(parseInt(own300.text, 10) - v300.carToSplit) <= 20, v300.pins);
-  check('the split is ahead in the view, between the car and the signs', own300 && own300.x > 0.15 && own300.x < 0.85 && own300.y > v300.top && own300.y < v300.cam.carScreen[1], { own300, top: v300.top, car: v300.cam.carScreen });
+  check('the split sits in the middle part of the view', own300 && own300.x > 0.2 && own300.x < 0.8 && own300.y > 0.25 && own300.y < 0.85, own300);
   // Before and after it (in the map; the 3D view, half as tall beside it, keeps them under its signs and chips).
   const others300 = m300.pins.filter((p) => !p.route);
   const ownMap = m300.pins.find((p) => p.route);
@@ -131,12 +126,11 @@ const check = (name, ok, detail) => {
   const v150 = await view();
   const m150 = await map();
   await shot('2-150m');
-  const moved = Math.hypot(v150.cam.eye[0] - v300.cam.eye[0], v150.cam.eye[1] - v300.cam.eye[1]);
-  check('the camera moves on along the road with the car', Math.abs(v150.cam.car - v150.carToSplit) <= 3 && moved > 110 && moved < 190, { moved, v150: v150.cam, v300: v300.cam });
-  check('and opens the view as it comes nearer', v150.fov > v300.fov && v150.cam.back < v300.cam.back, { v150: [v150.fov, v150.cam.back], v300: [v300.fov, v300.cam.back] });
+  check('the camera follows the car in', Math.abs(v150.camDist - v150.carToSplit) <= 25 && v150.camDist < v300.camDist - 80, { v150: v150.camDist, v300: v300.camDist });
+  check('and opens the view as it comes nearer', v150.fov > v300.fov, { v150: v150.fov, v300: v300.fov });
   const own150 = v150.pins.find((p) => p.route);
   check('the distances count down', own150 && parseInt(own150.text, 10) < parseInt(own300?.text ?? '0', 10) - 100, { v150: v150.pins, v300: v300.pins });
-  check('every pin is on a split still ahead of the car', v150.pins.every((p) => p.s + v150.carToSplit >= 10), { car: v150.carToSplit, pins: v150.pins });
+  check('the slip road the car has passed has no pin any more', !v150.pins.some((p) => p.s < 0), v150.pins);
   check('the exit after the split has its blue pin in the 3D view, further than the split', v150.pins.some((p) => !p.route && p.s > 0 && parseInt(p.text, 10) > parseInt(own150?.text ?? '0', 10)), v150.pins);
 
   /* ------------------------------------------------------------ the map beside it */
@@ -146,59 +140,11 @@ const check = (name, ok, detail) => {
   const p150 = m150.pins.find((p) => p.route);
   check('its distances count down too', p300 && p150 && parseInt(p150.text, 10) < parseInt(p300.text, 10) - 100, { m300: m300.pins, m150: m150.pins });
 
-  /* ------------------------------------------------------------ at the split, and past it */
+  /* ------------------------------------------------------------ at the split */
   await at(70);
   const v60 = await view();
   await shot('3-near');
-  check('close to the split it is pinned in view, the car on screen below it', v60.pins.some((p) => p.route && p.y < v60.cam.carScreen[1]) && v60.cam.carScreen[1] < 0.97, v60);
-  await at(-30);
-  const vPast = await view();
-  await shot('4-past');
-  check('past the split the camera follows the car onto the road taken', Math.abs(vPast.cam.car - vPast.carToSplit) <= 3 && vPast.cam.car < 0 && turn(vPast.cam.yaw, vPast.cam.heading) < 25 && vPast.cam.carScreen[1] > 0.55, vPast.cam);
-  check('and the split it passed has no pin any more', !vPast.pins.some((p) => p.route && p.s === 0), vPast.pins);
-
-  /* ------------------------------------------------------------ the 3D view on its own, driving in */
-  // A fresh start (the simulator only goes forward), the 3D view full width, from 260 m to past the split.
-  await page.evaluate(() => {
-    const st = JSON.parse(localStorage.getItem('junctionnav.settings.v1'));
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ ...st, jvMode: 'illustration' }));
-  });
-  await page.goto(BASE + '?demo');
-  if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
-  await page.waitForFunction(() => window.__app?.sim && window.__app.engine.route, null, { timeout: 30_000 });
-  const solo = [];
-  for (const [d, name] of [[260, '5-3d-260m'], [120, '6-3d-120m'], [40, '7-3d-40m'], [-25, '8-3d-past']]) {
-    await at(d);
-    solo.push(await view());
-    await shot(name);
-  }
-  check('full width too, the car stays in the middle above the chips all the way in and past the split', solo.every((v) => v.cam && Math.abs(v.cam.car - v.carToSplit) <= 3 && v.cam.carScreen[0] > 0.3 && v.cam.carScreen[0] < 0.7 && v.cam.carScreen[1] > 0.6 && v.cam.carScreen[1] < 0.95), solo.map((v) => [v.carToSplit, v.cam]));
-  check('and the route’s split is pinned ahead until the car reaches it', solo.every((v) => (v.carToSplit > 15 ? v.pins.some((p) => p.route && p.y < v.cam.carScreen[1]) : v.carToSplit > 10 || !v.pins.some((p) => p.route && p.s === 0))), solo.map((v) => [v.carToSplit, v.pins]));
-
-  // GPS positions come about once a second: the camera glides from one to the next, as the car
-  // icon on the map does, without running ahead of the car.
-  const glide = await page.evaluate(async () => {
-    const R = window.__app.panel.renderer;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    await wait(3200);
-    R.setDistance(220);
-    await wait(1000);
-    R.setDistance(195);
-    const t0 = performance.now();
-    const out = [];
-    // (Software rendering here takes a while per frame: each sample carries its time.)
-    while (performance.now() - t0 < 1600) {
-      await wait(40);
-      out.push([Math.round(performance.now() - t0), R.viewState().car]);
-    }
-    return out;
-  });
-  // Where the car should be drawn at each moment: from 220 to 195 m over about a second (the
-  // time since the last update), then holding there. What was drawn last may be a frame old.
-  const expect = (t) => 220 - 25 * Math.min(1, Math.max(0, t) / 1050);
-  const fair = glide.every(([t, v]) => v >= expect(t) - 0.5 && v <= expect(t - 450) + 0.5);
-  const between = glide.filter(([, v]) => v < 219.5 && v > 195.5).length;
-  check('between GPS updates the camera glides along with the car, ending where it is without running ahead', glide.length >= 3 && fair && between >= 2 && Math.abs(glide[glide.length - 1][1] - 195) < 0.5, { glide });
+  check('close to the split the camera stays back enough to keep it in view, pinned', v60.camDist >= 40 && v60.pins.some((p) => p.route), v60);
 
   /* ------------------------------------------------------------ views of forks close together */
   const windows = await page.evaluate(() => window.__app.engine.junctions.map((c) => [Math.round(c.showFromS), Math.round(c.s), Math.round(c.hideAtS)]));

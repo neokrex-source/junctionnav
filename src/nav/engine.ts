@@ -50,7 +50,6 @@ export interface Progress {
   onRoute: boolean;
   offRoute: boolean;
   arrived: boolean;
-  /** The junction whose view is up, and the distance to its split (negative once the car is past it). */
   junction: { cand: JunctionCandidate; dist: number } | null;
   /** The next intermediate stop, if any remain. */
   nextStop: { number: number; dist: number; eta: Date } | null;
@@ -340,7 +339,7 @@ export class NavEngine {
       onRoute,
       offRoute,
       arrived,
-      junction: j ? { cand: j, dist: j.s - s } : null,
+      junction: j ? { cand: j, dist: Math.max(0, j.s - s) } : null,
       nextStop,
       stopsPassed,
       lane,
