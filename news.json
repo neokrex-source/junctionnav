@@ -1,0 +1,106 @@
+{
+ "updated": "2026-12-05T09:09:46.895Z",
+ "items": [
+  {
+   "title": "Tiga mangsa cedera dalam nahas di Jalan Kuching-Serian",
+   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQTlNIVVJSR3pjM1NmWVcxMFk0SFJMRU5IQjIzOHdINnBIYm14ck5ORjVDOEFMNWhBSW9vQkc0RGwxWnBKOHNMcHpHTXQxd25xTzRFblFiRzh2Tm85TkVMWmxpMmo2cC04VC03Z0VuMUVuMmdNcU1Gb1JXbW9Ia0MtbU91cjNpdmhhWEcxWUZVNkJWSGw1UGc?oc=5",
+   "source": "Saluran 122",
+   "published": "2026-12-05T08:11:00.000Z",
+   "roads": [
+    "JALAN-KUCHING"
+   ],
+   "kind": "accident"
+  },
+  {
+   "title": "1.2m sinkhole opens in Bukit Cerakah Jaya after culvert collapse",
+   "link": "https://www.nst.com.my/news/nation/2026/12/1592921/12m-sinkhole-opens-bukit-cerakah-jaya-after-culvert-collapse",
+   "source": "New Straits Times",
+   "published": "2026-12-05T07:55:55.000Z",
+   "roads": [],
+   "kind": "roadworks"
+  },
+  {
+   "title": "System failure triggers 5-hour jam at Johor-Singapore Second Link",
+   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPV3FEbXR4ZS0xajRCQ3ljOWhXUk9ocjBJYUdzajdzLXFQa1JVVXlIUDUtSm5JcWFDMWFocGxKdXZsWHpjVTBLYlFWNjd5T0N5cWhhZlBsUk1zMDB3UXNOM2tsRDJRbzdNTkR1dVF3Y2ZvV2ZEWVcyOXdsLVMtZl9fZ1VwRnZmeWZYNEt0RFhCbFQ2Zm9FSGFyWmZyN2ZsVzN6VnJkc2hLeFpUcDVFcmV0LWJLV0Jud9IBuwFBVV95cUxOS2RSZFVQdHVZbEhtSnV1cDhZaEU1RzZfNnBJRjRHSjB4RVd1a3pfWmVYMDczSXFPLTNkLWo0eVYtMjdmOGNDdE5JY0lZLWEtUklPaTdPcEpXZTRWWFo2TWZMUWNqMUFnX2htWWEwVzZGNTQwMHZ1RGtVd2VsZFJkZURSaURvVjZlaW1Vd0dZR0M1bHNWY2gzQUhjNTdBRGhTb1lqNEZtMkwwNmhwMFUtMGVsak1KWmNuZmtR?oc=5",
+   "source": "NST Online",
+   "published": "2026-12-05T03:08:00.000Z",
+   "roads": [
+    "LINKEDUA"
+   ],
+   "kind": "jam"
+  },
+  {
+   "title": "Pemandu Diserang Sakit Jantung, Kereta Masuk Lubang Benam #MGFlash Sebuah kenderaan pelbagai guna (MPV) terbabas ke dalam lubang benam di Jalan Belfield berhampiran Stesen Monorel Maharajalela, di ibu negara selepas pemandunya dipercay",
+   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPd3lmZERYS2VGLThSNy1GSnNfWU1fTFg0Qm9ndXc5TThpZ3g0dGpRdWZhdG9Uc05mNldiR1U4T2tlV1FzdnBEV0JwRGRXUnByRDJOdDBacjVFZmw2X0hvYm5fNkZybTBib2ZRR1JmOGo3Tzh5Vm5XWjd6dmZYNHoxTndXSlFZMW5ieEo2a0x5OV9XcEpZaG5URFgxR3NUTGlnX05BelZQZ0RXR3c5Y0pSQWZrV0JrQmROWXFpRUpVQjNkT3IwYmVPV1FLaHZTbXdjT0RQMEJaemQtMGlGTUVZ?oc=5",
+   "source": "Facebook",
+   "published": "2026-12-05T01:59:00.000Z",
+   "roads": [],
+   "kind": "roadworks"
+  }
+ ],
+ "sources": [
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(traffic%20OR%20jam%20OR%20congestion%20OR%20accident%20OR%20crash%20OR%20closure%20OR%20closed%20OR%20flood)%20(highway%20OR%20expressway%20OR%20road%20OR%20toll)%20Malaysia%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 39,
+   "traffic": 1
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(jam%20OR%20congestion%20OR%20crash%20OR%20accident%20OR%20closed%20OR%20closure%20OR%20flood%20OR%20landslide)%20(PLUS%20OR%20NKVE%20OR%20ELITE%20OR%20DUKE%20OR%20LDP%20OR%20MEX%20OR%20SPRINT%20OR%20KESAS%20OR%20NPE%20OR%20SKVE%20OR%20%22Federal%20Highway%22%20OR%20Karak%20OR%20LPT%20OR%20MRR2%20OR%20Causeway%20OR%20%22Second%20Link%22%20OR%20%22Penang%20Bridge%22)%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 100,
+   "traffic": 0
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(kesesakan%20OR%20kemalangan%20OR%20ditutup%20OR%20penutupan%20OR%20banjir%20OR%20lencongan%20OR%20%22tanah%20runtuh%22)%20(lebuhraya%20OR%20jalan%20OR%20tol)%20when%3A1d&hl=ms&gl=MY&ceid=MY:ms",
+   "ok": true,
+   "items": 53,
+   "traffic": 2
+  },
+  {
+   "name": "Malay Mail",
+   "url": "https://www.malaymail.com/feed/rss/malaysia",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Free Malaysia Today",
+   "url": "https://www.freemalaysiatoday.com/category/nation/feed/",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "New Straits Times",
+   "url": "https://www.nst.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 1
+  },
+  {
+   "name": "Berita Harian",
+   "url": "https://www.bharian.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Harian Metro",
+   "url": "https://www.hmetro.com.my/feed",
+   "ok": true,
+   "items": 51,
+   "traffic": 0
+  },
+  {
+   "name": "Bernama",
+   "url": "https://www.bernama.com/en/rssfeed.php",
+   "ok": true,
+   "items": 10,
+   "traffic": 0
+  }
+ ]
+}
