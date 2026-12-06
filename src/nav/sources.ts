@@ -259,6 +259,7 @@ export class Simulator implements LocationSource {
  * a promise resolved with one would try to call a native "then" method.
  */
 import { CloudError, pickCloudVoice, type CloudProblem, type CloudTts } from '../voice/cloud';
+import { sameVoiceLang, voiceBase } from '../i18n/langs';
 
 type TtsModule = typeof import('@capacitor-community/text-to-speech');
 let nativeTts: Promise<TtsModule> | null = null;
@@ -326,12 +327,12 @@ export function voiceQuality(v: Pick<VoiceInfo, 'id' | 'label'>): number {
  */
 export function voicesFor(voices: VoiceInfo[], lang: string, opts: { online?: boolean; native?: boolean } = {}): VoiceInfo[] {
   const want = normLang(lang);
-  const base = want.slice(0, 2);
+  const base = voiceBase(want);
   const online = opts.online ?? (typeof navigator === 'undefined' || navigator.onLine !== false);
   const native = opts.native ?? NATIVE;
   const away = online ? (native ? 2.5 : 0.5) : 8;
-  const rank = (v: VoiceInfo) => (normLang(v.lang) === want ? 0 : 20) + (v.local ? 0 : away) - voiceQuality(v);
-  return voices.filter((v) => normLang(v.lang).startsWith(base)).sort((a, b) => rank(a) - rank(b));
+  const rank = (v: VoiceInfo) => (sameVoiceLang(v.lang, want) ? 0 : 20) + (v.local ? 0 : away) - voiceQuality(v);
+  return voices.filter((v) => voiceBase(v.lang) === base).sort((a, b) => rank(a) - rank(b));
 }
 
 /**

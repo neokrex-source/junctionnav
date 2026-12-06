@@ -6,6 +6,8 @@ import { LANGS, type LangCode, type Units } from '../routing/instructions';
 import type { Sign } from '../nav/alert';
 import type { TalkTopic } from './types';
 import type { Facility } from '../nav/restGuide';
+import { catalogOf } from '../i18n/index';
+import * as E from '../i18n/engine';
 
 /** The next rest area on the route, when one was found. */
 export interface RestAhead {
@@ -19,6 +21,8 @@ export function drivenWords(ms: number, lang: LangCode): string {
   const total = Math.max(0, Math.floor(ms / 60_000));
   const h = Math.floor(total / 60);
   const m = total - h * 60 >= 5 ? Math.floor((total - h * 60) / 5) * 5 : 0;
+  const C = catalogOf(lang);
+  if (C) return E.duration(C, h, m) || E.duration(C, 0, total);
   if (lang === 'ms') return [h ? `${h} jam` : '', m ? `${m} minit` : ''].filter(Boolean).join(' ') || `${total} minit`;
   if (lang === 'ja') return `${h ? `${h}時間` : ''}${m ? `${m}分` : ''}` || `${total}分`;
   const hh = h ? `${h} hour${h === 1 ? '' : 's'}` : '';
@@ -27,6 +31,8 @@ export function drivenWords(ms: number, lang: LangCode): string {
 }
 
 function restLine(rest: RestAhead | null, lang: LangCode, units: Units): string {
+  const C = catalogOf(lang);
+  if (C) return E.restLine(C, rest ? { name: rest.name, d: LANGS[lang].spokenDistance(rest.dist, units) } : null);
   if (!rest) {
     if (lang === 'ms') return 'Berhenti di kawasan rehat seterusnya atau tempat yang selamat.';
     if (lang === 'ja') return '次の休憩所か、安全な場所で止まりましょう。';
@@ -41,6 +47,8 @@ function restLine(rest: RestAhead | null, lang: LangCode, units: Units): string 
 /** At the focus limit. */
 export function limitSpeech(driven: number, rest: RestAhead | null, lang: LangCode, units: Units): string {
   const t = drivenWords(driven, lang);
+  const C = catalogOf(lang);
+  if (C) return E.fill(C.alert.limit, { t, rest: restLine(rest, lang, units) });
   if (lang === 'ms') return `Anda telah memandu selama ${t}. Masa untuk berehat sekurang-kurangnya 15 minit. ${restLine(rest, lang, units)}`;
   if (lang === 'ja') return `運転を始めて${t}たちました。15分ほど休憩しましょう。${restLine(rest, lang, units)}`;
   return `You have been driving for ${t}. Time for a break of at least 15 minutes. ${restLine(rest, lang, units)}`;
@@ -50,6 +58,8 @@ export function limitSpeech(driven: number, rest: RestAhead | null, lang: LangCo
 export function remindSpeech(driven: number, level: 1 | 2 | 3, rest: RestAhead | null, lang: LangCode, units: Units): string {
   const t = drivenWords(driven, lang);
   const r = restLine(rest, lang, units);
+  const C = catalogOf(lang);
+  if (C) return E.fill(level === 1 ? C.alert.remind1 : level === 2 ? C.alert.remind2 : C.alert.remind3, { t, rest: r });
   if (lang === 'ms') {
     if (level === 1) return `${t} tanpa rehat. Sila berehat tidak lama lagi. ${r}`;
     if (level === 2) return `${t} tanpa rehat. Memandu dalam keadaan letih sangat berbahaya. ${r}`;
@@ -69,6 +79,8 @@ export function remindSpeech(driven: number, level: 1 | 2 | 3, rest: RestAhead |
 export function drowsySpeech(signs: Sign[], lang: LangCode, rest: RestAhead | null, units: Units): string {
   const r = restLine(rest, lang, units);
   const wander = signs.includes('wander') || signs.includes('weave');
+  const C = catalogOf(lang);
+  if (C) return E.fill(C.alert.drowsy, { why: wander ? C.alert.wander : C.alert.unsteady, rest: r });
   if (lang === 'ms') return `Perhatian. ${wander ? 'Kenderaan anda kelihatan tidak stabil di lorong.' : 'Kelajuan anda tidak tetap.'} Anda mungkin semakin mengantuk. Buka tingkap, duduk tegak, dan berehat. ${r}`;
   if (lang === 'ja') return `ご注意ください。${wander ? '車線内でふらついているようです。' : '速度が不安定です。'}眠気が出ているかもしれません。窓を開けて姿勢を正し、休憩しましょう。${r}`;
   return `Stay alert. ${wander ? 'Your car seems to be wandering in the lane.' : 'Your speed keeps changing.'} You may be getting sleepy. Open a window, sit up straight, and take a break. ${r}`;
@@ -76,6 +88,8 @@ export function drowsySpeech(signs: Sign[], lang: LangCode, rest: RestAhead | nu
 
 /** Shown when a break started the clock again. */
 export function restedText(lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return C.alert.rested;
   if (lang === 'ms') return 'Rehat dikira. Masa memandu bermula semula.';
   if (lang === 'ja') return '休憩しました。運転時間をリセットしました。';
   return 'Break taken. Driving time starts again.';
@@ -83,12 +97,14 @@ export function restedText(lang: LangCode): string {
 
 /** The words on the break chip. */
 export function chipWords(lang: LangCode): { due: string; drowsy: string; find: string; driving: string } {
+  const C = catalogOf(lang);
+  if (C) return C.alert.chip;
   if (lang === 'ms') return { due: 'Masa berehat', drowsy: 'Tanda mengantuk', find: 'Cari R&R', driving: 'Memandu' };
   if (lang === 'ja') return { due: '休憩の時間', drowsy: '眠気のサイン', find: '休憩所', driving: '運転' };
   return { due: 'Time for a break', drowsy: 'Signs of tiredness', find: 'Find R&R', driving: 'Driving' };
 }
 
-const LEADS: Record<LangCode, Record<TalkTopic, string[]>> = {
+const LEADS: Record<'en' | 'ms' | 'ja', Record<TalkTopic, string[]>> = {
   en: {
     jokes: ['Here is a joke.', 'Joke time.', 'A quick one for you.', 'This one might make you smile.'],
     riddles: ['Riddle time. Have a think.', 'Here is a riddle.', 'Quick quiz.', 'Try this one.'],
@@ -123,7 +139,7 @@ const LEADS: Record<LangCode, Record<TalkTopic, string[]>> = {
 
 /** The line before a joke, fact or riddle (varied with n). */
 export function talkLead(topic: TalkTopic, lang: LangCode, n: number): string {
-  const xs = LEADS[lang]?.[topic] ?? LEADS.en[topic];
+  const xs = LEADS[lang as 'en' | 'ms' | 'ja']?.[topic] ?? LEADS.en[topic];
   return xs[Math.abs(n) % xs.length];
 }
 
@@ -157,6 +173,8 @@ export function talkIntro(reason: 'tired' | 'drowsy' | 'often', lang: LangCode):
 
 /** What the R&R card says on the screen. */
 export function restGuideWords(lang: LangCode): { stop: string; side: Record<'left' | 'right' | 'over', string>; facilities: Record<Facility, string> } {
+  const C = catalogOf(lang);
+  if (C) return { stop: C.rr.stop, side: C.rr.side, facilities: C.rr.fac };
   if (lang === 'ms')
     return {
       stop: 'Berhenti di sini',
@@ -195,6 +213,8 @@ export function restGuideSpeech(
   units: Units,
 ): string {
   const d = LANGS[lang].spokenDistance(r.dist, units);
+  const C = catalogOf(lang);
+  if (C) return E.restGuideSpeech(C, { name: r.name, d, side: r.side, facilities: r.facilities }, breakDue);
   if (lang === 'ms') {
     const name = r.name || 'Kawasan rehat';
     const what = r.facilities.length ? `, dengan ${listWords(r.facilities.map((f) => SPOKEN_MS[f]), lang)}` : '';
@@ -216,6 +236,8 @@ const SPOKEN_JA: Record<Facility, string> = { fuel: 'ガソリンスタンド', 
 
 /** After "Stop here": "Stopping at R&R Ayer Keroh. Take its exit on the left." */
 export function restGoingSpeech(name: string, side: 'left' | 'right' | 'over', lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return E.restGoingSpeech(C, name, side);
   if (lang === 'ms') {
     const exit = side === 'over' ? '' : ` Ambil susur keluar di sebelah ${side === 'left' ? 'kiri' : 'kanan'}.`;
     return `Kita akan berhenti di ${name || 'kawasan rehat'}.${exit}`;

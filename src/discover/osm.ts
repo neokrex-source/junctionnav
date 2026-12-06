@@ -34,7 +34,7 @@ export function overpassQuery(cat: DiscoverCat, center: LngLat, radius: number):
   return `[out:json][timeout:25];(${parts});out center tags 300;`;
 }
 
-type Label = { en: string; ms: string; ja: string };
+type Label = { en: string; ms: string; ja: string } & Partial<Record<LangCode, string>>;
 const KIND: Record<string, Label> = {
   'tourism=attraction': { en: 'Attraction', ms: 'Tarikan', ja: '観光スポット' },
   'tourism=museum': { en: 'Museum', ms: 'Muzium', ja: '博物館' },

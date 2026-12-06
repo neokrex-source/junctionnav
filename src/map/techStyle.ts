@@ -7,6 +7,7 @@
  * street level. The route line on top (violet by day, glowing lilac by night) is the brightest
  * thing on screen.
  */
+import { isLang, langInfo, latinScript } from '../i18n/langs';
 import { ROAD_WIDTHS } from './roadWidths';
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { namedFlavor, type Flavor } from '@protomaps/basemaps';
@@ -121,6 +122,12 @@ const all = (...e: Expr[]): Expr => ['all', ...e] as unknown as Expr;
 function nameExpr(lang: string): Expr {
   if (lang === 'ja') return ['coalesce', ['get', 'name:ja'], ['get', 'name:latin'], ['get', 'name']] as unknown as Expr;
   if (lang === 'en') return ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']] as unknown as Expr;
+  if (lang !== 'ms' && isLang(lang)) {
+    // The name in the language where the map has it, else the local name (its Latin form first for
+    // the languages written in Latin letters).
+    const keys = [...langInfo(lang).osm, ...(latinScript(lang) ? ['name:latin'] : []), 'name'];
+    return ['coalesce', ...keys.map((k) => ['get', k])] as unknown as Expr;
+  }
   return ['coalesce', ['get', 'name:latin'], ['get', 'name']] as unknown as Expr;
 }
 

@@ -38,7 +38,7 @@ GPS needs HTTPS. Two options:
 
 It is this same web app packed with [Capacitor](https://capacitorjs.com), so every file is inside the installer and it opens with no internet from the very first start. Inside the app:
 
-- **Voice** uses Android's own text to speech (`@capacitor-community/text-to-speech`), since the Android WebView has no speech synthesis. Install a Malay or Japanese voice in Android's settings for those languages.
+- **Voice** uses Android's own text to speech (`@capacitor-community/text-to-speech`), since the Android WebView has no speech synthesis. If the phone has no voice for the app's language, install one in Android Settings → Text-to-speech output → Speech Services by Google → Install voice data (Settings in the app says so when it is missing).
 - **The screen stays on** while navigating (`@capacitor-community/keep-awake`), as the Wake Lock API does in the browser.
 - **GPS** asks for location permission the first time, like the browser does.
 - **Offline maps** download from the website (`VITE_PACK_URL` in `.env.android`) into the app's own storage, which Android never clears to make room.
@@ -265,6 +265,15 @@ Settings → Drive → *Voice* picks a **female or male voice**, and *Which voic
 
 The first heads-up of a turn also says which lane to be in. With lane data from the router it is the lane advice below ("Use the right 2 lanes."); without it, for turns, U-turns, the end of the road and slight bends, it is the turn's side: "In 500 metres, turn right onto Jalan Kuching. Move into the right lane." (*Masuk ke lorong kanan.* in Malay, *右車線に寄ってください。* in Japanese). A U-turn takes the lane by the middle of the road, the right one where traffic keeps left. Lane alerts *Off* in Settings leaves this out too.
 
+### Languages
+
+Settings → App → *Language* has fourteen, each listed in its own name: English, Bahasa Melayu, 中文（简体）, 中文（台灣）, 日本語, 한국어, Deutsch, Bahasa Indonesia, ไทย, Tiếng Việt, Filipino, ខ្មែរ (Khmer), ລາວ (Lao) and မြန်မာ (Burmese).
+
+- **What changes.** Everything the app says while driving (turns, lanes and forks, tolls, speed limits and cameras, tunnels, traffic, the break reminders and the R&R guide, arrival, the polite assistant's greetings) and the navigation screens: the banner, junction view, route cards, search, pins and the traffic list. Times and dates follow the language (上午07:30 in Taiwan). Settings, the Places library and Discover stay in English for now, and the jokes, riddles and facts are in English, Malay and Japanese only, so talk stays quiet in the other languages.
+- **Map labels and search.** Map labels are in the language wherever the map data has the name in it (TomTom's maps, the open map and offline packs), else the local name. TomTom's search answers in Chinese, Korean, German, Indonesian, Thai and Vietnamese; for the others it answers in English.
+- **Voices.** The phone's voice for the language speaks, or Google's natural voices. Voices are matched by language and region the way phones list them: Android's `in-ID` is Indonesian, `cmn-TW` is Taiwan's Mandarin and comes first for 中文（台灣）, Hong Kong voices are Cantonese and are left out for Mandarin, and Filipino never gets a Finnish voice. With no voice for the language on the phone, Settings says how to install one.
+- **How it is built.** English, Malay and Japanese are written out in the code. The other eleven are catalogs in `src/i18n/cat/` (one file each, templates with blanks like `{road}` and `{d}`), put together by `src/i18n/engine.ts`, which follows each language's word order: the distance first in German with a colon ("In 500 Meter: Rechts auf … abbiegen"), the road before the verb in Korean and Burmese, ordinals as words where a voice would misread digits ("thứ nhất", "첫 번째", "ikalawang"). `tests/i18n.test.ts` runs an English catalog through the same engine and checks it gives exactly the English the app speaks (over 1,300 sentences), then checks every language fills the same blanks, leaves none empty and leaves no English behind; `scripts/dev/lang-check.cjs` drives the demo in each language in a browser. The Taiwan catalog starts from the simplified one (OpenCC, Taiwan phrasing) with Taiwan's road words on top (公尺, 迴轉, 圓環, 測速照相). Corrections from native speakers are welcome: each language is one file.
+
 ### Toll plazas: get your Touch 'n Go ready
 
 Before each toll plaza on the route the app reminds you to have the toll card ready.
@@ -482,7 +491,7 @@ Copy `.env.example` to `.env`. Every value is optional.
 | `VITE_AUTH_REQUIRED` | `true`; `false` adds "Continue without an account" |
 | `VITE_GOOGLE_MAPS_KEY` | empty (each user can paste their own key in Settings); turns on *Search Google Maps* |
 
-Users can also change map style, sign style, language (English, Bahasa Melayu, Japanese), units, voice, junction-view mode and server URLs in **Settings**, which is in five tabs: *Map* (map style, theme, appearance, signboards), *Drive* (voice, stay alert, lane alerts, speed limits, tolls, close-up at splits, junction view, surroundings, tunnels), *Traffic* (TomTom key, routing and place search, live traffic, traffic voice and news), *Downloads* (places around you, offline maps) and *App* (account, language, units, app version, servers). Save and Cancel stay at the bottom whichever tab is open, the arrow keys move between tabs, and Settings opens on the tab used last.
+Users can also change map style, sign style, language (fourteen, see [Languages](#languages)), units, voice, junction-view size and server URLs in **Settings**, which is in five tabs: *Map* (map style, theme, appearance, signboards), *Drive* (voice, stay alert, lane alerts, speed limits, tolls, close-up at splits, junction view, surroundings, tunnels), *Traffic* (TomTom key, routing and place search, live traffic, traffic voice and news), *Downloads* (places around you, offline maps) and *App* (account, language, units, app version, servers). Save and Cancel stay at the bottom whichever tab is open, the arrow keys move between tabs, and Settings opens on the tab used last.
 
 ## Project layout
 
@@ -490,7 +499,9 @@ Users can also change map style, sign style, language (English, Bahasa Melayu, J
 src/
   main.ts                 app controller (plan → preview → navigate, rerouting, prompts)
   geo/geo.ts              distances, bearings, polylines, local metric frames
-  routing/                OSRM adapter (avoid options, stops, toll distance), instruction text (en/ms/ja)
+  routing/                OSRM adapter (avoid options, stops, toll distance), instruction text (en/ms/ja written out)
+  i18n/                   the languages: the list (langs.ts), catalogs for the other eleven (cat/), the engine that puts
+                          a catalog's templates together (engine.ts), and the English reference catalog for the tests
   search/                 place search (Photon), coordinates, plus codes, Google Maps links and rough addresses
                           (smartSearch.ts), category search nearby / along route (Overpass)
   tomtom/                 TomTom first: routing adapter, place and category search, fallback to the OSM services
@@ -538,7 +549,7 @@ scripts/places/           places data builder: Overture Maps + OpenStreetMap int
 scripts/android/          emulator check for the Android app (run by the Android workflow)
 scripts/brand/            the logo: mark.mjs draws it, icons.cjs makes every icon and launch screen from it
 scripts/dev/              browser checks (TomTom, traffic, places, pins, voice, route alignment, speed and themes,
-                          My places with Google and Apple sign-in against a fake Supabase and Google)
+                          My places with Google and Apple sign-in against a fake Supabase and Google, languages)
 supabase/shared-places.sql  the shared places table and its rules (run once in the Supabase project)
 android/                  the Android app's native project (Capacitor; web assets are synced in at build)
 src/platform.ts           browser or Android app, and the addresses that differ between them

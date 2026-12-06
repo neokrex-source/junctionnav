@@ -87,8 +87,14 @@ function searchUrl(f: Family, path: string, key: string, params: Record<string, 
   return `${TT_BASE}/search/2/${path}?${q.toString()}`;
 }
 
-/** TomTom's search speaks Malay and English, not Japanese (an unknown language is refused). */
-const langTag = (lang: string) => (lang === 'ms' ? 'ms-MY' : 'en-GB');
+/**
+ * The language TomTom's search answers in. It refuses a language it does not know, and has no
+ * Japanese, Filipino, Khmer, Lao or Burmese: English for those.
+ */
+const SEARCH_LANG: Record<string, string> = {
+  ms: 'ms-MY', zh: 'zh-CN', 'zh-TW': 'zh-TW', ko: 'ko-KR', de: 'de-DE', id: 'id-ID', th: 'th-TH', vi: 'vi-VN',
+};
+const langTag = (lang: string) => SEARCH_LANG[lang] ?? 'en-GB';
 
 export class TomTomPlaceSearch implements PlaceSearchEngine {
   readonly name = 'TomTom';

@@ -84,6 +84,7 @@ import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech
 import { Persona, PRETRIP_MIN, pretripWords, restWords, speechText, type TripInfo } from './voice/persona';
 import { bestRestPlace, PULL_OUT_MS, PULL_SPEED, RestPlaceFinder, RestWatch, type RestEvent, type RestInput, type RestKind, type RestPlace, type Resting } from './nav/rest';
 import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/cloud';
+import { isHand, localeOf } from './i18n/langs';
 import { PlacesService } from './places/service';
 import { SmartSearch, searchTexts } from './search/smartSearch';
 import { PinStore, pinPlace, type Pin } from './pins/pins';
@@ -117,11 +118,17 @@ const KL: LngLat = [101.6869, 3.139];
 /** Seconds before each new try at the list of offline maps after it could not be fetched. */
 const AUTO_RETRY_S = [20, 60, 180, 600];
 /** What Test voice says in Settings. */
-const VOICE_SAMPLE: Record<LangCode, string> = {
+const VOICE_SAMPLE: Record<'en' | 'ms' | 'ja', string> = {
   en: 'In 300 metres, keep left for the exit to Kuala Lumpur.',
   ms: 'Dalam 300 meter, ikut kiri untuk keluar ke Kuala Lumpur.',
   ja: '300メートル先、左方向です。クアラルンプール方面の出口です。',
 };
+/** What Test voice says in Settings: in the other languages, the same instruction from their catalog. */
+function voiceSample(lang: LangCode): string {
+  if (lang === 'en' || lang === 'ms' || lang === 'ja') return VOICE_SAMPLE[lang];
+  const L = LANGS[lang];
+  return L.inDistance(L.spokenDistance(300, 'metric'), L.build('keep', { side: 'left', toward: 'Kuala Lumpur' }));
+}
 /** Why Google's voice is not speaking, for the driver. */
 function cloudProblemText(p: CloudProblem): string {
   switch (p) {
@@ -2709,7 +2716,7 @@ class App {
     }
     for (const w of this.warnings) s.append(h('p', { class: 'warn' }, w));
     const list = h('div', { class: 'routes', role: 'group', 'aria-label': this.tr('routes') });
-    const locale = this.L === 'ja' ? 'ja-JP' : this.L === 'ms' ? 'ms-MY' : 'en-GB';
+    const locale = localeOf(this.L);
     this.routes.forEach((r, i) => {
       const jCount = detectJunctions(r).length;
       // With live traffic: TomTom's time for this route, and what traffic adds to it.
@@ -4141,7 +4148,7 @@ class App {
   private async sampleTalk(topics: TalkTopic[], lang: LangCode) {
     this.voice.unlock();
     const pick = (await this.deck()).next(lang, topics);
-    if (!pick) return toast('Choose at least one topic.', 3000);
+    if (!pick) return toast(topics.length && !isHand(lang) ? 'Jokes, riddles and facts are in English, Malay and Japanese for now.' : 'Choose at least one topic.', 4000);
     const speech = LANGS[lang].speechLang;
     const q = typeof pick.item === 'string' ? pick.item : pick.item[0];
     const text = `${talkLead(pick.topic, lang, pick.n)} ${q}`;
@@ -4757,7 +4764,7 @@ class App {
     if (!m) return false;
     this.takeAlternative(m.route, m.s);
     const p = this.engine.update(fix);
-    const eta = p?.eta.toLocaleTimeString(this.L === 'ja' ? 'ja-JP' : this.L === 'ms' ? 'ms-MY' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+    const eta = p?.eta.toLocaleTimeString(localeOf(this.L), { hour: '2-digit', minute: '2-digit' });
     toast(`On an alternative route${eta ? `, arriving ${eta}` : ''}.`, 4000);
     // Fresh alternatives from here soon.
     this.altsAt = Date.now() - 100_000;
@@ -4930,7 +4937,7 @@ class App {
   /* ================================================================ live traffic */
 
   private locale(): string {
-    return this.L === 'ja' ? 'ja-JP' : this.L === 'ms' ? 'ms-MY' : 'en-GB';
+    return localeOf(this.L);
   }
 
   private clock(d: Date): string {
@@ -5552,7 +5559,7 @@ class App {
           const was = this.voice.enabled;
           const pz = new Persona();
           Object.assign(pz, { style: how.style, addressAs: how.addressAs, name: this.firstName(), lang, units: this.settings.units });
-          const text = speechText(pz.sample(VOICE_SAMPLE[lang], new Date().getHours()), lang);
+          const text = speechText(pz.sample(voiceSample(lang), new Date().getHours()), lang);
           const speechLang = LANGS[lang].speechLang;
           this.voice.enabled = true;
           try {

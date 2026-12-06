@@ -3,6 +3,7 @@
  * from OSM tunnel ways matched onto the route), their names and lengths, and what the driver
  * should see at a given position.
  */
+import { isLang, langInfo } from '../i18n/langs';
 import { angleDiff, bearing, haversine, LocalFrame, type LngLat } from '../geo/geo';
 import { parseOverpass, type OsmWay } from '../junction/osmdata';
 import type { Route } from '../routing/types';
@@ -38,10 +39,13 @@ export interface TunnelState {
   progress: number;
 }
 
-const TUNNEL_WORD = /tunnel|terowong|トンネル|隧道|túnel|tunel|galleria|tunneli|tunnelen|terusan/i;
+const TUNNEL_WORD = /tunnel|terowong|トンネル|隧道|túnel|tunel|galleria|tunneli|tunnelen|terusan|터널|อุโมงค์|ອຸໂມງ|ဥမင်|hầm/i;
 
+/** The tunnel's name in the app's language where the map has it ("zh-Hant", then "zh" for Taiwan), else its own. */
 export function tunnelName(span: TunnelSpan, lang: string): string | null {
-  return span.names[lang] ?? span.name;
+  const keys = isLang(lang) ? langInfo(lang).osm.map((k) => k.slice('name:'.length)) : [lang];
+  for (const k of keys) if (span.names[k]) return span.names[k];
+  return span.name;
 }
 
 export function isMajor(span: TunnelSpan): boolean {
@@ -105,14 +109,14 @@ export function tunnelsFromRoute(route: Route): TunnelSpan[] {
 function namesFrom(t: Record<string, string>): { name: string | null; names: Record<string, string> } {
   const names: Record<string, string> = {};
   for (const [k, v] of Object.entries(t)) {
-    const m = /^tunnel:name:([a-z]{2})$/.exec(k);
+    const m = /^tunnel:name:([a-z]{2,3}(?:-[A-Za-z]{2,4})?)$/.exec(k);
     if (m) names[m[1]] = v;
   }
   let name = t['tunnel:name'] ?? null;
   if (!name && t.name && TUNNEL_WORD.test(t.name)) {
     name = t.name;
     for (const [k, v] of Object.entries(t)) {
-      const m = /^name:([a-z]{2})$/.exec(k);
+      const m = /^name:([a-z]{2,3}(?:-[A-Za-z]{2,4})?)$/.exec(k);
       if (m && TUNNEL_WORD.test(v) && !names[m[1]]) names[m[1]] = v;
     }
   }

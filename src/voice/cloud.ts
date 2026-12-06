@@ -5,6 +5,8 @@
  * and work offline; anything not ready in time, or any error, falls back to the phone's voice.
  */
 
+import { cloudTag, regionOf, sameVoiceLang, voiceBase } from '../i18n/langs';
+
 const API = 'https://texttospeech.googleapis.com/v1';
 const CACHE = 'jn-voice-v1';
 
@@ -33,12 +35,16 @@ const CALM: Record<'male' | 'female', string[]> = {
 
 /** The voices for a language, the most natural first, own region first within each kind. */
 export function cloudVoicesFor(voices: CloudVoice[], lang: string): CloudVoice[] {
-  const want = lang.toLowerCase();
-  const base = want.slice(0, 2);
-  const own = (v: CloudVoice) => v.languageCodes.some((c) => c.toLowerCase() === want);
+  const base = voiceBase(lang);
+  const own = (v: CloudVoice) => v.languageCodes.some((c) => sameVoiceLang(c, lang));
+  // The most natural voice first, then the region's own; for Chinese the region is the variety
+  // (Taiwan's Mandarin is not the mainland's), so the region's own voices come first.
+  const regionFirst = base === 'zh';
+  const tier = (a: CloudVoice, b: CloudVoice) => cloudTier(b.name) - cloudTier(a.name);
+  const region = (a: CloudVoice, b: CloudVoice) => Number(own(b)) - Number(own(a));
   return voices
-    .filter((v) => cloudTier(v.name) > 0 && v.languageCodes.some((c) => c.toLowerCase().startsWith(base)))
-    .sort((a, b) => cloudTier(b.name) - cloudTier(a.name) || Number(own(b)) - Number(own(a)) || a.name.localeCompare(b.name));
+    .filter((v) => cloudTier(v.name) > 0 && v.languageCodes.some((c) => voiceBase(c) === base))
+    .sort((a, b) => (regionFirst ? region(a, b) || tier(a, b) : tier(a, b) || region(a, b)) || a.name.localeCompare(b.name));
 }
 
 /** The voice to use: the one chosen by name, else the most natural one of the gender asked for. */
@@ -54,8 +60,7 @@ export function pickCloudVoice(voices: CloudVoice[], lang: string, gender: 'male
   const top = cloudTier(best[0].name);
   const sameTier = best.filter((v) => cloudTier(v.name) === top);
   for (const calm of CALM[gender]) {
-    const want = (lang.toLowerCase());
-    const v = sameTier.find((x) => x.name.endsWith(`-${calm}`) && x.languageCodes.some((c) => c.toLowerCase() === want)) ?? sameTier.find((x) => x.name.endsWith(`-${calm}`));
+    const v = sameTier.find((x) => x.name.endsWith(`-${calm}`) && x.languageCodes.some((c) => sameVoiceLang(c, lang))) ?? sameTier.find((x) => x.name.endsWith(`-${calm}`));
     if (v) return v;
   }
   return sameTier[0];
@@ -125,15 +130,18 @@ export class CloudTts {
   /** Google's voices for a language (asked once per language and key). */
   voices(lang: string): Promise<CloudVoice[]> {
     const key = this.key();
-    const id = `${key}|${lang.slice(0, 2)}`;
+    // One list per language (and per region for Chinese, whose Taiwan voices are their own).
+    const base = voiceBase(lang);
+    const which = base === 'zh' ? `zh-${regionOf(lang).toLowerCase() || 'cn'}` : base;
+    const id = `${key}|${which}`;
     let p = this.lists.get(id);
     if (!p) {
       p = (async () => {
         if (!key) throw new CloudError('key', 'No Google key');
-        const kept = `jn-cloud-voices:${lang.slice(0, 2)}`;
+        const kept = `jn-cloud-voices:${which}`;
         let res: Response;
         try {
-          res = await this.fetchFn(`${API}/voices?languageCode=${encodeURIComponent(lang)}&key=${encodeURIComponent(key)}`);
+          res = await this.fetchFn(`${API}/voices?languageCode=${encodeURIComponent(cloudTag(lang))}&key=${encodeURIComponent(key)}`);
         } catch (e) {
           // Offline: the list from last time, so audio fetched before still plays.
           const old = readKept(kept);
@@ -200,7 +208,7 @@ export class CloudTts {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             input: { text },
-            voice: { languageCode: voice.languageCodes.find((c) => c.toLowerCase() === lang.toLowerCase()) ?? voice.languageCodes[0] ?? lang, name: voice.name },
+            voice: { languageCode: voice.languageCodes.find((c) => sameVoiceLang(c, lang)) ?? voice.languageCodes[0] ?? cloudTag(lang), name: voice.name },
             audioConfig: { audioEncoding: 'MP3' },
           }),
         });

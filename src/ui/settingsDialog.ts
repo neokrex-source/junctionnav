@@ -12,6 +12,8 @@ import { APK_URL, APP_VERSION, NATIVE, TRAFFIC_NEWS_URL } from '../platform';
 import { DEVELOPER, INSTITUTION } from '../credit';
 import { h } from './dom';
 import { voicesFor, type VoiceChoice, type VoiceInfo } from '../nav/sources';
+import { LANGUAGES, isLang } from '../i18n/langs';
+import { LANGS } from '../routing/instructions';
 import { offlinePanel } from './offlinePanel';
 import type { PlacesService } from '../places/service';
 import type { PlacesUpdate } from '../places/schedule';
@@ -82,8 +84,6 @@ export interface VoiceHow {
   addressAs: Settings['addressAs'];
 }
 
-/** Speech language of each app language (as in src/routing/instructions.ts). */
-const SPEECH: Record<Settings['lang'], string> = { en: 'en-GB', ms: 'ms-MY', ja: 'ja-JP' };
 
 /** The settings tab last open, to come back to. */
 const TAB_KEY = 'junctionnav.settings.tab';
@@ -127,11 +127,11 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       themeCards.append(card);
     }
     const signTheme = select('signTheme', current.signTheme, [['auto', 'Auto (by location)'], ...Object.values(SIGN_THEMES).map((t) => [t.id, t.label] as [string, string])]);
-    const lang = select('lang', current.lang, [
-      ['en', 'English'],
-      ['ms', 'Bahasa Melayu'],
-      ['ja', '日本語'],
-    ]);
+    const lang = select(
+      'lang',
+      current.lang,
+      LANGUAGES.map((l) => [l.code, l.name === l.english ? l.name : `${l.name} · ${l.english}`] as [string, string]),
+    );
     const units = select('units', current.units, [
       ['metric', 'Kilometres'],
       ['imperial', 'Miles'],
@@ -216,7 +216,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     const voiceNote = h('div', { class: 'hint', role: 'status' });
     const voiceTest = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Test voice') as HTMLButtonElement;
     let allVoices: VoiceInfo[] = [];
-    const speechLang = () => SPEECH[lang.value as Settings['lang']] ?? 'en-GB';
+    const speechLang = () => (isLang(lang.value) ? LANGS[lang.value].speechLang : 'en-GB');
     /** The voices for the language chosen, named so they can be told apart, and what the choice will sound like. */
     const fillVoices = () => {
       const keep = voiceId.value || current.voiceId;
@@ -233,7 +233,10 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       voiceId.value = list.some((v) => v.id === keep) ? keep : '';
       const wanted = voiceGender.value;
       if (!opts.voices) voiceNote.textContent = '';
-      else if (!list.length) voiceNote.textContent = 'This device lists no voices for this language; the usual voice speaks.';
+      else if (!list.length)
+        voiceNote.textContent = NATIVE
+          ? 'This phone has no voice for this language yet. Add one in Android Settings → Text-to-speech output → Speech Services by Google → Install voice data, or choose Google natural voices above.'
+          : 'This browser has no voice for this language. Choose Google natural voices above, or another language for the voice guidance.';
       else if (wanted === 'male' && !list.some((v) => v.gender === 'male') && !voiceId.value)
         voiceNote.textContent = NATIVE
           ? 'No male voice for this language is known on this phone, so the usual voice speaks a little lower. Pick another voice below and test it, or add voices in Android Settings → Text-to-speech output → Speech Services by Google → Install voice data.'
@@ -661,7 +664,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       h(
         'div',
         { class: 'hint' },
-        'The driving clock runs while navigating; a stop of 15 minutes or more counts as a break. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese. The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
+        'The driving clock runs while navigating; a stop of 15 minutes or more counts as a break. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now). The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
       ),
     );
     const surroundGrp = h(

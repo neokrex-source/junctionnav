@@ -1,3 +1,4 @@
+import { isLang } from '../i18n/langs';
 import type { SignThemeId } from '../junction/signs';
 import type { LangCode, Units } from '../routing/instructions';
 import type { Avoid } from '../routing/types';
@@ -215,6 +216,8 @@ export function loadSettings(): Settings {
       delete (merged as Partial<Settings> & { jvMode?: unknown }).jvMode;
       if (saved.avoidTolls) merged.avoid.tolls = true; // older versions
       if (!['junction', 'jet', 'casual'].includes(merged.theme)) merged.theme = DEFAULTS.theme;
+      // A language this version does not have (from a newer or broken copy of the settings).
+      if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];
       if (!['full', 'short', 'off'].includes(merged.tollVoice)) merged.tollVoice = DEFAULTS.tollVoice;
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.

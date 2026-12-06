@@ -5,8 +5,12 @@ import type { SpeedPrompt } from '../nav/speedWatch';
 import { tunnelName, type TunnelSpan, type TunnelState } from '../nav/tunnels';
 import { angleDiff } from '../geo/geo';
 import { parseDestinations, splitRefs, type Modifier, type Step } from './types';
+import type { LangCode } from '../i18n/langs';
+import { catalogOf, CATALOGS } from '../i18n/index';
+import type { Catalog } from '../i18n/catalog';
+import * as E from '../i18n/engine';
 
-export type LangCode = 'en' | 'ms' | 'ja';
+export type { LangCode } from '../i18n/langs';
 export type Units = 'metric' | 'imperial';
 type Side = 'left' | 'right';
 
@@ -579,7 +583,23 @@ const ja: LangPack = {
   },
 };
 
-export const LANGS: Record<LangCode, LangPack> = { en, ms, ja };
+/** A catalog language's pack: the same parts, put together by the engine. */
+export function catalogPack(C: Catalog): LangPack {
+  return {
+    speechLang: C.speech,
+    dir: C.dir,
+    side: C.side,
+    cardinal: C.cardinal,
+    build: (kind, p) => E.build(C, kind, p),
+    spokenDistance: (m, units) => E.spokenDistance(C, m, units),
+    inDistance: (d, text) => E.inDistance(C, d, text),
+    now: (text) => text,
+    then: C.then,
+    ui: C.ui,
+  };
+}
+
+export const LANGS = { en, ms, ja, ...Object.fromEntries(Object.entries(CATALOGS).map(([k, C]) => [k, catalogPack(C)])) } as Record<LangCode, LangPack>;
 
 function ordinalEn(n: number): string {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -732,12 +752,14 @@ function laneWhat(l: LaneState, lang: LangCode): string {
   const step = l.target.step;
   const ref = step.exits?.split(';')[0];
   const turnSide = step.modifier?.includes('left') ? 'left' : 'right';
-  const tbl: Record<LangCode, Record<string, string>> = {
+  const C = catalogOf(lang);
+  if (C) return E.laneWhat(C, l.target.label, ref, turnSide);
+  const tbl: Record<'en' | 'ms' | 'ja', Record<string, string>> = {
     en: { exit: ref ? `Exit ${ref}` : 'The exit', ramp: 'The entrance', junction: 'The junction', turn: `Your ${turnSide} turn`, split: 'The split' },
     ms: { exit: ref ? `Susur keluar ${ref}` : 'Susur keluar', ramp: 'Susur masuk', junction: 'Persimpangan', turn: `Belokan ${turnSide === 'left' ? 'kiri' : 'kanan'}`, split: 'Pecahan jalan' },
     ja: { exit: '出口', ramp: '入口', junction: '分岐', turn: turnSide === 'left' ? '左折' : '右折', split: '分岐' },
   };
-  return tbl[lang][l.target.label];
+  return tbl[lang as 'en' | 'ms' | 'ja'][l.target.label];
 }
 
 /**
@@ -749,6 +771,8 @@ function laneGroup(l: LaneState, lang: LangCode): string {
   const k = t.to - t.from + 1;
   const side = t.side;
   if (side === 'middle' && t.known) return lanesFromLeft({ from: t.from, to: t.to, count: t.count }, lang, false);
+  const C = catalogOf(lang);
+  if (C) return E.laneGroup(C, side, k);
   if (lang === 'ms') {
     const sd = side === 'left' ? 'kiri' : side === 'right' ? 'kanan' : 'tengah';
     return k === 1 ? `lorong ${sd}` : `${k} lorong ${sd}`;
@@ -772,6 +796,8 @@ export function lanePhrase(kind: LanePhraseKind, l: LaneState, lang: LangCode, u
   // Still before a tunnel that lies between us and the maneuver: change lanes before it.
   const vt = l.target.viaTunnel;
   const preTunnel = !!vt && l.target.step.s - l.dist < vt.fromS - 10;
+  const C = catalogOf(lang);
+  if (C) return E.lanePhrase(C, kind, { what, group, known, dir, n, d, cue: cueDist, preTunnel, status: l.status });
   if (lang === 'ms') {
     const arah = dir === 'left' ? 'kiri' : 'kanan';
     switch (kind) {
@@ -889,6 +915,8 @@ export function forkInfo(step: Step): ForkInfo | null {
  * the English and Malay start with "in" ("in the 2nd lane from the left").
  */
 export function lanesFromLeft(l: LaneSpan, lang: LangCode, inThe = true): string {
+  const C = catalogOf(lang);
+  if (C) return E.lanesFromLeft(C, l, inThe);
   const k = l.to - l.from + 1;
   const a = l.from + 1;
   const b = l.to + 1;
@@ -916,6 +944,8 @@ export function lanesFromLeft(l: LaneSpan, lang: LangCode, inThe = true): string
 function forkName(f: ForkInfo, lang: LangCode): string {
   const n = f.branch + 1;
   const pos = f.branches === 2 ? (f.branch === 0 ? 'left' : 'right') : f.branches === 3 ? (['left', 'middle', 'right'] as const)[f.branch] : null;
+  const C = catalogOf(lang);
+  if (C) return E.forkName(C, pos, n);
   if (lang === 'ms') return pos ? `simpang ${{ left: 'kiri', middle: 'tengah', right: 'kanan' }[pos]}` : `simpang ke-${n} dari kiri`;
   if (lang === 'ja') return pos ? `${{ left: '左側', middle: '中央', right: '右側' }[pos]}の分岐` : `左から${n}番目の分岐`;
   return pos ? `the ${pos} fork` : `the ${ordinalEn(n)} fork from the left`;
@@ -936,7 +966,10 @@ export function forkSpeech(step: Step, distance: number | null, lang: LangCode, 
   const name = forkName(f, lang);
   const lanes = distance != null && f.lanes ? lanesFromLeft(f.lanes, lang) : '';
   let text: string;
-  if (lang === 'ms') {
+  const C = catalogOf(lang);
+  if (C) {
+    text = E.forkText(C, name, toward, road, lanes);
+  } else if (lang === 'ms') {
     const where = toward ? ` ke arah ${toward}` : road ? ` ke ${road}` : '';
     text = `Ambil ${name}${where}${lanes ? `, ${lanes}` : ''}`;
   } else if (lang === 'ja') {
@@ -952,12 +985,16 @@ export function forkSpeech(step: Step, distance: number | null, lang: LangCode, 
 /** Two spoken sentences as one prompt, with the full stop each language wants between them. */
 export function joinSpeech(a: string, b: string, lang: LangCode): string {
   if (!b) return a;
+  const C = catalogOf(lang);
+  if (C) return E.join(C, a, b);
   if (lang === 'ja') return /[。！？]$/.test(a) ? `${a}${b}` : `${a}。${b}`;
   return /[.!?]$/.test(a) ? `${a} ${b}` : `${a}. ${b}`;
 }
 
 /** Said after the first heads-up of a turn the router gave no lanes for. */
 export function turnSidePhrase(side: 'left' | 'right', lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return C.lane.turnSide[side];
   if (lang === 'ms') return `Masuk ke lorong ${side === 'left' ? 'kiri' : 'kanan'}.`;
   if (lang === 'ja') return `${side === 'left' ? '左' : '右'}車線に寄ってください。`;
   return `Move into the ${side} lane.`;
@@ -970,6 +1007,8 @@ const SAYS_PLAZA = /(^|\s)(tol|toll|plaza)(\s|$)|料金/i;
 /** The plaza's name as said and shown ("Plaza Tol Sungai Besi"), or the plain word for one. */
 export function tollTitle(name: string | null, lang: LangCode): string {
   const n = name?.trim();
+  const C = catalogOf(lang);
+  if (C) return E.tollNamed(C, n || null, !!n && SAYS_PLAZA.test(n));
   if (!n) return lang === 'ms' ? 'Plaza tol' : lang === 'ja' ? '料金所' : 'Toll plaza';
   if (SAYS_PLAZA.test(n)) return n;
   return lang === 'ms' ? `Plaza Tol ${n}` : lang === 'ja' ? `${n}料金所` : `${n} toll plaza`;
@@ -990,6 +1029,8 @@ export function tollSpeech(kind: 'early' | 'mid' | 'near', t: TollState, pay: To
   const d = L.spokenDistance(t.dist, units);
   const title = tollTitle(t.plaza.name, lang);
   const w = payWords(pay, lang);
+  const C = catalogOf(lang);
+  if (C) return E.tollSpeech(C, kind, d, title, w);
   if (lang === 'ms') {
     const ready = w ? `Sediakan ${w.card}.` : 'Sediakan bayaran tol anda.';
     if (kind === 'early') return `${title} dalam ${d}. ${ready}`;
@@ -1023,6 +1064,8 @@ export function speedSpeech(p: SpeedPrompt, lang: LangCode, units: Units): strin
   const L = LANGS[lang];
   const lim = p.limit != null ? speedIn(p.limit, units) : null;
   const d = p.dist != null ? L.spokenDistance(p.dist, units) : '';
+  const C = catalogOf(lang);
+  if (C) return E.speedSpeech(C, p.kind, lim, d, !!p.over, units);
   if (lang === 'ms') {
     const had = lim != null ? ` Had laju ${lim}.` : '';
     switch (p.kind) {
@@ -1077,6 +1120,8 @@ export function speedSpeech(p: SpeedPrompt, lang: LangCode, units: Units): strin
 
 /** Words on the screen for the speed camera chip and the speed sign. */
 export function speedWords(lang: LangCode): { camera: string; check: string; average: string; limit: string } {
+  const C = catalogOf(lang);
+  if (C) return C.speed.words;
   if (lang === 'ms') return { camera: 'Kamera had laju', check: 'Kawalan purata laju', average: 'Purata laju', limit: 'Had laju' };
   if (lang === 'ja') return { camera: '速度取締機', check: '区間速度取締り', average: '平均速度', limit: '制限速度' };
   return { camera: 'Speed camera', check: 'Average speed check', average: 'Average speed', limit: 'Speed limit' };
@@ -1086,6 +1131,8 @@ export function speedWords(lang: LangCode): { camera: string; check: string; ave
 
 /** Said once inside the arrival radius, with the side of the road when the router knows it. */
 export function arrivalSpeech(lang: LangCode, side?: 'left' | 'right'): string {
+  const C = catalogOf(lang);
+  if (C) return E.arrivalSpeech(C, side);
   if (lang === 'ms') return `Anda telah sampai ke destinasi.${side ? ` Destinasi di sebelah ${side === 'left' ? 'kiri' : 'kanan'}.` : ''}`;
   if (lang === 'ja') return `目的地に到着しました。${side ? `目的地は${side === 'left' ? '左' : '右'}側です。` : ''}`;
   return `You have reached your destination.${side ? ` It is on your ${side}.` : ''}`;
@@ -1094,6 +1141,8 @@ export function arrivalSpeech(lang: LangCode, side?: 'left' | 'right'): string {
 /** As the car comes into the last 300 m: "Your destination is 300 metres ahead, on the left." */
 export function arrivalNearSpeech(dist: number, lang: LangCode, units: Units, side?: 'left' | 'right'): string {
   const d = LANGS[lang].spokenDistance(dist, units);
+  const C = catalogOf(lang);
+  if (C) return E.arrivalNear(C, d, side);
   if (lang === 'ms') return `Destinasi anda ${d} di hadapan${side ? `, di sebelah ${side === 'left' ? 'kiri' : 'kanan'}` : ''}.`;
   if (lang === 'ja') return `目的地は${d}先${side ? `、${side === 'left' ? '左' : '右'}側` : ''}です。`;
   return `Your destination is ${d} ahead${side ? `, on the ${side}` : ''}.`;
@@ -1102,6 +1151,8 @@ export function arrivalNearSpeech(dist: number, lang: LangCode, units: Units, si
 /** Parked inside the arrival zone short of the destination: how far it still is. */
 export function stoppedNearSpeech(dist: number, lang: LangCode, units: Units): string {
   const d = LANGS[lang].spokenDistance(dist, units);
+  const C = catalogOf(lang);
+  if (C) return E.fill(C.arrival.stopped, { d });
   if (lang === 'ms') return `Destinasi anda kira-kira ${d} dari sini. Panduan ditamatkan.`;
   if (lang === 'ja') return `目的地はここから約${d}です。案内を終了します。`;
   return `Your destination is about ${d} from here. Guidance ends.`;
@@ -1116,6 +1167,8 @@ export function tunnelSpeech(t: TunnelState, lang: LangCode, units: Units): stri
   const len = L.spokenDistance(t.span.length, units);
   const name = tunnelName(t.span, lang);
   const long = t.span.length >= 1000;
+  const C = catalogOf(lang);
+  if (C) return E.tunnelSpeech(C, d, name, len, long);
   if (lang === 'ms') {
     return `Terowong di hadapan dalam ${d}${name ? `: ${name}` : ''}, sepanjang ${len}. Sila pasang lampu kenderaan.${long ? ' Isyarat GPS mungkin hilang di dalam terowong, panduan akan diteruskan.' : ''}`;
   }
@@ -1138,6 +1191,8 @@ export interface TunnelLabels {
 }
 
 export function tunnelLabels(lang: LangCode): TunnelLabels {
+  const C = catalogOf(lang);
+  if (C) return { ...C.tunnel.labels, length: (d) => E.sub(C.tunnel.labels.length, { d }) };
   if (lang === 'ms') {
     return { tunnel: 'Terowong', toTunnel: 'ke terowong', toExit: 'ke pintu keluar', inside: 'Dalam terowong', noGps: 'Tiada GPS · kedudukan dianggar', lights: 'PASANG LAMPU', length: (d) => `Panjang ${d}` };
   }

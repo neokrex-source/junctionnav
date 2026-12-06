@@ -3,6 +3,7 @@
  * again, remembered between drives (per language), and only from the topics chosen in Settings.
  */
 import type { LangCode } from '../routing/instructions';
+import { isHand } from '../i18n/langs';
 import type { TalkItem, TalkSet, TalkTopic } from './types';
 import { TALK_TOPICS } from './types';
 
@@ -53,9 +54,14 @@ export class TalkDeck {
     private random: () => number = Math.random,
   ) {}
 
-  /** The items in a language (English where the language has none). */
+  /**
+   * The items in a language (English where English, Malay or Japanese has none). The languages that
+   * come from a catalog have no jokes, riddles or facts of their own yet: none, rather than English
+   * read out in another language's voice.
+   */
   private list(lang: LangCode) {
-    const have = this.sets[lang] ? lang : 'en';
+    const have = this.sets[lang] ? lang : isHand(lang) ? 'en' : null;
+    if (!have || !this.sets[have]) return { lang, items: [] as { topic: TalkTopic; item: TalkItem }[] };
     let l = this.flat.get(have);
     if (!l) {
       const set = this.sets[have]!;

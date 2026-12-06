@@ -1,8 +1,12 @@
 /** Traffic words in the app's languages: incident names, spoken warnings and the traffic list. */
 import { LANGS, type LangCode, type Units } from '../routing/instructions';
 import type { IncidentKind, NewsKind, RouteIncident } from './types';
+import { catalogOf } from '../i18n/index';
+import * as E from '../i18n/engine';
 
-const KINDS: Record<LangCode, Record<IncidentKind, string>> = {
+type Hand = 'en' | 'ms' | 'ja';
+
+const KINDS: Record<Hand, Record<IncidentKind, string>> = {
   en: {
     accident: 'Accident',
     jam: 'Slow traffic',
@@ -41,7 +45,7 @@ const KINDS: Record<LangCode, Record<IncidentKind, string>> = {
   },
 };
 
-const NEWS_KINDS: Record<LangCode, Record<NewsKind, string>> = {
+const NEWS_KINDS: Record<Hand, Record<NewsKind, string>> = {
   en: { accident: 'Accident', jam: 'Traffic', closure: 'Closure', flood: 'Flood', roadworks: 'Roadworks', other: 'Traffic' },
   ms: { accident: 'Kemalangan', jam: 'Trafik', closure: 'Penutupan', flood: 'Banjir', roadworks: 'Kerja jalan', other: 'Trafik' },
   ja: { accident: '事故', jam: '交通', closure: '通行止め', flood: '冠水', roadworks: '工事', other: '交通' },
@@ -82,7 +86,7 @@ export type TrafficKey =
   | 'long'
   | 'fasterShort';
 
-const UI: Record<LangCode, Record<TrafficKey, string>> = {
+const UI: Record<Hand, Record<TrafficKey, string>> = {
   en: {
     traffic: 'Traffic',
     onRoute: 'On your route',
@@ -191,15 +195,16 @@ const UI: Record<LangCode, Record<TrafficKey, string>> = {
 };
 
 export function tt(lang: LangCode, key: TrafficKey, vars: Record<string, string> = {}): string {
-  return UI[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const C = catalogOf(lang);
+  return (C ? C.traffic.ui[key] : UI[lang as Hand][key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
 
 export function kindName(lang: LangCode, k: IncidentKind): string {
-  return KINDS[lang][k];
+  return catalogOf(lang)?.traffic.kinds[k] ?? KINDS[lang as Hand][k];
 }
 
 export function newsKindName(lang: LangCode, k: NewsKind): string {
-  return NEWS_KINDS[lang][k];
+  return catalogOf(lang)?.traffic.news[k] ?? NEWS_KINDS[lang as Hand][k];
 }
 
 /** Minutes for display, at least 1. */
@@ -216,6 +221,8 @@ export function worthWarning(i: RouteIncident): boolean {
 export function warningSpeech(i: RouteIncident, dist: number, lang: LangCode, units: Units): string {
   const d = LANGS[lang].spokenDistance(dist, units);
   const m = Math.round(i.delay / 60);
+  const C = catalogOf(lang);
+  if (C) return E.warningSpeech(C, i.kind, d, m);
   if (lang === 'ms') {
     const what: Record<IncidentKind, string> = {
       accident: 'Kemalangan di hadapan',
@@ -264,6 +271,8 @@ export function warningSpeech(i: RouteIncident, dist: number, lang: LangCode, un
 /** "A faster route is available, saving 7 minutes." (and when it will be taken by itself) */
 export function fasterSpeech(save: number, lang: LangCode, autoIn = 0): string {
   const m = minutes(save);
+  const C = catalogOf(lang);
+  if (C) return E.join(C, E.fill(C.traffic.faster, { m }), autoIn ? E.fill(C.traffic.fasterAuto, { s: autoIn }) : '');
   if (lang === 'ms') return `Laluan lebih pantas tersedia, jimat ${m} minit.${autoIn ? ` Bertukar dalam ${autoIn} saat, kecuali anda pilih kekal.` : ''}`;
   if (lang === 'ja') return `${m}分早く着くルートがあります。${autoIn ? `${autoIn}秒後に切り替えます。` : ''}`;
   return `A faster route is available, saving ${m} minutes.${autoIn ? ` Switching in ${autoIn} seconds unless you stay on this route.` : ''}`;
@@ -274,6 +283,8 @@ export function fasterSpeech(save: number, lang: LangCode, autoIn = 0): string {
 /** At the start of a drive: what traffic adds, and when you arrive. */
 export function summarySpeech(delay: number, clock: string, lang: LangCode): string {
   const m = Math.round(delay / 60);
+  const C = catalogOf(lang);
+  if (C) return E.fill(m >= 2 ? C.traffic.summary : C.traffic.summaryNone, { m, clock });
   if (lang === 'ms') return m >= 2 ? `Trafik di laluan anda menambah kira-kira ${m} minit. Tiba pada ${clock}.` : `Tiada kelewatan trafik di laluan anda. Tiba pada ${clock}.`;
   if (lang === 'ja') return m >= 2 ? `ルート上の渋滞で約${m}分遅れます。到着は${clock}の予定です。` : `ルート上に渋滞はありません。到着は${clock}の予定です。`;
   return m >= 2 ? `Traffic on your route adds about ${m} minutes. Arriving at ${clock}.` : `No traffic delays on your route. Arriving at ${clock}.`;
@@ -282,6 +293,8 @@ export function summarySpeech(delay: number, clock: string, lang: LangCode): str
 /** The short reminder when the trouble is close: "Slow traffic in 400 metres." */
 export function nearSpeech(kind: IncidentKind, dist: number, lang: LangCode, units: Units): string {
   const d = LANGS[lang].spokenDistance(dist, units);
+  const C = catalogOf(lang);
+  if (C) return E.fill(C.traffic.near, { kind: C.traffic.kinds[kind], d });
   if (lang === 'ms') return `${KINDS.ms[kind]} dalam ${d}.`;
   if (lang === 'ja') return `${d}先、${KINDS.ja[kind]}です。`;
   return `${KINDS.en[kind]} in ${d}.`;
@@ -289,6 +302,8 @@ export function nearSpeech(kind: IncidentKind, dist: number, lang: LangCode, uni
 
 /** Through the slow stretch. */
 export function clearSpeech(lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return C.traffic.clear;
   if (lang === 'ms') return 'Trafik kembali lancar.';
   if (lang === 'ja') return '渋滞を抜けました。';
   return 'Traffic is clearing.';
@@ -298,6 +313,8 @@ export function clearSpeech(lang: LangCode): string {
 export function etaChangeSpeech(change: number, clock: string, lang: LangCode): string {
   const m = Math.max(1, Math.round(Math.abs(change) / 60));
   const later = change > 0;
+  const C = catalogOf(lang);
+  if (C) return E.fill(later ? C.traffic.later : C.traffic.earlier, { clock, m });
   if (lang === 'ms') return `Kemas kini trafik: tiba pada ${clock}, ${m} minit ${later ? 'lewat' : 'lebih awal'}.`;
   if (lang === 'ja') return `交通情報の更新です。到着は${clock}、${m}分${later ? '遅く' : '早く'}なります。`;
   return `Traffic update: arriving at ${clock}, ${m} minutes ${later ? 'later' : 'earlier'}.`;
@@ -315,6 +332,9 @@ export function headlineLang(title: string): LangCode {
 export function newsSpeech(title: string, road: string, lang: LangCode): string {
   const own = lang !== 'ja' && headlineLang(title) === lang;
   const t = title.replace(/\s+/g, ' ').trim().replace(/[.!?]?$/, '.');
+  // The feed's headlines are in English or Malay: other languages say which road the news is about.
+  const C = catalogOf(lang);
+  if (C) return E.fill(C.traffic.newsSay, { road });
   if (lang === 'ms') return own ? `Berita trafik di laluan anda: ${t}` : `Ada berita trafik tentang ${road} di laluan anda.`;
   if (lang === 'ja') return `ルート上の${road}について交通ニュースがあります。`;
   return own ? `Traffic news on your route: ${t}` : `There is traffic news about ${road} on your route.`;

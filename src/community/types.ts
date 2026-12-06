@@ -51,7 +51,7 @@ export function isGroup(v: unknown): v is PlaceGroup {
 }
 
 export function groupLabel(g: PlaceGroup, lang: LangCode): string {
-  return GROUPS[g].label[lang] ?? GROUPS[g].label.en;
+  return (GROUPS[g].label as Partial<Record<LangCode, string>>)[lang] ?? GROUPS[g].label.en;
 }
 
 export const NAME_MAX = 80;

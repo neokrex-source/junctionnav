@@ -5,6 +5,7 @@
  */
 import type { JunctionScene, ProfileKind, VerticalProfile } from '../junction/scene';
 import type { LangCode, Units } from '../routing/instructions';
+import { catalogOf } from '../i18n/index';
 import { h } from './dom';
 
 const W = 78;
@@ -14,7 +15,7 @@ const PAD_TOP = 3;
 const PAD_BOT = 2;
 const NS = 'http://www.w3.org/2000/svg';
 
-const WORDS: Record<LangCode, Record<ProfileKind | 'm' | 'ft', string>> = {
+const WORDS: Record<'en' | 'ms' | 'ja', Record<ProfileKind | 'm' | 'ft', string>> = {
   en: {
     flyover: 'Up onto the flyover',
     ascend: 'Up to street level',
@@ -57,8 +58,13 @@ const WORDS: Record<LangCode, Record<ProfileKind | 'm' | 'ft', string>> = {
 };
 
 /** Short phrase for the junction chip. */
+/** The height words in a language (a catalog's, for the languages that come from one). */
+function wordsOf(lang: LangCode): Record<ProfileKind | 'm' | 'ft', string> {
+  return catalogOf(lang)?.profile ?? WORDS[lang as 'en' | 'ms' | 'ja'];
+}
+
 export function profilePhrase(kind: ProfileKind, lang: LangCode): string {
-  return WORDS[lang][kind];
+  return wordsOf(lang)[kind];
 }
 
 /** Is there anything worth showing (a structure, or a noticeable slope)? */
@@ -127,7 +133,7 @@ export class ProfileView {
       svg('path', { d: line(p.s, p.h), class: 'pv-route' }),
       this.car,
     );
-    const w = WORDS[lang];
+    const w = wordsOf(lang);
     const big = Math.abs(p.peak.h) >= 1.5 ? p.peak.h : null;
     const amount = big == null ? '' : units === 'imperial' ? `${big > 0 ? '+' : '−'}${Math.round(Math.abs(big) * 3.281)} ${w.ft}` : `${big > 0 ? '+' : '−'}${Math.abs(big).toFixed(1)} ${w.m}`;
     const grade = p.grade >= 2 ? `${Math.round(p.grade)}%` : '';

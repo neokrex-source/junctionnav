@@ -3,6 +3,7 @@
  * storage. Every pack on the device draws as one map: each tile comes from the pack that covers
  * it (the smallest where several do, as at a border, where either has the whole tile).
  */
+import { isLang, langInfo } from '../i18n/langs';
 import maplibregl, { type StyleSpecification } from 'maplibre-gl';
 import { layers } from '@protomaps/basemaps';
 import { techFlavor } from '../map/techStyle';
@@ -124,6 +125,7 @@ export function offlineStyle(night: boolean, lang: string): StyleSpecification {
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>',
       },
     },
-    layers: layers('protomaps', techFlavor(night), { lang: ['en', 'ms', 'ja'].includes(lang) ? lang : 'en' }),
+    // The pack's labels in the app's language where it has them ("zh-Hans", "ko"...), else English.
+    layers: layers('protomaps', techFlavor(night), { lang: isLang(lang) ? langInfo(lang).osm[0].slice('name:'.length) : 'en' }),
   } as StyleSpecification;
 }

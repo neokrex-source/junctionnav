@@ -15,6 +15,7 @@
  * Layer ids follow the OpenFreeMap style (`road-none-major`, `poi`, `water-name`, …), so the rest
  * of the app (traffic layer order, the 3D junction ground, the places layer) treats both alike.
  */
+import { isLang, langInfo, latinScript } from '../i18n/langs';
 import { ROAD_WIDTHS } from './roadWidths';
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import { themeFor, themeId } from '../theme/palette';
@@ -45,7 +46,11 @@ export function ttName(lang: string): Expr {
       ? ['name_ja-JP', 'name_ja', 'name_ngt-Latn', 'name_en-GB', 'name']
       : lang === 'ms'
         ? ['name_ms-MY', 'name_ms', 'name_ngt-Latn', 'name', 'name_en-GB']
-        : ['name_en-GB', 'name_en-US', 'name_ngt-Latn', 'name'];
+        : lang !== 'en' && isLang(lang)
+          ? latinScript(lang)
+            ? [...langInfo(lang).tomtom, 'name_ngt-Latn', 'name', 'name_en-GB']
+            : [...langInfo(lang).tomtom, 'name', 'name_ngt-Latn', 'name_en-GB']
+          : ['name_en-GB', 'name_en-US', 'name_ngt-Latn', 'name'];
   return e(['coalesce', ...keys.map((k) => ['get', k])]);
 }
 

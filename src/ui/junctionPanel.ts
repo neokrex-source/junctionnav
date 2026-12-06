@@ -6,12 +6,13 @@ import { formatDistance, formatSplitDistance, type LangCode, type Units } from '
 import { h } from './dom';
 import { laneIcon } from './icons';
 import { profilePhrase, ProfileView } from './profileView';
+import { catalogOf } from '../i18n/index';
 
 /** How big the junction view is next to the map: a quarter of the screen, two fifths, or all of it. */
 export type JvSize = '1:3' | '2:3' | 'full';
 export const JV_SIZES: JvSize[] = ['1:3', '2:3', 'full'];
 
-const KIND: Record<LangCode, Record<string, string>> = {
+const KIND: Record<'en' | 'ms' | 'ja', Record<string, string>> = {
   en: { exit: 'Exit', entry: 'Entrance ramp', fork: 'Junction', merge: 'Merge', split: 'Road splits' },
   ms: { exit: 'Susur keluar', entry: 'Susur masuk', fork: 'Persimpangan', merge: 'Bergabung', split: 'Jalan berpecah' },
   ja: { exit: '出口', entry: '入口', fork: '分岐', merge: '合流', split: '分岐' },
@@ -115,7 +116,8 @@ export class JunctionPanel {
     this.renderer.resize();
     this.renderSigns();
     this.renderLanes();
-    const kind = KIND[opts.lang][scene.kind] ?? '';
+    const C = catalogOf(opts.lang);
+    const kind = (C ? (C.jvKind as Record<string, string>) : KIND[opts.lang as 'en' | 'ms' | 'ja'])[scene.kind] ?? '';
     const name = [scene.exitRef ? `${theme.exitLabel || '#'} ${scene.exitRef}`.trim() : '', scene.junctionName].filter(Boolean).join(' · ');
     // What the road does here, from the height model: up onto a flyover, down to street level...
     const elevation = opts.elevation !== false;

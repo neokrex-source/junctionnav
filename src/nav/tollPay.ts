@@ -5,6 +5,8 @@
  * Taiwan, HKeToll in Hong Kong, FASTag in India, M-Tag in Pakistan.
  */
 import type { LangCode } from '../routing/instructions';
+import { catalogOf } from '../i18n/index';
+import { payWords as catalogPay } from '../i18n/engine';
 
 export type TollPay = 'tng' | 'etc' | 'easypass' | 'etoll' | 'phrfid' | 'vietc' | 'hipass' | 'etag' | 'hketoll' | 'fastag' | 'mtag' | 'generic' | 'none';
 
@@ -66,6 +68,8 @@ const JA: Table = {
 /** How a toll payment is named in a language (null for a plain reminder or none). */
 export function payWords(pay: TollPay, lang: LangCode): PayWords | null {
   if (pay === 'generic' || pay === 'none') return null;
+  const C = catalogOf(lang);
+  if (C) return catalogPay(C, pay, EN[pay]);
   return (lang === 'ms' ? MS : lang === 'ja' ? JA : EN)[pay];
 }
 
