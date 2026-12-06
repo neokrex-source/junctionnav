@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { aheadWeight, cameraHeight, frameFocus, hfovOf, splitWeight, vfovOf, zoomFor, type FrameInput } from '../src/junction/framing';
-import { followCamera } from '../src/junction/zoomMap';
 import { formatSplitDistance } from '../src/routing/instructions';
 
 /** Where a point lands in the view (0..1 across, 0..1 down) for a frame from a camera. */
@@ -84,11 +83,4 @@ describe('the junction view frames the junction from where the driver is', () =>
     expect(formatSplitDistance(183, 'imperial')).toMatch(/ft$/);
   });
 
-  it('the map follows the car, closing in on the splits', () => {
-    const far = followCamera(300);
-    const near = followCamera(60);
-    expect(far.lead).toBeGreaterThan(near.lead);
-    expect(near.zoom).toBeGreaterThan(far.zoom);
-    expect(far.zoom).toBeGreaterThanOrEqual(16.6);
-  });
 });

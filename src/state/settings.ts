@@ -1,7 +1,7 @@
 import type { SignThemeId } from '../junction/signs';
 import type { LangCode, Units } from '../routing/instructions';
 import type { Avoid } from '../routing/types';
-import type { JvMode, JvSize } from '../ui/junctionPanel';
+import type { JvSize } from '../ui/junctionPanel';
 import type { PlacesUpdate } from '../places/schedule';
 import { isDaylight } from './daylight';
 import type { ThemeId } from '../theme/palette';
@@ -31,7 +31,8 @@ export interface Settings {
   cloudVoice: string;
   /** Before a drive of more than 30 minutes: a reminder to check the toll card, the fuel and the car. */
   pretripCheck: boolean;
-  jvMode: JvMode;
+  /** The R&R guide: the next R&R on the route 2 km before it, and a way to stop there. */
+  restGuide: boolean;
   appearance: 'auto' | 'day' | 'night';
   /** The app's look: JunctionNav (purple), Fighter jet (HUD instruments) or Casual, each by day and night. */
   theme: ThemeId;
@@ -139,7 +140,7 @@ export const DEFAULTS: Settings = {
   voiceEngine: 'phone',
   cloudVoice: '',
   pretripCheck: true,
-  jvMode: 'illustration',
+  restGuide: true,
   appearance: 'auto',
   theme: 'junction',
   routerUrl: env.VITE_ROUTER_URL || 'https://routing.openstreetmap.de/routed-car/route/v1/driving',
@@ -210,6 +211,8 @@ export function loadSettings(): Settings {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Settings> & { avoidTolls?: boolean };
       const merged = { ...DEFAULTS, ...saved, avoid: { ...DEFAULTS.avoid, ...(saved.avoid ?? {}) } };
+      // The junction view is the 3D view alone now (it had a zoomed map mode, and both side by side).
+      delete (merged as Partial<Settings> & { jvMode?: unknown }).jvMode;
       if (saved.avoidTolls) merged.avoid.tolls = true; // older versions
       if (!['junction', 'jet', 'casual'].includes(merged.theme)) merged.theme = DEFAULTS.theme;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];

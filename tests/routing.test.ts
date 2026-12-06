@@ -103,3 +103,20 @@ describe('stops', () => {
     expect(p.nextStop).toBeNull();
   });
 });
+
+describe('routes with stops', () => {
+  it('puts the first maneuver after a stop where it is, however far on it is', async () => {
+    const { DemoRouter } = await import('../src/demo/providers');
+    const plain = normalizeOsrm(structuredClone(demo.osrm), 'Demo')[0];
+    const fork = plain.steps.find((st) => st.type === 'fork')!;
+    // A stop 1 km before the first fork.
+    const via = plain.line.pointAt(fork.s - 1000);
+    const r = (await new DemoRouter().route({ origin: demo.start, via: [via], destination: demo.end })).routes[0];
+    const stop = r.steps.find((st) => st.waypoint)!;
+    const next = r.steps[r.steps.indexOf(stop) + 1];
+    expect(next.type).toBe('fork');
+    expect(Math.abs(next.s - fork.s)).toBeLessThan(5);
+    expect(next.s - stop.s).toBeGreaterThan(950);
+  });
+});
+

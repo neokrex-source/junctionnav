@@ -23,7 +23,6 @@ export type CheckId =
   | 'underpass'
   | 'tunnel'
   | 'ascend'
-  | 'map3d'
   | 'toll'
   | 'tunnelSign'
   | 'dr'
@@ -39,7 +38,6 @@ export const CHECKS: Record<CheckId, { title: string; how: string }> = {
   underpass: { title: 'Road dips into an underpass', how: 'The height pill shows the drop below the crossing road.' },
   tunnel: { title: 'Junction leads into a tunnel', how: 'The height pill shows the road going under.' },
   ascend: { title: 'Road climbs back to street level', how: 'The height pill shows the climb out.' },
-  map3d: { title: '3D ramps on the map view', how: 'Junction view in Map or Both mode at a ramp that climbs or drops: the ramp stands up in 3D and the car rides on it.' },
   toll: { title: 'Through the toll plaza', how: 'The stop at the toll plaza is passed on the right side of the road.' },
   tunnelSign: { title: 'Tunnel sign', how: 'Tunnel name and length before the entrance, then distance to the exit. Needs tunnel alerts on in Settings.' },
   dr: { title: 'Guidance without GPS in the tunnel', how: 'The simulator cuts GPS inside the tunnel: "position estimated" on the tunnel card, and no reroute.' },
@@ -55,8 +53,6 @@ const HEIGHT_CHECKS: Partial<Record<ProfileKind, CheckId>> = {
   ascend: 'ascend',
 };
 
-/** The 3D map view frames a ramp when it climbs or drops at least this much (see zoomMap.ts). */
-export const LIFTED = 2.5;
 
 export function heightText(scene: JunctionScene): string {
   const h = scene.profile.peak.h;
@@ -141,10 +137,5 @@ export class TestRun {
     if (ref) this.mark('exitNumber', `Exit ${ref}`);
     const id = HEIGHT_CHECKS[scene.profile.kind];
     if (id) this.mark(id, heightText(scene));
-  }
-
-  /** The car is riding the 3D route on the map view at a ramp that climbs or drops. */
-  map3dShown(scene: JunctionScene) {
-    if (Math.abs(scene.profile.peak.h) >= LIFTED) this.mark('map3d', `${cap(scene.profile.kind)}, ${heightText(scene)}`);
   }
 }

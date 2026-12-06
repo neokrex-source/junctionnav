@@ -1,5 +1,5 @@
 /**
- * The junction views' colours in the other looks. Their own palettes (render3d.ts, zoom3d.ts,
+ * The junction view's colours in the other looks. Its own palettes (render3d.ts,
  * surroundRender.ts) are the JunctionNav ones: greys with a purple cast under a lavender or plum
  * sky. For Fighter jet and Casual the purple cast is turned to the look's own (green; warm cream
  * by day and navy by night), leaving greens, oranges, black and white as they are, and the sky,

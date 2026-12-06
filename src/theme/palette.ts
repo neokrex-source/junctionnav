@@ -1,7 +1,7 @@
 /**
  * The app's colours in JavaScript, for each of the three looks (JunctionNav, Fighter jet, Casual): the map, the route line and the markers. The CSS side of the
  * same palette lives in src/styles/app.css (the --tokens), the junction views have theirs in
- * render3d.ts, zoom3d.ts and surroundRender.ts, all from the same set of hues:
+ * render3d.ts and surroundRender.ts, all from the same set of hues:
  *
  *   Day   (light purple): light grey #F2F0F6, white, black #121016, violet #7C3AED
  *   Night (dark purple):  near-black #0B0910, plum #1A0D2E, white, lilac #B77BFF

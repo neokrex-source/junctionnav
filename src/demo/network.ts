@@ -102,6 +102,8 @@ export interface DemoData {
   spots: DemoSpot[];
   osm: OsmData;
   osrm: OsrmResponse;
+  /** The same drive with a stop at R&R Demo Timur (into it by its slip road and back onto E35). */
+  osrmRest: OsrmResponse;
   geojson: FeatureCollection;
   start: LngLat;
   end: LngLat;
@@ -223,6 +225,17 @@ export function buildDemo(): DemoData {
   const slip = { highway: 'motorway_link', oneway: 'yes', lanes: '1', maxspeed: '60' };
   net.way(['E_c', [296, 3225], [287, 3285], [268, 3350], [245, 3410], [215, 3460]], { ...slip, destination: 'R&R Bukit Demo' }, 12);
   net.way(['K0', [330, 3500], [350, 3535], [378, 3565], [410, 3590]], { ...slip, destination: 'Kepong;Batu Caves', 'destination:ref': 'B23' }, 12);
+  // R&R Demo Timur on the left of E35, as Malaysian R&Rs are: a slip road off the left lane, the
+  // road through its car park, and a ramp back onto E35 (the R&R guide's stop on the demo drive).
+  // Points are given along E35 (u metres from (350, 3580), where it runs straight) and to its left (v).
+  const e35At = (u: number, v: number): XY => [350 + 0.371 * u - 0.928 * v, 3580 + 0.928 * u + 0.371 * v];
+  net.named.set('R0', nodeOn('J3', 'E35', ...e35At(110, 0)));
+  net.named.set('R3', nodeOn('J3', 'E35', ...e35At(440, 0)));
+  net.node('R1', ...e35At(225, 58));
+  net.node('R2', ...e35At(335, 58));
+  net.way(['R0', e35At(135, 3), e35At(160, 10), e35At(185, 24), e35At(205, 42), 'R1'], { ...slip, destination: 'R&R Demo Timur' }, 12);
+  net.way(['R1', e35At(260, 66), e35At(300, 66), 'R2'], { highway: 'service', service: 'parking_aisle', oneway: 'yes', name: 'R&R Demo Timur', maxspeed: '30' }, 12);
+  net.way(['R2', e35At(355, 42), e35At(375, 24), e35At(395, 10), e35At(415, 3), 'R3'], { ...slip }, 12);
   net.way(['K1', [579, 4320], 'J4'], e35({ lanes: '3', 'turn:lanes': 'slight_left|through|through' }), 18);
 
   // --- Section E: exit 114 diving under Jalan Atas; mainline bridges over it
@@ -300,20 +313,15 @@ export function buildDemo(): DemoData {
   push(between(first((w) => w.nodes[0] === net.named.get('M2')), 'M2', 'E_a'));
   push(between(first((w) => w.nodes[0] === net.named.get('E_a')), 'E_a', 'E_b'));
   push(between(first((w) => w.nodes[0] === net.named.get('E_b')), 'E_b', 'J3'));
-  push(between(first((w) => w.nodes[0] === net.named.get('J3') && w.tags.ref === 'E35'), 'J3', 'K1'));
+  const e35Main = first((w) => w.nodes[0] === net.named.get('J3') && w.tags.ref === 'E35');
+  const beforeRest = seq.length;
+  push(between(e35Main, 'J3', 'K1'));
+  const afterRest = seq.length;
   push(between(first((w) => w.nodes[0] === net.named.get('K1')), 'K1', 'J4'));
   push(between(first((w) => w.nodes[0] === net.named.get('J4') && w.tags.highway === 'motorway_link'), 'J4', 'Tn0'));
   push(between(first((w) => w.tags.tunnel === 'yes' && w.tags.highway === 'motorway_link'), 'Tn0', 'Tn1'));
   push(between(first((w) => w.nodes[0] === net.named.get('Tn1')), 'Tn1', 'T1'));
   push(between(first((w) => w.tags.name === 'Jalan Sungai Buloh'), 'T1', 'DEST'));
-
-  const coords = seq.map((id) => ll(net.nodes.get(id)!));
-  const xy = seq.map((id) => {
-    const n = net.nodes.get(id)!;
-    return [n.x, n.y] as XY;
-  });
-  const cum = [0];
-  for (let i = 1; i < xy.length; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
 
   // Adjacency for intersection bearings.
   const adj = new Map<number, { to: number; canEnter: boolean }[]>();
@@ -401,88 +409,130 @@ export function buildDemo(): DemoData {
     { at: 'DEST', type: 'arrive', name: 'Jalan Sungai Buloh', speed: 1 },
   ];
 
-  const steps = defs.map((d, k) => {
-    const nodeId = typeof d.at === 'string' ? net.named.get(d.at)! : d.at;
-    const idx = seq.indexOf(nodeId);
-    const nextIdx = k < defs.length - 1 ? seq.indexOf(typeof defs[k + 1].at === 'string' ? net.named.get(defs[k + 1].at as string)! : (defs[k + 1].at as number)) : idx;
-    const dist = cum[nextIdx] - cum[idx];
-    const here = nodeXY(nodeId);
-    const brg = (id: number) => {
-      const p = nodeXY(id);
-      return Math.round(xyBearing(p[0] - here[0], p[1] - here[1]));
-    };
-    const prev = idx > 0 ? seq[idx - 1] : null;
-    const next = idx < seq.length - 1 ? seq[idx + 1] : null;
-    const nb = adj.get(nodeId) ?? [];
-    const bearings = nb.map((e) => brg(e.to));
-    const order = bearings.map((b, i) => [b, i]).sort((a, b) => a[0] - b[0]);
-    const sortedB = order.map((o) => o[0]);
-    const sortedE = order.map((o) => nb[o[1]].canEnter);
-    const inIdx = prev != null ? order.findIndex((o) => nb[o[1]].to === prev) : undefined;
-    const outIdx = next != null ? order.findIndex((o) => nb[o[1]].to === next) : undefined;
-    const bb = prev != null ? brg(prev) : 0;
-    return {
-      distance: dist,
-      duration: d.type === 'arrive' ? 0 : dist / d.speed,
-      name: d.name,
-      ref: d.ref,
-      destinations: d.destinations,
-      exits: d.exits,
-      mode: 'driving',
-      driving_side: 'left' as const,
-      maneuver: {
-        type: d.type,
-        modifier: d.modifier,
-        location: coords[idx],
-        bearing_before: prev != null ? (bb + 180) % 360 : 0,
-        bearing_after: next != null ? brg(next) : 0,
-      },
-      intersections: [
-        {
+  /** The drive along a sequence of nodes as the router would answer it, with the maneuvers in `defs`. */
+  const assemble = (seq: number[], defs: StepDef[]): OsrmResponse => {
+    const coords = seq.map((id) => ll(net.nodes.get(id)!));
+    const xy = seq.map((id) => {
+      const n = net.nodes.get(id)!;
+      return [n.x, n.y] as XY;
+    });
+    const cum = [0];
+    for (let i = 1; i < xy.length; i++) cum.push(cum[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+    const steps = defs.map((d, k) => {
+      const nodeId = typeof d.at === 'string' ? net.named.get(d.at)! : d.at;
+      const idx = seq.indexOf(nodeId);
+      const nextIdx = k < defs.length - 1 ? seq.indexOf(typeof defs[k + 1].at === 'string' ? net.named.get(defs[k + 1].at as string)! : (defs[k + 1].at as number)) : idx;
+      const dist = cum[nextIdx] - cum[idx];
+      const here = nodeXY(nodeId);
+      const brg = (id: number) => {
+        const p = nodeXY(id);
+        return Math.round(xyBearing(p[0] - here[0], p[1] - here[1]));
+      };
+      const prev = idx > 0 ? seq[idx - 1] : null;
+      const next = idx < seq.length - 1 ? seq[idx + 1] : null;
+      const nb = adj.get(nodeId) ?? [];
+      const bearings = nb.map((e) => brg(e.to));
+      const order = bearings.map((b, i) => [b, i]).sort((a, b) => a[0] - b[0]);
+      const sortedB = order.map((o) => o[0]);
+      const sortedE = order.map((o) => nb[o[1]].canEnter);
+      const inIdx = prev != null ? order.findIndex((o) => nb[o[1]].to === prev) : undefined;
+      const outIdx = next != null ? order.findIndex((o) => nb[o[1]].to === next) : undefined;
+      const bb = prev != null ? brg(prev) : 0;
+      return {
+        distance: dist,
+        duration: d.type === 'arrive' ? 0 : dist / d.speed,
+        name: d.name,
+        ref: d.ref,
+        destinations: d.destinations,
+        exits: d.exits,
+        mode: 'driving',
+        driving_side: 'left' as const,
+        maneuver: {
+          type: d.type,
+          modifier: d.modifier,
           location: coords[idx],
-          bearings: sortedB,
-          entry: sortedE,
-          in: inIdx != null && inIdx >= 0 ? inIdx : undefined,
-          out: outIdx != null && outIdx >= 0 ? outIdx : undefined,
-          lanes: d.lanes,
-          classes: d.classes,
+          bearing_before: prev != null ? (bb + 180) % 360 : 0,
+          bearing_after: next != null ? brg(next) : 0,
         },
-        ...(d.along ?? []).map((a) => {
-          const id = net.named.get(a.at)!;
-          const i = seq.indexOf(id);
-          const p = nodeXY(id);
-          const b = (n: number) => {
-            const q = nodeXY(n);
-            return Math.round(xyBearing(q[0] - p[0], q[1] - p[1]));
-          };
-          const bIn = b(seq[i - 1]);
-          const bOut = b(seq[i + 1]);
-          const inFirst = bIn <= bOut;
-          return {
-            location: coords[i],
-            bearings: inFirst ? [bIn, bOut] : [bOut, bIn],
-            entry: inFirst ? [false, true] : [true, false],
-            in: inFirst ? 0 : 1,
-            out: inFirst ? 1 : 0,
-            classes: a.classes,
-          };
-        }),
+        intersections: [
+          {
+            location: coords[idx],
+            bearings: sortedB,
+            entry: sortedE,
+            in: inIdx != null && inIdx >= 0 ? inIdx : undefined,
+            out: outIdx != null && outIdx >= 0 ? outIdx : undefined,
+            lanes: d.lanes,
+            classes: d.classes,
+          },
+          ...(d.along ?? []).map((a) => {
+            const id = net.named.get(a.at)!;
+            const i = seq.indexOf(id);
+            const p = nodeXY(id);
+            const b = (n: number) => {
+              const q = nodeXY(n);
+              return Math.round(xyBearing(q[0] - p[0], q[1] - p[1]));
+            };
+            const bIn = b(seq[i - 1]);
+            const bOut = b(seq[i + 1]);
+            const inFirst = bIn <= bOut;
+            return {
+              location: coords[i],
+              bearings: inFirst ? [bIn, bOut] : [bOut, bIn],
+              entry: inFirst ? [false, true] : [true, false],
+              in: inFirst ? 0 : 1,
+              out: inFirst ? 1 : 0,
+              classes: a.classes,
+            };
+          }),
+        ],
+      };
+    });
+    const distance = cum[cum.length - 1];
+    const duration = steps.reduce((a, s) => a + s.duration, 0);
+    return {
+      code: 'Ok',
+      routes: [
+        {
+          distance,
+          duration,
+          geometry: { type: 'LineString', coordinates: coords },
+          legs: [{ steps, summary: 'Jalan Demo, Lebuhraya Demo', distance, duration }],
+        },
       ],
     };
-  });
-  const distance = cum[cum.length - 1];
-  const duration = steps.reduce((a, s) => a + s.duration, 0);
-  const osrm: OsrmResponse = {
-    code: 'Ok',
-    routes: [
-      {
-        distance,
-        duration,
-        geometry: { type: 'LineString', coordinates: coords },
-        legs: [{ steps, summary: 'Jalan Demo, Lebuhraya Demo', distance, duration }],
-      },
-    ],
   };
+  const osrm = assemble(seq, defs);
+  const coords = osrm.routes![0].geometry.coordinates as LngLat[];
+
+  // The same drive with a stop at R&R Demo Timur: off E35 by its slip road on the left, through
+  // its car park and back on (the DemoRouter takes this one for a stop there).
+  const viaRest: number[] = seq.slice(0, beforeRest);
+  const pushRest = (ids: number[]) => {
+    for (const id of ids) if (viaRest[viaRest.length - 1] !== id) viaRest.push(id);
+  };
+  pushRest(between(e35Main, 'J3', 'R0'));
+  pushRest(between(first((w) => w.nodes[0] === net.named.get('R0')), 'R0', 'R1'));
+  pushRest(between(first((w) => w.nodes[0] === net.named.get('R1')), 'R1', 'R2'));
+  pushRest(between(first((w) => w.nodes[0] === net.named.get('R2')), 'R2', 'R3'));
+  pushRest(between(e35Main, 'R3', 'K1'));
+  pushRest(seq.slice(afterRest));
+  const j3 = defs.findIndex((d) => d.at === 'J3');
+  const defsRest: StepDef[] = [
+    ...defs.slice(0, j3 + 1),
+    {
+      at: 'R0',
+      type: 'off ramp',
+      modifier: 'slight left',
+      name: '',
+      destinations: 'R&R Demo Timur',
+      lanes: [L('slight left', true), L('straight', false)],
+      speed: 14,
+      classes: ['motorway', 'toll'],
+    },
+    { at: 'R3', type: 'merge', modifier: 'slight right', name: 'Lebuhraya Demo Timur', ref: 'E35', speed: 27, classes: ['motorway', 'toll'] },
+    ...defs.slice(j3 + 1),
+  ];
+  const osrmRest = assemble(viaRest, defsRest);
 
   // ---------------------------------------------------------- demo map GeoJSON
   // Bukit Demo: the wooded hill the tunnel runs through.
@@ -516,10 +566,10 @@ export function buildDemo(): DemoData {
   const poiDefs: [string, number, number, Tags][] = [
     ['fuel', -32, 520, { amenity: 'fuel', name: 'Stesen Minyak Jalan Demo' }],
     ['store', -28, 1250, { shop: 'convenience', name: 'Kedai Serbaneka Demo' }],
-    ['rest', 504, 3797, { highway: 'services', name: 'R&R Demo Timur' }],
-    ['fuel', 484, 3838, { amenity: 'fuel', name: 'Stesen Minyak R&R Demo' }],
-    ['ev', 515, 3846, { amenity: 'charging_station', name: 'Pengecas EV R&R Demo' }],
-    ['food', 520, 3790, { amenity: 'food_court', name: 'Medan Selera R&R Demo' }],
+    ['rest', 387, 3866, { highway: 'services', name: 'R&R Demo Timur', toilets: 'yes' }],
+    ['fuel', 368, 3842, { amenity: 'fuel', name: 'Stesen Minyak R&R Demo' }],
+    ['ev', 389, 3898, { amenity: 'charging_station', name: 'Pengecas EV R&R Demo' }],
+    ['food', 372, 3878, { amenity: 'food_court', name: 'Medan Selera R&R Demo' }],
     ['food', 238, 5172, { amenity: 'restaurant', name: 'Restoran Sungai Buloh' }],
     ['parking', 262, 5232, { amenity: 'parking', name: 'Parkir Sungai Buloh' }],
     ['store', 410, 5175, { shop: 'convenience', name: 'Kedai Serbaneka Sungai Buloh' }],
@@ -550,7 +600,7 @@ export function buildDemo(): DemoData {
     cameras: [{ id: 'demo/cam', at: frame.toLngLat(462, 3860), tags: { highway: 'speed_camera', maxspeed: '90' }, road: { coords: e35Way.geometry.map((g) => [g.lon, g.lat] as LngLat), oneway: 1 } }],
     checks: [{ id: 'demo/avg', tags: { type: 'enforcement', enforcement: 'average_speed', maxspeed: '110' }, devices: [], from: [frame.toLngLat(300, 2470)], to: [frame.toLngLat(300, 3240)] }],
   };
-  cached = { pois, spots, osm, osrm, geojson, start: coords[0], end: coords[coords.length - 1], bounds, tolls, speed, southCamera: frame.toLngLat(330, 2400) };
+  cached = { pois, spots, osm, osrm, osrmRest, geojson, start: coords[0], end: coords[coords.length - 1], bounds, tolls, speed, southCamera: frame.toLngLat(330, 2400) };
   return cached;
 }
 

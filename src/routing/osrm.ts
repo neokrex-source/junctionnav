@@ -218,7 +218,11 @@ export function normalizeOsrm(json: OsrmResponse, provider: string): Route[] {
     r.legs.forEach((leg, li) => {
       const isLast = li === r.legs.length - 1;
       for (const st of leg.steps) {
-        if (st.maneuver.type === 'depart' && steps.length > 0) continue; // depart of a later leg
+        // The depart of a later leg starts at the stop: the next maneuver is its distance on from there.
+        if (st.maneuver.type === 'depart' && steps.length > 0) {
+          prevDist = st.distance;
+          continue;
+        }
         const intersections: Intersection[] = (st.intersections || []).map((ix) => {
           if (ix.classes?.includes('toll')) hasToll = true;
           if (ix.classes?.includes('motorway')) hasMotorway = true;

@@ -136,11 +136,6 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ['metric', 'Kilometres'],
       ['imperial', 'Miles'],
     ]);
-    const jvMode = select('jvMode', current.jvMode, [
-      ['illustration', '3D illustration'],
-      ['map', 'Zoomed map'],
-      ['both', 'Both'],
-    ]);
     const jvSize = select('jvSize', current.jvSize, [
       ['1:3', '1:3 (a quarter of the screen)'],
       ['2:3', '2:3 (two fifths)'],
@@ -323,6 +318,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     drowsyDetect.checked = current.drowsyDetect;
     const pretripCheck = h('input', { id: 'pretripCheck', type: 'checkbox' }) as HTMLInputElement;
     pretripCheck.checked = current.pretripCheck;
+    const restGuide = h('input', { id: 'restGuide', type: 'checkbox' }) as HTMLInputElement;
+    restGuide.checked = current.restGuide;
     const offlineRoutes = h('input', { id: 'offlineRoutes', type: 'checkbox' }) as HTMLInputElement;
     offlineRoutes.checked = current.offlineRoutes;
     const offlineAuto = h('input', { id: 'offlineAuto', type: 'checkbox' }) as HTMLInputElement;
@@ -660,6 +657,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       opts.talk ? h('div', { class: 'off-actions' }, talkTest) : null,
       h('label', { class: 'toggle' }, drowsyDetect, 'Watch my driving for signs of tiredness'),
       h('label', { class: 'toggle' }, pretripCheck, 'Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car (guidance starts once it has been said; Start now skips it)'),
+      h('label', { class: 'toggle' }, restGuide, 'R&R guide: tell me about the next R&R 2 km before it, with what it has, and take me in with Stop here'),
       h(
         'div',
         { class: 'hint' },
@@ -793,7 +791,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           googleGrp,
         ],
       },
-      { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, speedGrp, tollGrp, closeUpGrp, h('div', { class: 'row' }, grp('Junction view', jvMode), grp('View size', jvSize)), surroundGrp, elevationGrp, tunnelGrp] },
+      { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
       { id: 'traffic', label: 'Traffic', items: [traffic] },
       { id: 'downloads', label: 'Downloads', items: [offlineGrp, places?.el, pack?.el] },
       { id: 'app', label: 'App', items: [accountEl, h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)), appVersion, androidApp, servers, about] },
@@ -872,7 +870,6 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         signTheme: signTheme.value as Settings['signTheme'],
         lang: lang.value as Settings['lang'],
         units: units.value as Settings['units'],
-        jvMode: jvMode.value as Settings['jvMode'],
         jvSize: jvSize.value as Settings['jvSize'],
         closeUp: closeUp.checked,
         appMode: appMode.value as Settings['appMode'],
@@ -884,6 +881,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         voiceEngine: voiceEngine.value as Settings['voiceEngine'],
         cloudVoice: cloudVoice.value,
         pretripCheck: pretripCheck.checked,
+        restGuide: restGuide.checked,
         offlineRoutes: offlineRoutes.checked,
         offlineAuto: offlineAuto.checked,
         jvSurround: surround.checked,

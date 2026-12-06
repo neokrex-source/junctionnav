@@ -7,7 +7,7 @@
  *   up), follows the car in and zooms like a long lens far out, the split in the middle of the view;
  * - a pin stands on every split ahead with its distance: orange for the route's, blue for the
  *   roads leaving it, counting down as the car comes nearer, gone once the car is past;
- * - the map mode follows the car the same way, with the same pins;
+ * - the junction view is the 3D view alone (no zoomed map, no button to switch to one);
  * - no page errors. Screenshots of each step go to the shots folder.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
@@ -40,7 +40,7 @@ const check = (name, ok, detail) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify(s));
-  }, { services: 'open', trafficNews: false, look: 2, appearance: 'day', pretripCheck: false, jvMode: 'both', jvSize: '2:3', voice: false });
+  }, { services: 'open', trafficNews: false, look: 2, appearance: 'day', pretripCheck: false, jvSize: '2:3', voice: false });
   await page.goto(BASE + '?demo');
   const guest = page.getByText('Continue without an account');
   if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
@@ -92,53 +92,35 @@ const check = (name, ok, detail) => {
     await page.screenshot({ path: join(OUT, `${name}.png`), clip: box });
   };
 
-  const map = async () =>
-    page.evaluate(() => {
-      const a = window.__app;
-      const m = a.zoom.map;
-      const c = m.getCenter();
-      return {
-        center: [c.lng, c.lat],
-        zoom: Math.round(m.getZoom() * 100) / 100,
-        pins: [...document.querySelectorAll('.jv-map-pin')].filter((e) => !e.hidden).map((e) => ({ text: e.textContent, route: e.classList.contains('is-route') })),
-      };
-    });
-
-  /* ------------------------------------------------------------ from 300 m in (3D and map side by side) */
+  /* ------------------------------------------------------------ from 300 m in */
   await at(300);
   await sleep(800);
   const v300 = await view();
-  const m300 = await map();
   await shot('1-300m');
+  const only3d = await page.evaluate(() => ({
+    map: !!document.querySelector('.jv .jv-map, .jv .maplibregl-map'),
+    buttons: [...document.querySelectorAll('.jv .jv-tools button')].map((b) => b.textContent.trim()),
+  }));
+  check('the junction view is the 3D view alone, with no button for a map', !only3d.map && !only3d.buttons.some((b) => /^(3D|Map|Both)$/.test(b)), only3d);
   check('the JCT has its three splits: the slip road before it (left), its own, the exit after it (right)', JSON.stringify(v300.splits.map((x) => [Math.round(x[0] / 10) * 10 > 0 ? 1 : Math.round(x[0] / 10) * 10 < 0 ? -1 : 0, x[1], x[2]])) === JSON.stringify([[-1, 'left', false], [0, 'left', true], [1, 'right', false]]) && v300.horizon > 100, v300.splits);
   check('the camera stands at the car’s real distance before the split', Math.abs(v300.camDist - v300.carToSplit) <= 25 && v300.camDist >= 250, v300);
   check('far out it is a long lens on the split', v300.fov < 25, v300.fov);
   const own300 = v300.pins.find((p) => p.route);
   check('a pin on the route’s split with its distance', own300 && Math.abs(parseInt(own300.text, 10) - v300.carToSplit) <= 20, v300.pins);
   check('the split sits in the middle part of the view', own300 && own300.x > 0.2 && own300.x < 0.8 && own300.y > 0.25 && own300.y < 0.85, own300);
-  // Before and after it (in the map; the 3D view, half as tall beside it, keeps them under its signs and chips).
-  const others300 = m300.pins.filter((p) => !p.route);
-  const ownMap = m300.pins.find((p) => p.route);
-  check('blue pins on the roads leaving before and after it, nearest first', others300.length >= 2 && parseInt(others300[0].text, 10) < parseInt(ownMap?.text ?? '0', 10) && parseInt(others300[others300.length - 1].text, 10) > parseInt(ownMap?.text ?? '0', 10), m300.pins);
+  // (The roads leaving before and after it get their blue pins as they come into the frame; the
+  // exit after it is checked at 150 m.)
 
   await at(150);
   await sleep(800);
   const v150 = await view();
-  const m150 = await map();
   await shot('2-150m');
   check('the camera follows the car in', Math.abs(v150.camDist - v150.carToSplit) <= 25 && v150.camDist < v300.camDist - 80, { v150: v150.camDist, v300: v300.camDist });
   check('and opens the view as it comes nearer', v150.fov > v300.fov, { v150: v150.fov, v300: v300.fov });
   const own150 = v150.pins.find((p) => p.route);
   check('the distances count down', own150 && parseInt(own150.text, 10) < parseInt(own300?.text ?? '0', 10) - 100, { v150: v150.pins, v300: v300.pins });
-  check('the slip road the car has passed has no pin any more', !v150.pins.some((p) => p.s < 0), v150.pins);
+  check('every pin is on a split still ahead of the car', v150.pins.every((p) => p.s + v150.carToSplit >= 10), { car: v150.carToSplit, pins: v150.pins });
   check('the exit after the split has its blue pin in the 3D view, further than the split', v150.pins.some((p) => !p.route && p.s > 0 && parseInt(p.text, 10) > parseInt(own150?.text ?? '0', 10)), v150.pins);
-
-  /* ------------------------------------------------------------ the map beside it */
-  check('the map has the same pins, the route’s in orange', m300.pins.length >= 2 && m300.pins.some((p) => p.route), m300.pins);
-  check('the map follows the car and closes in on the splits', m150.zoom > m300.zoom && (m150.center[0] !== m300.center[0] || m150.center[1] !== m300.center[1]), { m300, m150 });
-  const p300 = m300.pins.find((p) => p.route);
-  const p150 = m150.pins.find((p) => p.route);
-  check('its distances count down too', p300 && p150 && parseInt(p150.text, 10) < parseInt(p300.text, 10) - 100, { m300: m300.pins, m150: m150.pins });
 
   /* ------------------------------------------------------------ at the split */
   await at(70);

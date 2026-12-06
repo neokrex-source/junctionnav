@@ -101,10 +101,7 @@ describe.skipIf(!dir)('KL test drives on the real pack', () => {
         onJunction: (cand) => {
           const sc = scenes.get(cand.id)!;
           span = [cand.showFromS, cand.s + 400];
-          for (const r of [run, probe]) {
-            r.junctionShown(cand, sc);
-            r.map3dShown(sc);
-          }
+          for (const r of [run, probe]) r.junctionShown(cand, sc);
         },
       });
       lines.push(`  replay: ${Math.round(rep.seconds / 60)} min simulated (${Math.round(rep.seconds / 120)} min at x2), ${rep.fixes} fixes, ${rep.estimated} estimated, ${rep.offRoute} off route`);

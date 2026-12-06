@@ -5,6 +5,7 @@
 import { LANGS, type LangCode, type Units } from '../routing/instructions';
 import type { Sign } from '../nav/alert';
 import type { TalkTopic } from './types';
+import type { Facility } from '../nav/restGuide';
 
 /** The next rest area on the route, when one was found. */
 export interface RestAhead {
@@ -150,4 +151,79 @@ export function talkIntro(reason: 'tired' | 'drowsy' | 'often', lang: LangCode):
   if (lang === 'ms') return reason === 'often' ? 'Perjalanan masih jauh. Mari berbual sedikit supaya anda kekal segar.' : 'Saya akan berbual sedikit supaya anda kekal berjaga.';
   if (lang === 'ja') return reason === 'often' ? 'まだ先は長いので、眠くならないよう少しお話しします。' : '眠くならないように、少しお話しします。';
   return reason === 'often' ? 'Long way to go. I will chat now and then to keep you fresh.' : 'I will chat a little to help you stay awake.';
+}
+
+/* ------------------------------------------------------------------ the R&R guide */
+
+/** What the R&R card says on the screen. */
+export function restGuideWords(lang: LangCode): { stop: string; side: Record<'left' | 'right' | 'over', string>; facilities: Record<Facility, string> } {
+  if (lang === 'ms')
+    return {
+      stop: 'Berhenti di sini',
+      side: { left: 'di kiri', right: 'di kanan', over: 'di atas jalan' },
+      facilities: { fuel: 'Stesen minyak', ev: 'Pengecas EV', food: 'Makanan', toilets: 'Tandas', prayer: 'Surau' },
+    };
+  if (lang === 'ja')
+    return {
+      stop: 'ここで休憩',
+      side: { left: '左側', right: '右側', over: '道路の上' },
+      facilities: { fuel: 'ガソリンスタンド', ev: 'EV充電', food: '食事', toilets: 'トイレ', prayer: '礼拝室' },
+    };
+  return {
+    stop: 'Stop here',
+    side: { left: 'on the left', right: 'on the right', over: 'over the road' },
+    facilities: { fuel: 'Petrol', ev: 'EV charging', food: 'Food', toilets: 'Toilets', prayer: 'Prayer room' },
+  };
+}
+
+/** "a, b and c" in each language. */
+function listWords(xs: string[], lang: LangCode): string {
+  if (xs.length < 2) return xs[0] ?? '';
+  if (lang === 'ja') return xs.join('、');
+  const and = lang === 'ms' ? 'dan' : 'and';
+  return `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`;
+}
+
+/**
+ * Said once as an R&R comes within 2 km: "R&R Ayer Keroh in 2 kilometres, on the left, with petrol
+ * and food." With a break due, "A good place for a break." after it.
+ */
+export function restGuideSpeech(
+  r: { name: string; dist: number; side: 'left' | 'right' | 'over'; facilities: Facility[] },
+  breakDue: boolean,
+  lang: LangCode,
+  units: Units,
+): string {
+  const d = LANGS[lang].spokenDistance(r.dist, units);
+  if (lang === 'ms') {
+    const name = r.name || 'Kawasan rehat';
+    const what = r.facilities.length ? `, dengan ${listWords(r.facilities.map((f) => SPOKEN_MS[f]), lang)}` : '';
+    return `${name} dalam ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' Tempat yang baik untuk berehat.' : ''}`;
+  }
+  if (lang === 'ja') {
+    const name = r.name ? `「${r.name}」` : '休憩所';
+    const what = r.facilities.length ? `${listWords(r.facilities.map((f) => SPOKEN_JA[f]), lang)}があります。` : '';
+    return `${d}先、${restGuideWords(lang).side[r.side]}に${name}があります。${what}${breakDue ? '休憩にちょうどいい場所です。' : ''}`;
+  }
+  const name = r.name || 'A rest area';
+  const what = r.facilities.length ? `, with ${listWords(r.facilities.map((f) => SPOKEN_EN[f]), lang)}` : '';
+  return `${name} in ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' A good place for a break.' : ''}`;
+}
+
+const SPOKEN_EN: Record<Facility, string> = { fuel: 'petrol', ev: 'EV charging', food: 'food', toilets: 'toilets', prayer: 'a prayer room' };
+const SPOKEN_MS: Record<Facility, string> = { fuel: 'stesen minyak', ev: 'pengecas EV', food: 'makanan', toilets: 'tandas', prayer: 'surau' };
+const SPOKEN_JA: Record<Facility, string> = { fuel: 'ガソリンスタンド', ev: 'EV充電器', food: '食事処', toilets: 'トイレ', prayer: '礼拝室' };
+
+/** After "Stop here": "Stopping at R&R Ayer Keroh. Take its exit on the left." */
+export function restGoingSpeech(name: string, side: 'left' | 'right' | 'over', lang: LangCode): string {
+  if (lang === 'ms') {
+    const exit = side === 'over' ? '' : ` Ambil susur keluar di sebelah ${side === 'left' ? 'kiri' : 'kanan'}.`;
+    return `Kita akan berhenti di ${name || 'kawasan rehat'}.${exit}`;
+  }
+  if (lang === 'ja') {
+    const exit = side === 'over' ? '' : `${side === 'left' ? '左' : '右'}側の出口に進んでください。`;
+    return `${name ? `「${name}」` : '休憩所'}に立ち寄ります。${exit}`;
+  }
+  const exit = side === 'over' ? '' : ` Take its exit on the ${side}.`;
+  return `Stopping at ${name || 'the rest area'}.${exit}`;
 }

@@ -30,7 +30,7 @@ export const KL_DRIVES: TestDrive[] = [
     title: 'Sungai Besi toll onto SUKE',
     summary: 'Through the Sungai Besi toll plaza, then up the ramps onto the elevated SUKE.',
     link: 'from=3.02373,101.71294@312 (E37 to Sungai Besi)&via=3.03930,101.70557@0 (Plaza Tol Sungai Besi)&to=3.06608,101.70590 (SUKE)&sim=2',
-    checks: ['route', 'toll', 'junction', 'lanes', 'flyover', 'map3d', 'arrival'],
+    checks: ['route', 'toll', 'junction', 'lanes', 'flyover', 'arrival'],
     tollStop: 1,
     km: 5.3,
   },
@@ -39,7 +39,7 @@ export const KL_DRIVES: TestDrive[] = [
     title: 'DASH to Penchala Link and its tunnel',
     summary: 'Off the elevated DASH at exit 3110A, down onto Penchala Link and through the Penchala tunnel.',
     link: 'from=3.15696,101.59416@79 (DASH eastbound)&to=3.16528,101.64620 (Penchala Link)&sim=2',
-    checks: ['route', 'junction', 'exitNumber', 'flyover', 'descend', 'map3d', 'tunnelSign', 'dr', 'arrival'],
+    checks: ['route', 'junction', 'exitNumber', 'flyover', 'descend', 'tunnelSign', 'dr', 'arrival'],
     km: 7,
   },
   {
@@ -47,7 +47,7 @@ export const KL_DRIVES: TestDrive[] = [
     title: 'MEX down to Jalan Tun Razak',
     summary: 'North on MEX, off at exit 2001 down the ramp at Kampung Pandan, then through two short tunnels.',
     link: 'from=3.11065,101.71169@40 (MEX northbound)&to=3.15033,101.72285 (Jalan Tun Razak)&sim=2',
-    checks: ['route', 'junction', 'exitNumber', 'descend', 'map3d', 'tunnelSign', 'dr', 'arrival'],
+    checks: ['route', 'junction', 'exitNumber', 'descend', 'tunnelSign', 'dr', 'arrival'],
     km: 4.8,
   },
   {
@@ -55,7 +55,7 @@ export const KL_DRIVES: TestDrive[] = [
     title: 'DUKE into the Wangsa Maju underpass',
     summary: 'Off DUKE at Setiawangsa, down into the underpass and through the tunnel at Wangsa Maju.',
     link: 'from=3.18325,101.71860@119 (DUKE eastbound)&to=3.20160,101.73602 (Wangsa Maju)&sim=2',
-    checks: ['route', 'lanes', 'junction', 'exitNumber', 'underpass', 'map3d', 'tunnel', 'tunnelSign', 'dr', 'arrival'],
+    checks: ['route', 'lanes', 'junction', 'exitNumber', 'underpass', 'tunnel', 'tunnelSign', 'dr', 'arrival'],
     km: 4.4,
   },
   {

@@ -132,15 +132,22 @@ export class CategorySearch {
   }
 
   /** Results ahead on the route, ordered by how far along the route they are. */
-  async alongRoute(cat: Category, route: Route, fromS: number, lang: LangCode, units: Units, signal?: AbortSignal): Promise<CategoryPlace[]> {
+  /** The places of a category within 400 m of the route from `fromS` on, up to `ahead` metres, as the source has them. */
+  rawAlongRoute(cat: Category, route: Route, fromS: number, ahead = 60000, signal?: AbortSignal): Promise<RawPoi[]> {
     const line = route.line;
-    const end = Math.min(line.length, fromS + 60000);
+    const end = Math.min(line.length, fromS + ahead);
     const span = Math.max(1, end - fromS);
     const step = Math.max(250, span / 90);
     const pts: LngLat[] = [];
     for (let s = fromS; s < end; s += step) pts.push(line.pointAt(s));
     pts.push(line.pointAt(end));
-    const raw = await this.provider.query(cat, pts, 400, signal);
+    return this.provider.query(cat, pts, 400, signal);
+  }
+
+  async alongRoute(cat: Category, route: Route, fromS: number, lang: LangCode, units: Units, signal?: AbortSignal): Promise<CategoryPlace[]> {
+    const line = route.line;
+    const end = Math.min(line.length, fromS + 60000);
+    const raw = await this.rawAlongRoute(cat, route, fromS, 60000, signal);
     const out: CategoryPlace[] = [];
     for (const p of raw) {
       const pr = line.project(p.lngLat, Math.max(0, fromS - 50), end + 500);

@@ -26,10 +26,7 @@ function replayDemo(drive: TestDrive) {
     junctions: js,
     tunnels: tunnelsFromRoute(r),
     onProgress: (p, prompts) => run.progress(p, prompts),
-    onJunction: (cand) => {
-      run.junctionShown(cand, scenes.get(cand.id)!);
-      run.map3dShown(scenes.get(cand.id)!);
-    },
+    onJunction: (cand) => run.junctionShown(cand, scenes.get(cand.id)!),
   });
   return { run, rep, ticks };
 }
@@ -39,7 +36,7 @@ describe('test drive checklist', () => {
     const { run, rep, ticks } = replayDemo(probe());
     expect(rep.offRoute).toBe(0);
     expect(rep.estimated).toBeGreaterThan(0);
-    for (const id of ['route', 'junction', 'flyover', 'tunnel', 'map3d', 'tunnelSign', 'dr', 'exitNumber', 'lanes', 'arrival'] as CheckId[]) {
+    for (const id of ['route', 'junction', 'flyover', 'tunnel', 'tunnelSign', 'dr', 'exitNumber', 'lanes', 'arrival'] as CheckId[]) {
       expect(run.done.has(id), id).toBe(true);
     }
     expect(run.done.get('exitNumber')).toBe('Exit 114');

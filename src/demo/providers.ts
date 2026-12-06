@@ -59,7 +59,15 @@ export class DemoRouter implements Router {
   readonly name = 'Demo';
   async route(req: RouteRequest): Promise<RouteResult> {
     const demo = buildDemo();
-    const base = normalizeOsrm(structuredClone(demo.osrm), 'Demo')[0];
+    // A stop at the R&R (off the main road, by its slip road): the drive that goes in and out of it.
+    const main = normalizeOsrm(structuredClone(demo.osrm), 'Demo')[0];
+    const rest = normalizeOsrm(structuredClone(demo.osrmRest), 'Demo')[0];
+    const inRest = (req.via ?? []).some((p) => {
+      const r = rest.line.project(p).dist;
+      return r < 120 && r < main.line.project(p).dist - 20;
+    });
+    const source = inRest ? demo.osrmRest : demo.osrm;
+    const base = inRest ? rest : main;
     const line = base.line;
     const L = line.length;
     const warnings: string[] = [];
@@ -85,7 +93,7 @@ export class DemoRouter implements Router {
     if (dropped) warnings.push('Stops that are not ahead on the demo road were skipped.');
     if (req.avoid?.tolls || req.avoid?.motorways) warnings.push('The demo network has a single route, and it uses tolled expressways.');
     const whole = keep.length === 2 && keep[0] === 0 && keep[1] === L;
-    const json = whole ? structuredClone(demo.osrm) : sliceDemo(demo.osrm, base, keep);
+    const json = whole ? structuredClone(source) : sliceDemo(source, base, keep);
     const routes = normalizeOsrm(json, 'Demo');
     labelRoutes(routes);
     return { routes, warnings };

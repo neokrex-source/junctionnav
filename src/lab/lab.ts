@@ -159,7 +159,7 @@ function refresh() {
   const scene = sceneFor(j);
   const themeId = state.theme === 'auto' ? guessTheme(scene.origin) : state.theme;
   const theme = SIGN_THEMES[themeId];
-  panel.show(scene, theme, { night: state.night, lang: state.lang, units: 'metric', mode: 'illustration', total: 1000 });
+  panel.show(scene, theme, { night: state.night, lang: state.lang, units: 'metric', total: 1000 });
   panel.setDistance(state.dist);
   const step = route.steps[j.stepIndex];
   banner.update(step, route.steps[j.stepIndex + 1], state.dist, state.lang, 'metric');

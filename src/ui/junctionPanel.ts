@@ -7,7 +7,6 @@ import { h } from './dom';
 import { laneIcon } from './icons';
 import { profilePhrase, ProfileView } from './profileView';
 
-export type JvMode = 'illustration' | 'map' | 'both';
 /** How big the junction view is next to the map: a quarter of the screen, two fifths, or all of it. */
 export type JvSize = '1:3' | '2:3' | 'full';
 export const JV_SIZES: JvSize[] = ['1:3', '2:3', 'full'];
@@ -22,7 +21,6 @@ export interface PanelShowOptions {
   night: boolean;
   lang: LangCode;
   units: Units;
-  mode: JvMode;
   /** Distance at which the view appeared (for the countdown bar). */
   total: number;
   accent?: string;
@@ -34,7 +32,6 @@ export interface PanelShowOptions {
 
 export class JunctionPanel {
   readonly el: HTMLElement;
-  readonly mapSlot: HTMLElement;
   private stage: HTMLElement;
   private renderer: JunctionRenderer;
   private signsEl: HTMLElement;
@@ -42,7 +39,6 @@ export class JunctionPanel {
   private chipEl: HTMLElement;
   private distLabel: HTMLElement;
   private distFill: HTMLElement;
-  private modeBtn: HTMLButtonElement;
   private fallback: HTMLElement;
   private profileView = new ProfileView();
   private scene: JunctionScene | null = null;
@@ -50,24 +46,20 @@ export class JunctionPanel {
   private opts: PanelShowOptions | null = null;
   private ro: ResizeObserver;
   private lastSignWidth = 0;
-  private mode: JvMode = 'illustration';
   private size: JvSize = '1:3';
   private sizeBtn: HTMLButtonElement;
 
   constructor(
     parent: HTMLElement,
-    private cb: { onClose?: () => void; onModeChange?: (m: JvMode) => void; onSizeChange?: (s: JvSize) => void } = {},
+    private cb: { onClose?: () => void; onSizeChange?: (s: JvSize) => void } = {},
   ) {
     this.stage = h('div', { class: 'jv-stage' });
-    this.mapSlot = h('div', { class: 'jv-map', hidden: true });
     this.signsEl = h('div', { class: 'jv-signs' });
     this.lanesEl = h('div', { class: 'jv-lanes', hidden: true });
     this.chipEl = h('div', { class: 'jv-chip' });
     this.distLabel = h('div', { class: 'jv-dist-label' });
     this.distFill = h('div', { class: 'jv-dist-fill' });
     this.fallback = h('div', { class: 'jv-fallback', hidden: true }, '3D view needs WebGL');
-    this.modeBtn = h('button', { class: 'jv-btn', type: 'button', title: 'Switch view', 'aria-label': 'Switch junction view' }) as HTMLButtonElement;
-    this.modeBtn.addEventListener('click', () => this.cycleMode());
     this.sizeBtn = h('button', { class: 'jv-btn jv-size', type: 'button', title: 'View size', hidden: !cb.onSizeChange }) as HTMLButtonElement;
     this.sizeBtn.addEventListener('click', () => {
       const next = JV_SIZES[(JV_SIZES.indexOf(this.size) + 1) % JV_SIZES.length];
@@ -85,10 +77,9 @@ export class JunctionPanel {
       this.lanesEl,
       this.fallback,
     );
-    // Tools sit on the panel, not the 3D stage, so they stay reachable in Map mode.
-    const tools = h('div', { class: 'jv-tools' }, this.sizeBtn, this.modeBtn, close);
-    // The chip (kind, exit, height pill) sits on the panel so it shows in map mode as well.
-    this.el = h('section', { class: 'jv', hidden: true, 'aria-label': 'Junction view' }, this.stage, this.mapSlot, this.chipEl, tools);
+    // The size and close buttons, and the chip (kind, exit, height pill), sit on the panel over the 3D view.
+    const tools = h('div', { class: 'jv-tools' }, this.sizeBtn, close);
+    this.el = h('section', { class: 'jv', hidden: true, 'aria-label': 'Junction view' }, this.stage, this.chipEl, tools);
     this.setSize('1:3');
     parent.append(this.el);
     this.renderer = new JunctionRenderer(this.stage);
@@ -117,7 +108,6 @@ export class JunctionPanel {
     this.el.hidden = false;
     this.el.classList.toggle('is-night', opts.night);
     this.renderer.pinLabel = (m) => formatSplitDistance(m, opts.units);
-    this.setMode(opts.mode, false);
     if (!sameScene) {
       this.renderer.setScene(scene, theme, opts.night);
       this.lastSignWidth = 0;
@@ -174,28 +164,10 @@ export class JunctionPanel {
     this.sizeBtn.setAttribute('aria-label', `Junction view size ${s === 'full' ? 'full screen' : s}. Tap for ${next === 'full' ? 'full screen' : next}`);
   }
 
-  private cycleMode() {
-    const next: JvMode = this.mode === 'illustration' ? 'map' : this.mode === 'map' ? 'both' : 'illustration';
-    this.setMode(next, true);
-  }
-
-  setMode(m: JvMode, notify: boolean) {
-    this.mode = m;
-    this.el.dataset.mode = m;
-    this.stage.hidden = m === 'map';
-    this.mapSlot.hidden = m === 'illustration';
-    this.modeBtn.innerHTML = m === 'illustration' ? '3D' : m === 'map' ? 'Map' : 'Both';
-    if (notify) this.cb.onModeChange?.(m);
-    requestAnimationFrame(() => {
-      this.renderer.resize();
-      this.renderSigns();
-    });
-  }
-
   private renderSigns() {
     const scene = this.scene;
     const theme = this.theme;
-    if (!scene || !theme || this.stage.hidden) return;
+    if (!scene || !theme) return;
     const box = this.stage.getBoundingClientRect();
     if (box.width < 10) return;
     const signs = [...scene.signs].sort((a, b) => a.order - b.order);

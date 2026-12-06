@@ -150,8 +150,9 @@ export function buildDemoSurroundings(): SurroundData {
     [
       [292, 3570],
       [332, 3570],
-      [402, 3760],
-      [430, 3930],
+      [372, 3680],
+      [330, 3760],
+      [320, 3945],
       [200, 3960],
       [236, 3740],
     ],
@@ -159,10 +160,10 @@ export function buildDemoSurroundings(): SurroundData {
   );
   poly(rect(-40, 3330, 60, 4100), { natural: 'wood' });
 
-  /* ---------------- R&R on the E35 */
-  bld(480, 3782, 528, 3812, { building: 'retail', height: '8', name: 'R&R Demo Timur' });
-  bld(468, 3828, 500, 3848, { building: 'roof', height: '6' });
-  bld(505, 3828, 512, 3836, { building: 'yes', height: '4' });
+  /* ---------------- R&R on the left of E35: its food court, the petrol station's canopy, a surau */
+  bld(352, 3866, 388, 3891, { building: 'retail', height: '8', name: 'R&R Demo Timur' });
+  bld(357, 3830, 377, 3845, { building: 'roof', height: '6' });
+  bld(383, 3905, 391, 3913, { building: 'yes', height: '4' });
 
   /* ---------------- Sungai Buloh at exit 114 */
   poly(rect(640, 4320, 880, 4660), { landuse: 'industrial' });

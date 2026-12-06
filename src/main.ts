@@ -13,7 +13,6 @@ import { GroundMapper, type GroundMap, type GroundSource } from './junction/grou
 import { buildScene, type ForkLine, type JunctionScene } from './junction/scene';
 import { OverpassSurroundProvider, SurroundCache, type SurroundData } from './junction/surroundings';
 import { guessTheme, SIGN_THEMES, type SignTheme } from './junction/signs';
-import { ZoomMap } from './junction/zoomMap';
 import { TerrainCache, TerrariumProvider, type TerrainPatch } from './junction/terrain';
 import { closeWeight, MapView, SCALE_STEPS, routeBounds, type FollowOptions, type RouteZone } from './map/mapView';
 import { RoadTiles } from './map/roadTiles';
@@ -38,11 +37,12 @@ import { isMajor, OverpassTunnelProvider, TunnelLoader, type TunnelSpan } from '
 import { TollLoader, tollPayment, type TollPay, type TollPlaza } from './nav/tolls';
 import { limitAt, OverpassRoadsAhead, SpeedLoader, type SpeedInfo } from './nav/speed';
 import { currentPosition, GpsSource, locationRefused, ScreenWake, Simulator, Voice, waitForFix, type LocationSource } from './nav/sources';
-import { arrivalNearSpeech, arrivalSpeech, describeStep, forkInfo, forkSpeech, stoppedNearSpeech, formatDistance, formatSplitDistance, formatDuration, joinSpeech, lanePhrase, LANGS, speedIn, speedSpeech, speedWords, spokenInstruction, t, tollPayLabel, tollSpeech, tollTitle, tunnelSpeech, turnSidePhrase, type LangCode, type UiKey } from './routing/instructions';
+import { arrivalNearSpeech, arrivalSpeech, describeStep, forkInfo, forkSpeech, stoppedNearSpeech, formatDistance, formatDuration, joinSpeech, lanePhrase, LANGS, speedIn, speedSpeech, speedWords, spokenInstruction, t, tollPayLabel, tollSpeech, tollTitle, tunnelSpeech, turnSidePhrase, type LangCode, type UiKey } from './routing/instructions';
 import { AligningRouter, RouteAligner, routeData } from './routing/aligner';
 import { OsrmRouter } from './routing/osrm';
 import type { Avoid, ManeuverType, Route, Router, Step } from './routing/types';
-import { CATEGORIES, CategorySearch, OverpassPoiProvider, type Category, type CategoryPlace, type PoiProvider } from './search/categories';
+import { CATEGORIES, CategorySearch, OverpassPoiProvider, type Category, type CategoryPlace, type PoiProvider, type RawPoi } from './search/categories';
+import { RestGuide, restAreasAlong, type Facility, type RestArea } from './nav/restGuide';
 import { attachSearch, parseCoordinates, PhotonSearch, type Place, type PlaceSearchEngine } from './search/places';
 import { parsePlusCode } from './search/pluscode';
 import { PlaceStore } from './state/places';
@@ -80,7 +80,7 @@ import { googleMapsUrl, googleWords, openGooglePanel } from './google/placesKit'
 import { AlertWatch, type AlertEvent, type AlertSnapshot } from './nav/alert';
 import { TalkDeck } from './talk/deck';
 import type { TalkTopic } from './talk/types';
-import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, talkIntro, talkLead, type RestAhead } from './talk/speech';
+import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, talkIntro, talkLead, type RestAhead } from './talk/speech';
 import { Persona, PRETRIP_MIN, pretripWords, restWords, speechText, type TripInfo } from './voice/persona';
 import { bestRestPlace, PULL_OUT_MS, PULL_SPEED, RestPlaceFinder, RestWatch, type RestEvent, type RestInput, type RestKind, type RestPlace, type Resting } from './nav/rest';
 import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/cloud';
@@ -253,6 +253,15 @@ interface Trip {
 /** The alerts on the map the driver can close (each until the next one of its kind). */
 type AlertKind = 'toll' | 'cam' | 'alert' | 'traffic';
 
+/** What an R&R has, as small icons on the R&R card. */
+const FACILITY_ICON: Record<Facility, string> = {
+  fuel: ICON.fuel,
+  ev: ICON.bolt,
+  food: ICON.food,
+  toilets: '<span class="rr-wc">WC</span>',
+  prayer: svg(`<path ${S} d="M15.5 4.5a8 8 0 1 0 4 12 6.5 6.5 0 1 1-4-12zM18 6l.6 1.6 1.7.1-1.3 1.1.4 1.7-1.4-.9-1.4.9.4-1.7-1.3-1.1 1.7-.1z"/>`),
+};
+
 class App {
   settings: Settings = loadSettings();
   places = new PlaceStore();
@@ -400,7 +409,6 @@ class App {
   wake = new ScreenWake();
   banner = new Banner();
   panel!: JunctionPanel;
-  zoom!: ZoomMap;
   preview: JvPreview | null = null;
   myPos: LngLat | null = null;
 
@@ -500,6 +508,13 @@ class App {
   private cardClosed = new Set<string>();
   /** Alerts on the map the driver closed, by kind: the one each was showing (the next one shows). */
   private closedAlert: Partial<Record<AlertKind, string>> = {};
+  /** The R&R guide on this drive; the route its rest areas were found for, and how far on they were looked for. */
+  private restGuide = new RestGuide();
+  private restGuideRoute: Route | null = null;
+  private restGuideTo = 0;
+  private restGuideLoading = false;
+  /** Rest areas already looked up for what is around them (petrol, a charger, food). */
+  private restFacilitiesAsked = new Set<string>();
 
   /** A small × that closes an alert on the map until the next one of its kind. */
   private alertClose(kind: AlertKind, id: string, el: HTMLElement): HTMLButtonElement {
@@ -543,6 +558,7 @@ class App {
     tollChip: h('div', { class: 'toll-chip card', hidden: true, role: 'status' }),
     camChip: h('div', { class: 'cam-chip card', hidden: true, role: 'status' }),
     alertChip: h('div', { class: 'alert-chip card', hidden: true, role: 'status' }),
+    rrCard: h('div', { class: 'rr-card card', hidden: true, role: 'status' }),
     pretrip: h('div', { class: 'pretrip card', hidden: true, role: 'status' }),
     restCard: h('div', { class: 'pretrip rest-card card', hidden: true, role: 'status' }),
     offlineAsk: h('div', { class: 'offline-ask card', hidden: true, role: 'dialog', 'aria-label': 'Offline map' }),
@@ -680,7 +696,6 @@ class App {
     if (!force && offline === this.mapOnOffline) return;
     this.mapOnOffline = offline;
     this.map.setStyle(style);
-    this.zoom?.setStyle(style);
   }
 
   /**
@@ -882,8 +897,6 @@ class App {
     // When the usual map cannot load: the offline maps if they are on this device, else a simpler online map.
     const fallback = () => (this.offlineMapReady ? offlineStyle(isNight(this.settings), this.settings.lang) : fallbackStyle(isNight(this.settings)));
     this.map.fallback = fallback;
-    this.map.onFallback = () => this.zoom?.setStyle(fallback());
-    this.map.onRecover = () => this.zoom?.setStyle(this.demo || ARTIFACT ? demoStyle(buildDemo().geojson, isNight(this.settings)) : this.baseStyle());
     this.mapOnTomTom = this.mapIsTomTom;
     this.ttMap.onChange = () => this.onTomTomMap();
     this.map.onTomTomTileError = (st) => this.tomtomTileError(st);
@@ -2431,7 +2444,6 @@ class App {
       if (cand && this.panel.visible) this.showJunction(cand, true);
       this.testCard.refresh();
     };
-    if (id === 'map3d' && st.jvMode === 'illustration') return { label: 'Show the map view', run: () => apply({ jvMode: 'both' }) };
     if (id === 'lanes' && st.laneAlerts === 'off') return { label: 'Turn on lane alerts', run: () => apply({ laneAlerts: 'gps' }) };
     if ((id === 'tunnelSign' || id === 'dr') && !st.tunnelAlerts) return { label: 'Turn on tunnel alerts', run: () => apply({ tunnelAlerts: true }) };
     return null;
@@ -2844,7 +2856,7 @@ class App {
    */
   private groundSource(): GroundSource | null {
     const st = this.settings;
-    if (!st.jvMapGround || st.jvMode === 'map') return null;
+    if (!st.jvMapGround) return null;
     const night = isNight(st);
     if (ARTIFACT || this.demo) return { style: demoStyle(buildDemo().geojson, night), key: `demo|${night ? 'n' : 'd'}` };
     // OpenStreetMap's map even when TomTom's is shown: the 3D roads on it are built from OpenStreetMap.
@@ -2919,7 +2931,6 @@ class App {
     this.sceneCache.clear();
     const style = demoStyle(demo.geojson, isNight(this.settings));
     this.map.setStyle(style);
-    this.zoom.setStyle(style);
     if (ARTIFACT) {
       // Simulated "my location" at the start of the demo road.
       this.myPos = demo.start;
@@ -2965,19 +2976,10 @@ class App {
     const e = this.el;
     this.panel = new JunctionPanel(e.guide, {
       onClose: () => (this.jvDismissed = this.activeJ),
-      onModeChange: (m) => {
-        this.settings.jvMode = m;
-        saveSettings(this.settings);
-        this.syncZoomMap();
-        // Back to a mode with the 3D view: lay the map under it.
-        const cand = this.engine.junctions.find((c) => c.id === this.activeJ);
-        if (cand) this.loadGroundMap(cand, () => this.activeJ === cand.id && this.showJunction(cand, true));
-      },
       onSizeChange: (sz) => {
         this.settings = { ...this.settings, jvSize: sz };
         saveSettings(this.settings);
         this.layoutJv();
-        this.syncZoomMap();
         this.refollow();
       },
     });
@@ -2994,7 +2996,6 @@ class App {
     });
     this.banner.el.classList.add('is-tappable');
     this.banner.el.addEventListener('click', () => this.toggleNavOverlay('steps'));
-    this.zoom = new ZoomMap(this.panel.mapSlot, ARTIFACT ? demoStyle(buildDemo().geojson, isNight(this.settings)) : this.baseStyle());
 
     const overview = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Route overview', html: ICON.overview });
     overview.addEventListener('click', () => {
@@ -3022,7 +3023,7 @@ class App {
     e.trafficCard.addEventListener('click', () => this.toggleNavOverlay('traffic'));
     e.foot.append(
       // The simulator bar sits in the same column, so the traffic cards stay clear of it.
-      h('div', { class: 'nav-stack' }, e.pretrip, e.restCard, e.faster, e.trafficCard, e.trafficChip, e.alertChip, e.camChip, e.tollChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.mute, overview, end))),
+      h('div', { class: 'nav-stack' }, e.pretrip, e.restCard, e.faster, e.trafficCard, e.trafficChip, e.alertChip, e.rrCard, e.camChip, e.tollChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.mute, overview, end))),
       e.speed,
     );
     // Recenter: back to the car when the map was moved; when already following, steps the scale
@@ -3456,7 +3457,6 @@ class App {
     if (this.demo || ARTIFACT) {
       const st = demoStyle(buildDemo().geojson, night);
       this.map.setStyle(st);
-      this.zoom?.setStyle(st);
     } else {
       this.refreshMapSource(true);
     }
@@ -3545,6 +3545,10 @@ class App {
     this.talkedThisDrive = false;
     this.restCache = null;
     this.el.alertChip.hidden = true;
+    this.restGuide.reset();
+    this.restGuideRoute = null;
+    this.restFacilitiesAsked.clear();
+    this.el.rrCard.hidden = true;
     this.tunnelCard.hide();
     this.tunnels.setRoute(route);
     this.tolls.setRoute(route);
@@ -3959,6 +3963,7 @@ class App {
     this.map.setCameras([]);
     this.el.camChip.hidden = true;
     this.el.alertChip.hidden = true;
+    this.el.rrCard.hidden = true;
     this.el.pretrip.hidden = true;
     if (!this.navSimulated && !this.demo) saveDriveClock(this.alertWatch.snapshot(Date.now()));
     this.talkUntil = 0;
@@ -4194,6 +4199,122 @@ class App {
     this.navOverlay = 'search';
     this.results = [];
     void this.runAlongRoute(cat);
+  }
+
+  /**
+   * The R&R guide: the next R&R on the route once it is within 2 km (see src/nav/restGuide.ts), on
+   * a card with how far, which side and what it has, said once at a quiet moment. Stop here makes
+   * it the next stop, so the route turns off into it and the exit's guidance brings the car in.
+   */
+  private paintRestGuide(p: Progress, busy: boolean) {
+    const card = this.el.rrCard;
+    const route = this.engine.route;
+    if (!route || !this.settings.restGuide || this.view !== 'nav') {
+      if (!card.hidden) card.hidden = true;
+      return;
+    }
+    if (!this.restGuideLoading && (this.restGuideRoute !== route || (p.s > this.restGuideTo - 10_000 && this.restGuideTo < route.line.length)))
+      void this.loadRestAreas(route, p.s);
+    for (const a of this.restGuide.within(p.s, 5000)) void this.restFacilities(a);
+    const call = this.restGuide.at(p.s);
+    if (!call) {
+      if (!card.hidden) card.hidden = true;
+      return;
+    }
+    const a = call.area;
+    const side = a.off <= 45 ? 'over' : a.side;
+    if (call.say && !busy && !this.rest.resting && Date.now() - this.lastSayAt > 2500) {
+      this.restGuide.markSaid(a.id);
+      const d = new Date();
+      const st = this.alertWatch.state(this.alertClock, d.getHours() + d.getMinutes() / 60);
+      this.say(restGuideSpeech({ name: a.name, dist: call.dist, side, facilities: a.facilities }, st.due || st.drowsy, this.L, this.settings.units), false);
+    }
+    const w = restGuideWords(this.L);
+    // Too close to change lanes for its exit: the card stays, without the button.
+    const canStop = call.dist > 250;
+    const key = `${a.id}|${a.facilities.join(',')}|${canStop}|${side}|${this.L}`;
+    if (card.dataset.key !== key) {
+      card.dataset.key = key;
+      const go = h('button', { type: 'button', class: 'rr-go' }, w.stop);
+      go.addEventListener('click', () => this.stopAtRest(a, side));
+      const close = h('button', { type: 'button', class: 'mini chip-close', html: ICON.close, 'aria-label': this.tr('close'), title: this.tr('close') });
+      close.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.restGuide.close(a.id);
+        card.hidden = true;
+      });
+      const facs = a.facilities.map((f) => h('span', { class: `rr-fac is-${f}`, title: w.facilities[f], 'aria-label': w.facilities[f], html: FACILITY_ICON[f] }));
+      card.replaceChildren(
+        h('span', { class: 'rr-ico', html: ICON.coffee }),
+        h(
+          'span',
+          { class: 'rr-line' },
+          h('span', { class: 'rr-top' }, h('span', { class: 'rr-name' }, a.name || this.tr('cat_rest')), h('span', { class: 'rr-dist' })),
+          h('span', { class: 'rr-sub' }, h('span', { class: 'rr-side' }, w.side[side]), ...facs),
+        ),
+        canStop ? go : '',
+        close,
+      );
+    }
+    const dist = formatDistance(call.dist, this.settings.units);
+    const distEl = card.querySelector<HTMLElement>('.rr-dist');
+    if (distEl && distEl.textContent !== dist) distEl.textContent = dist;
+    card.setAttribute('aria-label', `${a.name || this.tr('cat_rest')}, ${dist}, ${w.side[side]}`);
+    if (card.hidden) card.hidden = false;
+  }
+
+  /** The rest areas along the route ahead, for the R&R guide; looked for again further on, or after a failed try. */
+  private async loadRestAreas(route: Route, fromS: number) {
+    const cat = CATEGORIES.find((x) => x.id === 'rest');
+    if (!cat) return;
+    this.restGuideLoading = true;
+    this.restGuideRoute = route;
+    let failed = false;
+    try {
+      const raw = await Promise.race([
+        this.cats.rawAlongRoute(cat, route, fromS).catch(() => {
+          failed = true;
+          return [] as RawPoi[];
+        }),
+        new Promise<RawPoi[]>((r) =>
+          window.setTimeout(() => {
+            failed = true;
+            r([]);
+          }, 10_000),
+        ),
+      ]);
+      // Looked for 60 km on; after a failed try, again 5 km on.
+      this.restGuideTo = fromS + (failed ? 15_000 : 60_000);
+      if (this.engine.route !== route) return;
+      const skip = [...this.remainingStops().map((x) => x.lngLat), ...(this.trip.destination ? [this.trip.destination.lngLat] : [])];
+      if (!failed || raw.length) this.restGuide.setAreas(restAreasAlong(route, raw, fromS, skip));
+    } finally {
+      this.restGuideLoading = false;
+    }
+  }
+
+  /** What is around a rest area: a petrol station, a charger, food (once, a few km before it). */
+  private async restFacilities(a: RestArea) {
+    if (this.restFacilitiesAsked.has(a.id)) return;
+    this.restFacilitiesAsked.add(a.id);
+    const found: Facility[] = [];
+    await Promise.all(
+      (['fuel', 'ev', 'food'] as const).map(async (id) => {
+        const cat = CATEGORIES.find((x) => x.id === id);
+        if (!cat) return;
+        const raw = await this.cats.provider.query(cat, [a.lngLat], 300).catch(() => [] as RawPoi[]);
+        if (raw.some((r) => haversine(r.lngLat, a.lngLat) <= 300)) found.push(id);
+      }),
+    );
+    this.restGuide.addFacilities(a.id, found);
+  }
+
+  /** Stop here: the R&R becomes the next stop and the route turns off into it. */
+  private stopAtRest(a: RestArea, side: 'left' | 'right' | 'over') {
+    this.restGuide.choose(a.id);
+    this.el.rrCard.hidden = true;
+    this.say(restGoingSpeech(a.name, side, this.L), true);
+    this.addStopWhileDriving({ name: a.name || this.tr('cat_rest'), sub: this.tr('cat_rest'), lngLat: a.lngLat, kind: 'rest' });
   }
 
   /** Toll plazas found on the active route: the voice reminder and the icons on the map. */
@@ -4461,6 +4582,7 @@ class App {
     this.paintTollChip(p);
     this.paintCamChip(p);
     this.alertTick(p, fix, prompts.length > 0 || !!this.rest.resting);
+    this.paintRestGuide(p, prompts.length > 0);
     this.syncPretrip(p);
     this.prefetchVoice(p);
     if (Date.now() - this.fasterCheckedAt > 3000 && !this.rest.resting) this.checkFaster();
@@ -4543,21 +4665,9 @@ class App {
       night: isNight(this.settings),
       lang: this.L,
       units: this.settings.units,
-      mode: this.settings.jvMode,
       total: cand.s - cand.showFromS,
       elevation: this.settings.jvElevation,
     });
-    this.syncZoomMap();
-  }
-
-  private syncZoomMap() {
-    const cand = this.engine.junctions.find((c) => c.id === this.activeJ);
-    if (!cand || !this.engine.route || this.settings.jvMode === 'illustration' || !this.panel.visible) return;
-    const route = this.engine.route;
-    const scene = this.sceneFor(route, cand);
-    const units = this.settings.units;
-    this.zoom.pinLabel = (m) => formatSplitDistance(m, units);
-    requestAnimationFrame(() => this.zoom.show(route, cand, scene, isNight(this.settings)));
   }
 
   private handleJunction(p: Progress) {
@@ -4573,11 +4683,7 @@ class App {
           this.prefetch(p.s);
         this.showJunction(cand);
       }
-      if (this.panel.visible) {
-        this.panel.setDistance(p.junction.dist);
-        if (this.settings.jvMode !== 'illustration' && this.zoom.updatePuck(p.snapped, p.heading, p.s) && this.testRun && this.panel.current)
-          this.testRun.map3dShown(this.panel.current);
-      }
+      if (this.panel.visible) this.panel.setDistance(p.junction.dist);
     } else if (this.activeJ) {
       this.activeJ = null;
       this.panel.hide();

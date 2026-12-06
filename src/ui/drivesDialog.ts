@@ -13,7 +13,6 @@ const TAGS: Partial<Record<CheckId, string>> = {
   underpass: 'Underpass',
   tunnel: 'Into a tunnel',
   ascend: 'Up to street level',
-  map3d: '3D map view',
   tunnelSign: 'Tunnel sign',
   dr: 'No GPS in the tunnel',
 };

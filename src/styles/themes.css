@@ -132,6 +132,39 @@
 @media (prefers-reduced-motion: reduce) {
   .app[data-view] .alert-chip[data-state="drowsy"] { animation: none; }
 }
+/* The R&R guide: the next R&R within 2 km, how far and which side, what it has, and Stop here. */
+.rr-card {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: max(46px, 6vh);
+  padding: 4px 4px 4px 5px;
+  border-radius: 24px;
+  color: var(--ink);
+  --rr: #0f766e;
+  box-shadow: var(--shadow), var(--edge), inset 0 0 0 2px var(--rr);
+}
+.app[data-view] .rr-card { background: color-mix(in srgb, var(--rr) 12%, var(--surface-solid)); }
+:root[data-theme="dark"] .rr-card { --rr: #14b8a6; }
+.rr-card[hidden] { display: none; }
+.rr-ico { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--rr); color: #ffffff; }
+.rr-ico .ico { width: 19px; height: 19px; display: block; }
+.rr-line { min-width: 0; display: grid; gap: 3px; }
+.rr-top { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; font: 700 15.5px/1.1 var(--font-cond); }
+.rr-name { overflow: hidden; text-overflow: ellipsis; }
+.rr-dist { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; color: var(--rr); }
+.rr-sub { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; color: var(--muted); font: 600 13px/1 var(--font-cond); }
+.rr-fac { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in srgb, var(--rr) 16%, transparent); color: var(--rr); }
+.rr-fac .ico { width: 14px; height: 14px; display: block; }
+.rr-wc { font: 800 9.5px/1 var(--font-ui); letter-spacing: -0.02em; }
+.rr-go { flex: none; align-self: stretch; border: 0; border-radius: 999px; padding: 0 13px; min-height: 36px; background: var(--rr); color: #ffffff; font: 700 14px/1 var(--font-cond); cursor: pointer; }
+.app:has(.sheet.is-nav:not([hidden])) .rr-card { visibility: hidden; }
+@media (max-width: 480px) {
+  .rr-card { margin-right: 66px; }
+  .rr-go { padding: 0 10px; }
+}
 /* "Before you go": the toll card (on toll routes), fuel and the car, before a drive of more than 30 minutes. */
 .pretrip {
   align-self: flex-start;
