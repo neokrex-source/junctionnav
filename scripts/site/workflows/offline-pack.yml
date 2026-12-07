@@ -1,9 +1,15 @@
 # Builds the offline maps by country (big countries by region) for Asia, from
 # scripts/offline/regions.json: roads for routing, place names, map tiles and ground heights for
-# each, published as the files of a GitHub release "maps-<id>" in the site repository (releases
-# have no size limit; the site has 1 GB). A last step writes the catalog the app reads and starts
-# the Pages deploy, which publishes it with the site under offline/ (and copies the packs marked
-# `site` there too, so the browser can download them).
+# each, published as the files of a GitHub release "maps-<id>" in this repository (releases have
+# no size limit; the site has 1 GB). A last step writes the catalog the app reads and starts the
+# Pages deploy, which publishes it with the site under offline/ (and copies the packs marked
+# `site` there too, so the browser can download them). It runs here, in the public site
+# repository, where Actions minutes are free; it comes from the app's private source.
+#
+# A region this repository has no release for yet is first copied from the repository the maps
+# were published on before (the repository variable MAPS_COPY_FROM, default
+# neokrex-source/junctionnav, while it can be read), so moving the maps here does not mean
+# building them all again; a region it cannot copy is built.
 #
 # Each region rebuilds once a month with fresh OpenStreetMap data, when the builder scripts change
 # (the files that shape a pack; see the key below),
@@ -42,7 +48,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_REPO: ${{ vars.SITE_REPO || github.repository }}
+  SITE_REPO: ${{ github.repository }}
+  COPY_FROM: ${{ vars.MAPS_COPY_FROM || 'neokrex-source/junctionnav' }}
 
 jobs:
   plan:
@@ -84,16 +91,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Token for the site repository
+      - name: Copy from the previous repository
         env:
-          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
-        run: |
-          if [ "${SITE_REPO,,}" = "${GITHUB_REPOSITORY,,}" ]; then echo "GH_TOKEN=${{ github.token }}" >> "$GITHUB_ENV";
-          elif [ -n "$SITE_TOKEN" ]; then echo "GH_TOKEN=$SITE_TOKEN" >> "$GITHUB_ENV";
-          else echo "::error::SITE_TOKEN is needed to publish the maps to $SITE_REPO"; exit 1; fi
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/offline/copy-release.sh "${{ matrix.region }}" "$COPY_FROM"
       - id: fresh
         name: Up to date?
         env:
+          GH_TOKEN: ${{ github.token }}
           KEY: ${{ needs.plan.outputs.key }}
           FORCE: ${{ github.event.inputs.force }}
         run: |
@@ -121,6 +126,8 @@ jobs:
           du -sh "pack-${{ matrix.region }}"
       - name: Publish on the release
         if: steps.fresh.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           bash scripts/offline/publish-release.sh "pack-${{ matrix.region }}" "${{ matrix.region }}" "${{ needs.plan.outputs.key }}"
           mkdir -p "entry/${{ matrix.region }}"

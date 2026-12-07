@@ -1,7 +1,7 @@
-# Collects traffic headlines from Malaysian news feeds every 20 minutes into news.json on the
-# traffic-news branch of the site repository (SITE_REPO: this one, or the public one when this
-# source is private, written with the SITE_TOKEN secret), which the app reads (no key needed).
-# One commit, replaced each run.
+# Collects traffic headlines from Malaysian news feeds every 20 minutes into news.json on this
+# repository's traffic-news branch, which the app reads (no key needed). One commit, replaced each
+# run. It runs here, in the public site repository, where Actions minutes are free; this workflow
+# and the collector come from the app's private source (scripts/site/workflows there).
 name: Traffic news
 
 on:
@@ -39,6 +39,5 @@ jobs:
       - name: Publish to the traffic-news branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          SITE_REPO: ${{ vars.SITE_REPO || 'neokrex-source/junctionnav' }}
-          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
-        run: scripts/site/publish.sh out traffic-news "Traffic news $(date -u +%Y-%m-%dT%H:%MZ)"
+          SITE_REPO: ${{ github.repository }}
+        run: bash scripts/site/publish.sh out traffic-news "Traffic news $(date -u +%Y-%m-%dT%H:%MZ)"

@@ -1,0 +1,123 @@
+# Publishes the website with GitHub Pages (Settings → Pages → Source: GitHub Actions): the app as
+# the private source builds it (pushed to the app branch, after which the source starts this), with
+# the offline maps under offline/ (the catalog from offline-pack.yml, and the packs marked `site`
+# in scripts/offline/regions.json copied from their release so the browser can download them) and
+# the places data under places/ (places.yml). Those two start it again when they have new data.
+# It runs here, in the public site repository; it comes from the app's private source.
+name: Deploy to GitHub Pages
+
+on:
+  repository_dispatch:
+    types: [app]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      ready: ${{ steps.app.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ---- the app, as the private source built it
+      - name: Is the app here yet?
+        id: app
+        run: |
+          if git ls-remote --exit-code --heads origin app >/dev/null; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "::notice::No app build yet (the source pushes it to the app branch); nothing to publish."; fi
+      - uses: actions/checkout@v4
+        if: steps.app.outputs.ready == 'true'
+        with:
+          ref: app
+          path: dist
+      - if: steps.app.outputs.ready == 'true'
+        run: rm -rf dist/.git && du -sh dist
+
+      # ---- offline maps: the catalog of countries (offline-pack.yml), and the packs marked `site`
+      - uses: actions/cache/restore@v4
+        if: steps.app.outputs.ready == 'true'
+        id: catalog
+        with:
+          path: offline-catalog
+          key: offline-catalog-v1-newest
+          restore-keys: offline-catalog-v1-
+      # The Actions cache forgets what has not been used for a week: then the catalog is put
+      # together again from the entry each region's release keeps, and kept in the cache again.
+      - name: The offline maps catalog from the releases
+        if: steps.app.outputs.ready == 'true' && steps.catalog.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p offline-entries
+          for id in $(node -p 'require("./scripts/offline/regions.json").regions.map((r) => r.id).join(" ")'); do
+            gh release download "maps-$id" -R "$GITHUB_REPOSITORY" -p entry.json -D "offline-entries/$id" --clobber 2>/dev/null || true
+          done
+          if ls offline-entries/*/entry.json >/dev/null 2>&1; then
+            mkdir -p offline-catalog
+            node scripts/offline/make-catalog.mjs offline-entries - offline-catalog/catalog.json
+          else
+            echo "::notice::No offline maps on the releases yet."
+          fi
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.ready == 'true' && steps.catalog.outputs.cache-matched-key == '' && hashFiles('offline-catalog/catalog.json') != ''
+        with:
+          path: offline-catalog
+          key: offline-catalog-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Add offline maps to the site
+        if: steps.app.outputs.ready == 'true'
+        run: |
+          if [ -f offline-catalog/catalog.json ]; then
+            node scripts/offline/site-packs.mjs offline-catalog/catalog.json dist/offline
+            du -sh dist/offline
+          else
+            echo "::notice::No offline maps yet; the site is published without them (see the Offline maps workflow)."
+          fi
+
+      # ---- places around you: the newest build in the cache (see the Places workflow)
+      - uses: actions/cache/restore@v4
+        if: steps.app.outputs.ready == 'true'
+        with:
+          path: places-data
+          key: places-v1-newest
+          restore-keys: places-v1-
+      - name: Add the places data to the site
+        if: steps.app.outputs.ready == 'true'
+        run: |
+          if [ -f places-data/manifest.json ]; then
+            cp -r places-data dist/places
+            du -sh dist/places
+            node -e 'const m=require("./places-data/manifest.json");console.log(`::notice title=Places published::${m.count} places in ${Object.keys(m.cells).length} cells, built ${m.built.slice(0,10)} (Overture ${m.sources.overture}, OSM ${m.sources.osm})`)'
+          else
+            echo "::notice::No places data yet; the site is published without it (see the Places workflow)."
+          fi
+          du -sh dist
+
+      - uses: actions/configure-pages@v5
+        if: steps.app.outputs.ready == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.app.outputs.ready == 'true'
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

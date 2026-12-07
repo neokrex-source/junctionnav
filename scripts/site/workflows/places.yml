@@ -5,7 +5,8 @@
 # It runs once a week with the latest Overture release and the day's OpenStreetMap data, when the
 # builder changes, or by hand (Actions → Places → Run workflow), and keeps the result in the
 # Actions cache. The Pages workflow publishes the newest build with the site under places/; the
-# app checks it on the schedule chosen in Settings (monthly by default).
+# app checks it on the schedule chosen in Settings (monthly by default). It runs here, in the
+# public site repository, where Actions minutes are free; it comes from the app's private source.
 # Set the repository variable PLACES to "off" to skip it.
 name: Places
 

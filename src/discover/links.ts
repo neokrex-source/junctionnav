@@ -6,7 +6,7 @@ import type { DiscoverPhoto, SourceLink } from './types';
  * Sent with requests to the Wikimedia APIs, which ask browser apps to name themselves (a
  * browser cannot set User-Agent).
  */
-export const WIKI_HEADERS: Record<string, string> = { 'Api-User-Agent': 'JunctionNav/1.0 (https://github.com/neokrex-source/junctionnav)' };
+export const WIKI_HEADERS: Record<string, string> = { 'Api-User-Agent': 'JunctionNav/1.0 (https://github.com/neokrex-source/junctionnav-site)' };
 
 /** The first of several values ("a;b"), trimmed. */
 const first = (v: string | undefined) => (v ?? '').split(';')[0].trim();

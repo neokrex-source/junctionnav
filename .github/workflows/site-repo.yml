@@ -1,0 +1,46 @@
+# Publishes the public site repository's main branch (the repository variable SITE_REPO, written
+# with the SITE_TOKEN secret, which needs Contents and Workflows: Read and write): its front page,
+# the workflows that run there (scripts/site/workflows: traffic news every 20 minutes, places
+# weekly, offline maps monthly, and the Pages deploy) and the data builders they run, put together
+# by scripts/site/assemble.sh. Those jobs run in the public repository, where Actions minutes are
+# free; the app's source stays here. Each workflow there starts again when its own files change.
+name: Site repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/site/**'
+      - 'scripts/traffic/**'
+      - 'scripts/places/**'
+      - 'scripts/offline/**'
+      - 'src/traffic/roads.ts'
+      - 'src/places/format.ts'
+      - 'src/offline/graphLayout.ts'
+      - 'src/offline/terrainLayout.ts'
+      - '.github/workflows/site-repo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-repo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.SITE_REPO != '' && vars.SITE_REPO != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the site repository together
+        env:
+          SITE_REPO: ${{ vars.SITE_REPO }}
+        run: bash scripts/site/assemble.sh "$RUNNER_TEMP/site-main"
+      - name: Publish its main branch
+        env:
+          SITE_REPO: ${{ vars.SITE_REPO }}
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+        run: bash scripts/site/publish.sh "$RUNNER_TEMP/site-main" main "From the source at ${GITHUB_SHA::7}"

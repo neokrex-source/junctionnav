@@ -100,6 +100,15 @@ jobs:
           key: android-signing-v1
 
       # ---- build
+      - name: Where the site is published
+        env:
+          SITE_REPO: ${{ vars.SITE_REPO || 'neokrex-source/junctionnav' }}
+        run: |
+          # Website mode, the offline maps and the places come from the site, the traffic feed from
+          # its traffic-news branch (these override .env.android).
+          OWNER=${SITE_REPO%%/*}
+          echo "VITE_WEB_APP_URL=https://${OWNER,,}.github.io/${SITE_REPO##*/}/" >> "$GITHUB_ENV"
+          echo "VITE_TRAFFIC_NEWS_URL=https://raw.githubusercontent.com/${SITE_REPO}/traffic-news/news.json" >> "$GITHUB_ENV"
       - name: Build the web app into the Android project
         env:
           VITE_APP_VERSION: ${{ steps.ver.outputs.name }}
@@ -171,8 +180,8 @@ jobs:
             fi
             export GH_TOKEN="$SITE_TOKEN"
             if ! gh api "repos/${SITE_REPO}/branches/main" >/dev/null 2>&1; then
-              mkdir -p front && cp scripts/site/public/README.md front/
-              scripts/site/publish.sh front main "Front page from ${GITHUB_SHA::7}"
+              bash scripts/site/assemble.sh "$RUNNER_TEMP/site-main"
+              bash scripts/site/publish.sh "$RUNNER_TEMP/site-main" main "From the source at ${GITHUB_SHA::7}"
             fi
             AT=(--target main)
           fi

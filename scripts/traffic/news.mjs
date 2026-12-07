@@ -148,7 +148,7 @@ async function fetchFeed(f) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20_000);
   try {
-    const res = await fetch(f.url, { signal: ctrl.signal, headers: { 'User-Agent': 'JunctionNav traffic news (+https://github.com/neokrex-source/junctionnav)', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } });
+    const res = await fetch(f.url, { signal: ctrl.signal, headers: { 'User-Agent': `JunctionNav traffic news (+https://github.com/${process.env.GITHUB_REPOSITORY || 'neokrex-source/junctionnav-site'})`, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return parseFeed(await res.text(), f.name);
   } finally {
