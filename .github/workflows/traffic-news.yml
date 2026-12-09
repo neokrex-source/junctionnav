@@ -1,7 +1,9 @@
 # Collects traffic headlines from Malaysian news feeds every 20 minutes into news.json on this
 # repository's traffic-news branch, which the app reads (no key needed). One commit, replaced each
-# run. It runs here, in the public site repository, where Actions minutes are free; this workflow
-# and the collector come from the app's private source (scripts/site/workflows there).
+# run. It runs where the site is published: in the public site repository (the source's
+# repository variable SITE_REPO, where Actions minutes are free; "Site repository" copies this
+# workflow and the collector there from the app's source), or in the source while SITE_REPO is
+# not set.
 name: Traffic news
 
 on:
@@ -25,6 +27,8 @@ concurrency:
 
 jobs:
   news:
+    # Not in the source once its site is another repository (that one has no SITE_REPO).
+    if: vars.SITE_REPO == '' || vars.SITE_REPO == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

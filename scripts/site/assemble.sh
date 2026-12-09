@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Puts together the public site repository's main branch from this source: its front page, the
-# workflows that run there (scripts/site/workflows: traffic news, places, offline maps and the
-# Pages deploy, where Actions minutes are free) and what they run (the data builders and the few
-# source files they share with the app). Nothing else of the app's source goes there.
+# workflows that run there, where Actions minutes are free (the data jobs: traffic news, places and
+# offline maps, which run here too until SITE_REPO is set; and its own Pages deploy,
+# scripts/site/workflows) and what they run (the data builders and the few source files they share
+# with the app). Nothing else of the app's source goes there.
 #
 #   scripts/site/assemble.sh <folder>
 #
@@ -16,7 +17,7 @@ NAME=${SITE_REPO##*/}
 
 rm -rf "$OUT"
 mkdir -p "$OUT/.github/workflows"
-cp "$ROOT"/scripts/site/workflows/*.yml "$OUT/.github/workflows/"
+cp "$ROOT"/.github/workflows/{traffic-news,places,offline-pack}.yml "$ROOT"/scripts/site/workflows/*.yml "$OUT/.github/workflows/"
 for p in \
   scripts/site/publish.sh \
   scripts/traffic \

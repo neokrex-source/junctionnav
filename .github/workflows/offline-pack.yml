@@ -3,12 +3,13 @@
 # each, published as the files of a GitHub release "maps-<id>" in this repository (releases have
 # no size limit; the site has 1 GB). A last step writes the catalog the app reads and starts the
 # Pages deploy, which publishes it with the site under offline/ (and copies the packs marked
-# `site` there too, so the browser can download them). It runs here, in the public site
-# repository, where Actions minutes are free; it comes from the app's private source.
+# `site` there too, so the browser can download them). It runs where the site is published: in the
+# public site repository (the source's repository variable SITE_REPO, where Actions minutes are
+# free; "Site repository" copies it there), or in the source while SITE_REPO is not set.
 #
-# A region this repository has no release for yet is first copied from the repository the maps
-# were published on before (the repository variable MAPS_COPY_FROM, default
-# neokrex-source/junctionnav, while it can be read), so moving the maps here does not mean
+# A region the site repository has no release for yet is first copied from the repository the
+# maps were published on before (the repository variable MAPS_COPY_FROM, default
+# neokrex-source/junctionnav, while it can be read), so moving the maps there does not mean
 # building them all again; a region it cannot copy is built.
 #
 # Each region rebuilds once a month with fresh OpenStreetMap data, when the builder scripts change
@@ -53,7 +54,7 @@ env:
 
 jobs:
   plan:
-    if: vars.OFFLINE_MAPS != 'off'
+    if: vars.OFFLINE_MAPS != 'off' && (vars.SITE_REPO == '' || vars.SITE_REPO == github.repository)
     runs-on: ubuntu-latest
     outputs:
       regions: ${{ steps.list.outputs.regions }}

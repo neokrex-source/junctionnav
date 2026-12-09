@@ -1,9 +1,10 @@
 # Publishes the public site repository's main branch (the repository variable SITE_REPO, written
 # with the SITE_TOKEN secret, which needs Contents and Workflows: Read and write): its front page,
-# the workflows that run there (scripts/site/workflows: traffic news every 20 minutes, places
-# weekly, offline maps monthly, and the Pages deploy) and the data builders they run, put together
-# by scripts/site/assemble.sh. Those jobs run in the public repository, where Actions minutes are
-# free; the app's source stays here. Each workflow there starts again when its own files change.
+# the workflows that run there (traffic news every 20 minutes, places weekly, offline maps monthly,
+# which stop running here once SITE_REPO is set, and its Pages deploy from scripts/site/workflows)
+# and the data builders they run, put together by scripts/site/assemble.sh. Those jobs run in the
+# public repository, where Actions minutes are free; the app's source stays here. Each workflow
+# there starts again when its own files change.
 name: Site repository
 
 on:
@@ -18,6 +19,9 @@ on:
       - 'src/places/format.ts'
       - 'src/offline/graphLayout.ts'
       - 'src/offline/terrainLayout.ts'
+      - '.github/workflows/traffic-news.yml'
+      - '.github/workflows/places.yml'
+      - '.github/workflows/offline-pack.yml'
       - '.github/workflows/site-repo.yml'
   workflow_dispatch:
 
