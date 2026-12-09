@@ -113,6 +113,8 @@ jobs:
           key: offline-catalog-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Add offline maps to the site
         if: steps.where.outputs.here == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }} # site-packs.mjs downloads the packs marked `site` with gh
         run: |
           if [ -f offline-catalog/catalog.json ]; then
             node scripts/offline/site-packs.mjs offline-catalog/catalog.json dist/offline
