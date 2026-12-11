@@ -11,7 +11,8 @@
  */
 import { angleDiff, destination, Polyline, type LngLat } from '../geo/geo';
 import { avoidList, labelRoutes, sameRoute } from '../routing/osrm';
-import type { Avoid, Intersection, Lane, Leg, ManeuverType, Modifier, Route, RouteRequest, RouteResult, Router, Step } from '../routing/types';
+import type { Avoid, Intersection, Lane, Leg, ManeuverType, Modifier, Route, RouteRequest, RouteResult, Router, RouteTraffic, Step } from '../routing/types';
+import type { IncidentKind, Magnitude } from '../traffic/types';
 import { TomTomError, ttEither, TT_BASE } from './http';
 
 /* ------------------------------------------------------------------ TomTom's answer */
@@ -52,6 +53,10 @@ export interface TtSection {
   delayInSeconds?: number;
   /** On SPEED_LIMIT sections: the legal limit. */
   maxSpeedLimitInKmh?: number;
+  /** On TRAFFIC sections: JAM, ROAD_WORK, ROAD_CLOSURE or OTHER. */
+  simpleCategory?: string;
+  /** On TRAFFIC sections: 0 unknown, 1 minor, 2 moderate, 3 major, 4 undefined (closures). */
+  magnitudeOfDelay?: number;
 }
 
 export interface TtRoute {
@@ -375,6 +380,19 @@ function toRoute(r: TtRoute, provider: string): Route {
     .filter((x) => x.s1 > x.s0)
     .sort((a, b) => a.s0 - b.s0);
 
+  // The traffic it counted, stretch by stretch (a closure can be a single point).
+  const traffic: RouteTraffic[] = (r.sections ?? [])
+    .filter((x) => x.sectionType === 'TRAFFIC')
+    .map((x) => ({
+      s0: sAt(x.startPointIndex),
+      s1: sAt(x.endPointIndex),
+      kind: TRAFFIC_KIND[x.simpleCategory ?? ''] ?? 'other',
+      magnitude: TRAFFIC_MAGNITUDE[x.magnitudeOfDelay ?? 0] ?? 'unknown',
+      delay: Math.max(0, x.delayInSeconds ?? 0),
+    }))
+    .filter((x) => x.s1 >= x.s0)
+    .sort((a, b) => a.s0 - b.s0);
+
   const legs: Leg[] = r.legs.map((leg, i) => ({ distance: leg.summary.lengthInMeters, duration: leg.summary.travelTimeInSeconds, endS: i === r.legs.length - 1 ? line.length : sAt(legEnds[i]) }));
   const tollDistance = lengthOf('toll');
   const motorwayDistance = lengthOf('motorway');
@@ -406,8 +424,13 @@ function toRoute(r: TtRoute, provider: string): Route {
     trafficDelay: Math.max(0, r.summary.trafficDelayInSeconds ?? 0),
     ...(tollGates.length ? { tollGates } : {}),
     ...(speedLimits.length ? { speedLimits } : {}),
+    ...(traffic.length ? { traffic } : {}),
   };
 }
+
+/** TomTom's traffic section categories as the app's incident kinds. */
+const TRAFFIC_KIND: Record<string, IncidentKind> = { JAM: 'jam', ROAD_WORK: 'roadworks', ROAD_CLOSURE: 'closure', OTHER: 'other' };
+const TRAFFIC_MAGNITUDE: Magnitude[] = ['unknown', 'minor', 'moderate', 'major', 'undefined'];
 
 /* ------------------------------------------------------------------ arriving in a direction */
 

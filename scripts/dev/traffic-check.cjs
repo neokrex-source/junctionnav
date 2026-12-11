@@ -234,6 +234,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('2-route-cards');
   check('route cards show traffic', cards.length === 2 && cards.every((c) => c.traffic), cards);
   check('slow route shows its delay', /\+13 min/.test(cards[0]?.traffic ?? ''), cards[0]);
+  // Only the chosen route's traffic on the map: its incidents (the live ones around it here),
+  // no congestion colours and nothing on the other roads or the other route.
+  const routeScreen = () =>
+    page.evaluate(() => {
+      const t = window.__app.trafficLayer;
+      return {
+        flow: window.__app.map.map.getLayoutProperty('traffic-flow', 'visibility'),
+        see: window.__app.map.map.getPaintProperty('route-line', 'line-opacity'),
+        lines: t.linesFC().features.length,
+        icons: t.iconsFC().features.map((f) => f.properties.id).sort(),
+        edges: t.routeFC().features.map((f) => f.properties.id).sort(),
+      };
+    });
+  await page.waitForFunction(() => window.__app.trafficLayer.iconsFC().features.length >= 2, null, { timeout: 15_000 }).catch(() => {});
+  const plan = await routeScreen();
+  check('route screen: no congestion colours, the route solid', plan.flow === 'none' && plan.see === 1, plan);
+  check("route screen: only the chosen route's incidents", plan.lines === 0 && plan.icons.join() === 'acc-1,jam-1' && plan.edges.join() === 'acc-1,jam-1', plan);
+  // The other route, with the traffic TomTom counted when it planned it (none live on it).
+  const altId = await page.evaluate(() => {
+    const app = window.__app;
+    const alt = app.routes[1];
+    alt.traffic = [{ s0: 2000, s1: 3000, kind: 'jam', magnitude: 'major', delay: 300 }];
+    app.selectRoute(1);
+    return alt.id;
+  });
+  await sleep(600);
+  const other = await routeScreen();
+  check('choosing the other route shows its own traffic instead, as planned', other.icons.join() === `route:${altId}:0` && other.edges.join() === `route:${altId}:0` && other.lines === 0, other);
+  const altPt = await page.evaluate(() => {
+    const app = window.__app;
+    const at = app.routes[1].line.pointAt(2000);
+    app.map.map.jumpTo({ center: at, zoom: 15, bearing: 0, pitch: 0 });
+    return at;
+  });
+  await sleep(1200);
+  const altXY = await page.evaluate((c) => window.__app.map.map.project(c), altPt);
+  await page.mouse.click(altXY.x, altXY.y);
+  await page.waitForSelector('.traffic-pop', { timeout: 5000 }).catch(() => {});
+  const altPop = await page.evaluate(() => document.querySelector('.traffic-pop .tp')?.textContent ?? null);
+  await shot('2b-other-route-traffic');
+  check("tapping the planned traffic shows what it is and where", /5 min/.test(altPop ?? '') && /Jalan Ampang/.test(altPop ?? ''), altPop);
+  await page.evaluate(() => window.__app.selectRoute(0));
+  await sleep(300);
+  const backTo = await routeScreen();
+  check('and back on the first route, its own again', backTo.icons.join() === 'acc-1,jam-1', backTo);
 
   // ---- driving: chip, warning, arrival with traffic, faster route
   await page.evaluate(() => {
@@ -425,29 +470,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // A new drive on the same route (the car is held near the start, where both routes run together).
   await page.evaluate(() => window.__app.endNav());
   await page.waitForFunction(() => window.__app.routes.length === 2 && !window.__app.routesLoading, null, { timeout: 20_000 });
-  // After the drive the whole picture is back: congestion colours, the route see-through, and the
-  // incidents off the route.
-  const back = await page.evaluate(() => ({
-    flow: window.__app.map.map.getLayoutProperty('traffic-flow', 'visibility'),
-    see: window.__app.map.map.getPaintProperty('route-line', 'line-opacity'),
-    icons: window.__app.trafficLayer.iconsFC().features.map((f) => f.properties.id).sort(),
-  }));
-  check('after the drive: congestion colours and the route see-through again', back.flow === 'visible' && back.see === 0.5, back);
-  check('after the drive: the incidents off the route are back', back.icons.includes('cl-1'), back);
-  // ---- an incident popup on the map (one off the route, now that they show again)
-  await page.evaluate(([c]) => {
-    const m = window.__app.map;
-    m.isFollowing && (m.following = false);
-    m.map.jumpTo({ center: c, zoom: 15, bearing: 0, pitch: 0 });
-  }, [P(-1500, 2000)]);
-  await sleep(1200);
-  const pt = await page.evaluate(([c]) => window.__app.map.map.project(c), [P(-1500, 2000)]);
-  await page.mouse.click(pt.x, pt.y);
-  await page.waitForSelector('.traffic-pop', { timeout: 5000 }).catch(() => {});
-  const pop = await page.evaluate(() => document.querySelector('.traffic-pop .tp')?.textContent ?? null);
-  await shot('5-incident-popup');
-  check('tapping an incident shows what it is', /Road closed/.test(pop ?? ''), pop);
-
+  // Back on the route screen: still only the chosen route's traffic.
+  const afterDrive = await routeScreen();
+  check("after the drive the route screen shows only the chosen route's traffic", afterDrive.flow === 'none' && afterDrive.icons.join() === 'acc-1,jam-1' && afterDrive.lines === 0, afterDrive);
   await page.evaluate(() => {
     const app = window.__app;
     app.selectRoute(0);
@@ -500,6 +525,35 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await sleep(2500);
   await shot('7-night');
+
+  // ---- browsing again: the whole picture is back (congestion colours, the incidents off the route)
+  await page.evaluate(() => window.__app.endNav());
+  await page.waitForFunction(() => window.__app.routes.length === 2 && !window.__app.routesLoading, null, { timeout: 20_000 }).catch(() => {});
+  await page.evaluate(() => {
+    window.__app.closeDirections();
+    window.__app.setView('browse');
+  });
+  await sleep(500);
+  const back = await page.evaluate(() => ({
+    flow: window.__app.map.map.getLayoutProperty('traffic-flow', 'visibility'),
+    see: window.__app.map.map.getPaintProperty('route-line', 'line-opacity'),
+    icons: window.__app.trafficLayer.iconsFC().features.map((f) => f.properties.id).sort(),
+  }));
+  check('browsing: congestion colours and the incidents everywhere again', back.flow === 'visible' && back.see === 0.5 && back.icons.includes('cl-1'), back);
+  // ---- an incident popup on the map (one off any route)
+  await page.evaluate(([c]) => {
+    const m = window.__app.map;
+    m.isFollowing && (m.following = false);
+    m.map.jumpTo({ center: c, zoom: 15, bearing: 0, pitch: 0 });
+  }, [P(-1500, 2000)]);
+  await sleep(1200);
+  const pt = await page.evaluate(([c]) => window.__app.map.map.project(c), [P(-1500, 2000)]);
+  await page.mouse.click(pt.x, pt.y);
+  await page.waitForSelector('.traffic-pop', { timeout: 5000 }).catch(() => {});
+  const pop = await page.evaluate(() => document.querySelector('.traffic-pop .tp')?.textContent ?? null);
+  await shot('5-incident-popup');
+  check('tapping an incident shows what it is', /Road closed/.test(pop ?? ''), pop);
+
   check('no page errors', !errors.filter((e) => !/Failed to load resource|ERR_FAILED|net::/.test(e)).length, errors.slice(0, 8));
   console.log('calls', calls);
   writeFileSync(join(OUT, 'results.json'), JSON.stringify({ results, calls, errors }, null, 1));

@@ -40,6 +40,37 @@ export function incidentsOnRoute(route: Route, incidents: Incident[], fromS = 0,
   return out.sort((a, b) => a.s - b.s);
 }
 
+/**
+ * The traffic along a route on offer, before the drive: the live incidents known around it that
+ * lie on it, and wherever none does, the traffic the router counted when it planned it (the
+ * whole way, TomTom's routes). Sorted along the route; the stretches carry the road they start
+ * on, for the popup.
+ */
+export function plannedTraffic(route: Route, incidents: Incident[]): RouteIncident[] {
+  const live = incidentsOnRoute(route, incidents);
+  const out = [...live];
+  (route.traffic ?? []).forEach((t, k) => {
+    // The same jam reported both ways: the live one, with its description.
+    if (live.some((i) => i.s < t.s1 + 100 && t.s0 < i.endS + 100)) return;
+    const st = [...route.steps].reverse().find((x) => x.s <= t.s0 + 1);
+    const road = st?.name || st?.ref || '';
+    out.push({
+      id: `route:${route.id}:${k}`,
+      kind: t.kind,
+      magnitude: t.magnitude,
+      delay: t.delay,
+      length: t.s1 - t.s0,
+      description: '',
+      ...(road ? { from: road } : {}),
+      roads: road ? [road] : [],
+      geometry: t.s1 > t.s0 ? route.line.slice(t.s0, t.s1) : [route.line.pointAt(t.s0)],
+      s: t.s0,
+      endS: t.s1,
+    });
+  });
+  return out.sort((a, b) => a.s - b.s);
+}
+
 function bearingOf(a: LngLat, b: LngLat): number {
   const r = Math.PI / 180;
   const y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);

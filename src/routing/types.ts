@@ -1,4 +1,15 @@
 import type { LngLat, Polyline } from '../geo/geo';
+import type { IncidentKind, Magnitude } from '../traffic/types';
+
+/** A stretch of a route with traffic, as the router reported it when planning (metres along it). */
+export interface RouteTraffic {
+  s0: number;
+  s1: number;
+  kind: IncidentKind;
+  magnitude: Magnitude;
+  /** Extra time against free flow, seconds. */
+  delay: number;
+}
 
 export type ManeuverType =
   | 'depart'
@@ -115,6 +126,11 @@ export interface Route {
   tollGates?: { s: number; at: LngLat; name?: string }[];
   /** Legal speed limits the router itself reported (TomTom does), km/h by stretch of route. */
   speedLimits?: { s0: number; s1: number; kmh: number }[];
+  /**
+   * The traffic the router counted when it planned the route (TomTom's traffic sections): the
+   * slow, jammed and closed stretches, the whole way. The route screen shows them.
+   */
+  traffic?: RouteTraffic[];
   /**
    * Moved onto the map's roads (src/routing/align.ts): all of it, or only where the map's roads
    * were loaded in time ('partial'; the rest follows when they are).

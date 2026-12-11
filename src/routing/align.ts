@@ -623,6 +623,7 @@ export async function alignRoute(route: Route, roads: RoadSet, pause?: () => Pro
     return { ...g, s, at: line.pointAt(s) };
   });
   const speedLimits = route.speedLimits?.map((x) => ({ ...x, s0: map(x.s0), s1: map(x.s1) })).filter((x) => x.s1 > x.s0);
+  const traffic = route.traffic?.map((x) => ({ ...x, s0: map(x.s0), s1: map(x.s1) })).filter((x) => x.s1 >= x.s0);
   return {
     ...route,
     geometry: res.coords,
@@ -631,6 +632,7 @@ export async function alignRoute(route: Route, roads: RoadSet, pause?: () => Pro
     legs,
     ...(tollGates ? { tollGates } : {}),
     ...(speedLimits ? { speedLimits } : {}),
+    ...(traffic ? { traffic } : {}),
     aligned: res.unknown > 0.002 ? 'partial' : 'full',
   };
 }

@@ -271,10 +271,11 @@ describe('a route lined up with the map', () => {
       avoidApplied: [],
       provider: 'TomTom',
       tollGates: [{ s: 800, at: line.pointAt(800) }],
+      traffic: [{ s0: 200, s1: 600, kind: 'jam', magnitude: 'moderate', delay: 90 }],
     };
   }
 
-  it('moves the maneuvers, legs and toll gates with it', async () => {
+  it('moves the maneuvers, legs, toll gates and traffic with it', async () => {
     const road: XY[] = [
       [0, 0],
       [1000, 0],
@@ -290,6 +291,9 @@ describe('a route lined up with the map', () => {
     expect(distTo(a.steps[1].location, road)).toBeLessThan(0.3);
     expect(a.tollGates![0].s).toBeCloseTo(800, 0);
     expect(distTo(a.tollGates![0].at, road)).toBeLessThan(0.3);
+    expect(a.traffic![0].s0).toBeCloseTo(200, 0);
+    expect(a.traffic![0].s1).toBeCloseTo(600, 0);
+    expect(a.traffic![0].kind).toBe('jam');
     // Unchanged otherwise.
     expect(r.geometry[0][1]).not.toBe(a.geometry[0][1]);
     expect(a.summary).toBe('Jalan Test');

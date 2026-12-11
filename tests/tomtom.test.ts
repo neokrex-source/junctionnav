@@ -283,6 +283,31 @@ describe('TomTom router', () => {
     expect(normalizeTomTom({ routes: [sampleRoute().route] })[0].speedLimits).toBeUndefined();
   });
 
+  it('keeps the traffic TomTom counted on the route, stretch by stretch', () => {
+    const { route, at } = sampleRoute();
+    route.sections!.push(
+      { startPointIndex: at[1], endPointIndex: at[2], sectionType: 'TRAFFIC', simpleCategory: 'JAM', magnitudeOfDelay: 3, delayInSeconds: 540 },
+      { startPointIndex: 0, endPointIndex: at[1], sectionType: 'TRAFFIC', simpleCategory: 'ROAD_WORK', magnitudeOfDelay: 1, delayInSeconds: 30 },
+      { startPointIndex: at[3], endPointIndex: at[3], sectionType: 'TRAFFIC', simpleCategory: 'ROAD_CLOSURE', magnitudeOfDelay: 4 },
+      { startPointIndex: at[2], endPointIndex: at[3], sectionType: 'TRAFFIC', simpleCategory: 'SOMETHING_NEW' },
+    );
+    const r = normalizeTomTom({ routes: [route] })[0];
+    // With the sample's own section (a delay, no category) among them.
+    expect(r.traffic?.map((x) => [x.kind, x.magnitude, x.delay])).toEqual([
+      ['roadworks', 'minor', 30],
+      ['other', 'unknown', 120],
+      ['jam', 'major', 540],
+      ['other', 'unknown', 0],
+      ['closure', 'undefined', 0],
+    ]);
+    expect(r.traffic![0].s0).toBe(0);
+    expect(r.traffic![2].s0).toBeCloseTo(r.traffic![0].s1, 3);
+    expect(r.traffic![4].s1).toBe(r.traffic![4].s0);
+    const without = sampleRoute().route;
+    without.sections = without.sections!.filter((x) => x.sectionType !== 'TRAFFIC');
+    expect(normalizeTomTom({ routes: [without] })[0].traffic).toBeUndefined();
+  });
+
   it('asks again without speed limits when the request with them is refused, and remembers', async () => {
     const urls: string[] = [];
     const { route } = sampleRoute();

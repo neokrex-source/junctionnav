@@ -4,8 +4,9 @@
  * the stretches that are slow or closed, so the route keeps its own colours (orange through
  * junctions) and the traffic shows beside it. Tapping an icon shows what it is.
  *
- * While driving (route only) just the route's own traffic shows: its edge and its icons. The
- * congestion colours (the tiles are not even asked for then) and the incidents on other roads go.
+ * While driving or choosing a route (route only) just that route's own traffic shows: its edge
+ * and its icons. The congestion colours (the tiles are not even asked for then) and the incidents
+ * on other roads go.
  *
  * The layers live in sources named traffic-*, which the map's own tile watchdog leaves out: a
  * traffic tile that fails says nothing about the map.
@@ -204,7 +205,7 @@ export class TrafficLayer {
   private all: Incident[] = [];
   private onRoute: RouteIncident[] = [];
   private route: Route | null = null;
-  /** Only the route's own traffic, none on the other roads (driving). */
+  /** Only the route's own traffic, none on the other roads (driving, choosing a route). */
   private routeOnly = false;
   private popup: maplibregl.Popup | null = null;
   /** Flow tiles that arrived and failed since the address last changed. */
@@ -260,8 +261,10 @@ export class TrafficLayer {
     }
   }
 
-  /** All incidents in view, those on the route being driven (with where they are along it), and that route. */
+  /** All incidents in view, those on the route (with where they are along it), and that route. */
   setIncidents(all: Incident[], onRoute: RouteIncident[], route: Route | null) {
+    // Another route chosen: what the popup shows may not be on it.
+    if (route !== this.route && this.routeOnly) this.popup?.remove();
     this.all = all;
     this.onRoute = onRoute;
     this.route = route;
@@ -270,8 +273,9 @@ export class TrafficLayer {
   }
 
   /**
-   * Only the traffic on the route being driven (its coloured edge and icons), none on the other
-   * roads: no congestion colours and no incidents off the route. Off again for the whole picture.
+   * Only the traffic on the route (being driven, or chosen before the drive): its coloured edge
+   * and icons, none on the other roads: no congestion colours and no incidents off the route.
+   * Off again for the whole picture.
    */
   setRouteOnly(on: boolean) {
     if (on === this.routeOnly) return;

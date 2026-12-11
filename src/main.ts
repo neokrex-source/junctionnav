@@ -100,7 +100,7 @@ import { tollSvg } from './ui/tollIcon';
 import { cameraSvg } from './ui/cameraIcon';
 import { SpeedMeter } from './ui/speedMeter';
 import { fasterAlternative, TrafficService } from './traffic/service';
-import { incidentDelayAhead, routeTimeFrom, trafficRemaining } from './traffic/onRoute';
+import { incidentDelayAhead, plannedTraffic, routeTimeFrom, trafficRemaining } from './traffic/onRoute';
 import { clearSpeech, etaChangeSpeech, fasterSpeech, kindName, minutes, nearSpeech, newsKindName, newsSpeech, summarySpeech, tt, warningSpeech, worthWarning } from './traffic/texts';
 import { roadName } from './traffic/roads';
 import { TomTomGate } from './tomtom/gate';
@@ -2633,6 +2633,7 @@ class App {
     if (!dest) {
       this.routes = [];
       this.map.clearRoutes();
+      this.drawTraffic();
       this.renderSheet();
       return;
     }
@@ -2676,6 +2677,7 @@ class App {
       void this.loadPlanTraffic(this.routes, ctrl.signal);
       this.finishAlignment(this.routes);
       this.map.showRoutes(this.routes, 0);
+      this.drawTraffic();
       // Not while a point is being placed on the map: the map stays where it is.
       if ((this.view as View) === 'directions') this.map.fit(routeBounds(this.routes), this.overviewPadding());
       if (!this.demo) this.places.addRecent(dest);
@@ -2683,6 +2685,7 @@ class App {
       if ((err as Error).name === 'AbortError') return;
       this.routes = [];
       this.map.clearRoutes();
+      this.drawTraffic();
       this.routeErr = (err as Error).message;
     } finally {
       if (this.routeAbort === ctrl) this.routesLoading = false;
@@ -2695,6 +2698,7 @@ class App {
     if (this.view !== 'directions' || !this.routes[idx]) return;
     this.selected = idx;
     this.map.showRoutes(this.routes, idx);
+    this.drawTraffic();
     this.renderSheet();
   }
 
@@ -4804,7 +4808,10 @@ class App {
       const i = this.routes.indexOf(from);
       if (i < 0) return;
       this.routes[i] = to;
-      if (this.view === 'directions') this.map.showRoutes(this.routes, this.selected);
+      if (this.view === 'directions') {
+        this.map.showRoutes(this.routes, this.selected);
+        this.drawTraffic();
+      }
       return;
     }
     if (this.alts.includes(from)) this.setAlts(this.alts.map((a) => (a === from ? to : a)));
@@ -4947,18 +4954,44 @@ class App {
   }
 
   /**
-   * Live traffic on the map, when it is on (not in the demo or the preview): while driving only
-   * the route's own (its slow or closed stretches and their icons), otherwise the congestion
-   * colours on every road and the incidents in view as well.
+   * Live traffic on the map, when it is on (not in the demo or the preview): while driving or
+   * choosing a route only that route's own (its slow or closed stretches and their icons),
+   * otherwise the congestion colours on every road and the incidents in view as well.
    */
   private syncTrafficFlow() {
     const on = !ARTIFACT && !this.demo && this.traffic.live;
-    const driving = this.view === 'nav';
+    const routeOnly = this.view === 'nav' || this.view === 'directions';
     this.trafficLayer.setFlow(on ? this.traffic.tomtom.flowTiles(this.flowVariant, isNight(this.settings)) : null);
-    this.trafficLayer.setRouteOnly(driving);
-    // The congestion colours show through the route line (driving, there are none under it).
-    this.map.setRouteSeeThrough(on && !driving);
-    if (!on) this.trafficLayer.setIncidents([], [], null);
+    this.trafficLayer.setRouteOnly(routeOnly);
+    // The congestion colours show through the route line (route only, there are none under it).
+    this.map.setRouteSeeThrough(on && !routeOnly);
+    this.drawTraffic();
+  }
+
+  /**
+   * The incidents on the map: while driving, those on the route (live, ahead of the car); on the
+   * route screen, those along the route chosen (what TomTom counted when it planned it, and the
+   * live incidents known around it); and all of them in view, for the rest.
+   */
+  private drawTraffic() {
+    if (ARTIFACT || this.demo || !this.traffic.live) return this.trafficLayer.setIncidents([], [], null);
+    if (this.view === 'nav') {
+      const route = this.engine.route;
+      return this.trafficLayer.setIncidents(this.traffic.incidents, route ? this.traffic.onRoute : [], route);
+    }
+    const chosen = (this.view === 'directions' && this.routes[this.selected]) || null;
+    this.trafficLayer.setIncidents(this.traffic.incidents, chosen ? this.chosenRouteTraffic(chosen) : [], chosen);
+  }
+
+  /** The last route screen traffic worked out, kept while neither the route nor the incidents change. */
+  private chosenTraffic: { route: Route; incidents: Incident[]; along: RouteIncident[] } | null = null;
+
+  private chosenRouteTraffic(route: Route): RouteIncident[] {
+    const c = this.chosenTraffic;
+    if (c && c.route === route && c.incidents === this.traffic.incidents) return c.along;
+    const along = plannedTraffic(route, this.traffic.incidents);
+    this.chosenTraffic = { route, incidents: this.traffic.incidents, along };
+    return along;
   }
 
   /** Browsing the map: the incidents in view. */
@@ -4971,8 +5004,7 @@ class App {
   /** New traffic (incidents, travel times, news): map, arrival time, traffic chip, faster route, lists. */
   private onTraffic() {
     const route = this.view === 'nav' ? this.engine.route : null;
-    const live = !ARTIFACT && !this.demo && this.traffic.live;
-    this.trafficLayer.setIncidents(live ? this.traffic.incidents : [], live && route ? this.traffic.onRoute : [], route);
+    this.drawTraffic();
     const p = this.engine.progress;
     if (route && p) {
       this.paintEta(p);

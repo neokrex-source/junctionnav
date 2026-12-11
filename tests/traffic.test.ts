@@ -3,7 +3,7 @@ import { LocalFrame, type LngLat } from '../src/geo/geo';
 import { normalizeOsrm, type OsrmResponse } from '../src/routing/osrm';
 import type { Route } from '../src/routing/types';
 import { parseNews } from '../src/traffic/news';
-import { boxAhead, incidentDelayAhead, incidentsOnRoute, newsForRoute, pointsAhead, routeTimeFrom, trafficRemaining } from '../src/traffic/onRoute';
+import { boxAhead, incidentDelayAhead, incidentsOnRoute, newsForRoute, plannedTraffic, pointsAhead, routeTimeFrom, trafficRemaining } from '../src/traffic/onRoute';
 import { roadName, roadsInText, roadsOfSteps } from '../src/traffic/roads';
 import { fasterAlternative, TrafficService, type AltEta } from '../src/traffic/service';
 import { bboxArea, kindOf, normalizeIncident, TomTomTraffic } from '../src/traffic/tomtom';
@@ -149,6 +149,29 @@ describe('incidents on the route', () => {
     expect(pts.length).toBeLessThanOrEqual(11);
     expect(pts[0]).toEqual(r.line.pointAt(1000));
     expect(pts[pts.length - 1]).toEqual(r.line.pointAt(r.line.length));
+  });
+
+  it('shows a route on offer with the traffic it was planned with, live incidents first', () => {
+    const planned: Route = {
+      ...route([[0, 0], [0, 5000]], 'Jalan Tun Razak'),
+      traffic: [
+        { s0: 1900, s1: 2600, kind: 'jam', magnitude: 'major', delay: 420 },
+        { s0: 3500, s1: 4000, kind: 'roadworks', magnitude: 'minor', delay: 60 },
+        { s0: 4500, s1: 4500, kind: 'closure', magnitude: 'undefined', delay: 0 },
+      ],
+    };
+    // The same jam reported live: the live one stays, the planned one goes.
+    const list = plannedTraffic(planned, [inc('live jam', [P(5, 2000), P(5, 2500)]), inc('elsewhere', [P(400, 1000), P(400, 1500)])]);
+    expect(list.map((i) => i.id)).toEqual(['live jam', `route:${planned.id}:1`, `route:${planned.id}:2`]);
+    const works = list[1];
+    expect(works).toMatchObject({ kind: 'roadworks', magnitude: 'minor', delay: 60, s: 3500, endS: 4000, length: 500, from: 'Jalan Tun Razak' });
+    expect(works.geometry[0][1]).toBeCloseTo(P(0, 3500)[1], 6);
+    // A closure at a point still has somewhere to be.
+    expect(list[2].geometry).toHaveLength(1);
+    // Without live incidents, all of the planned traffic.
+    expect(plannedTraffic(planned, []).map((i) => i.kind)).toEqual(['jam', 'roadworks', 'closure']);
+    // A route planned without traffic has only the live incidents on it.
+    expect(plannedTraffic(r, [inc('live jam', [P(5, 2000), P(5, 2500)])]).map((i) => i.id)).toEqual(['live jam']);
   });
 
   it('counts the time down as the car drives', () => {
