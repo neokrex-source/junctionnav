@@ -47,6 +47,7 @@ export class JunctionPanel {
   private opts: PanelShowOptions | null = null;
   private ro: ResizeObserver;
   private lastSignWidth = 0;
+  private lastSignCompact = false;
   private size: JvSize = '1:3';
   private sizeBtn: HTMLButtonElement;
 
@@ -176,14 +177,18 @@ export class JunctionPanel {
     const count = Math.max(1, signs.length);
     const compact = this.el.dataset.compact === 'true';
     const gap = compact ? 6 : 10;
-    // Keep signs inside the sky band so the split itself stays visible: the tallest sign may use
-    // about half the view's height. A short, wide view keeps them to the sides of the split.
-    const ratio = Math.max(0.3, ...signs.map((sp) => signHeight(sp, theme, 200, { highlight: sp.taken && count > 1 }) / 200));
-    const maxByHeight = (box.height * (compact ? 0.5 : 0.46)) / ratio;
+    // Keep signs inside the sky band so the split and the ways off it stay visible: the tallest
+    // sign may use about half the view's height, a little over a third in a small view, where
+    // each sign also names its first two destinations only. A short, wide view keeps them to the
+    // sides of the split.
+    const maxPlaces = compact ? 2 : undefined;
+    const ratio = Math.max(0.3, ...signs.map((sp) => signHeight(sp, theme, 200, { highlight: sp.taken && count > 1, maxPlaces }) / 200));
+    const maxByHeight = (box.height * (compact ? 0.38 : 0.46)) / ratio;
     const share = count === 1 ? (compact ? 0.4 : 0.46) : compact ? 0.33 : 0.45;
     const w = Math.round(Math.max(90, Math.min(300, maxByHeight, (box.width - (compact ? 44 : 60) - gap * (count - 1)) / count, box.width * share)));
-    if (w === this.lastSignWidth && this.signsEl.childElementCount === signs.length) return;
+    if (w === this.lastSignWidth && compact === this.lastSignCompact && this.signsEl.childElementCount === signs.length) return;
     this.lastSignWidth = w;
+    this.lastSignCompact = compact;
     this.signsEl.innerHTML = '';
     this.signsEl.dataset.count = String(signs.length);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -192,6 +197,7 @@ export class JunctionPanel {
         highlight: sp.taken && signs.length > 1,
         accent: this.opts?.accent,
         arrowLeft: signs.length > 1 ? i === 0 : undefined,
+        maxPlaces,
       });
       c.className = `jv-sign${sp.taken ? ' is-taken' : ''}`;
       c.setAttribute('role', 'img');

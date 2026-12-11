@@ -260,6 +260,8 @@ export interface DrawSignOptions {
   accent?: string;
   /** Put the arrow on the left (signs for left-hand branches). */
   arrowLeft?: boolean;
+  /** At most this many destinations (the first ones), for a small view. */
+  maxPlaces?: number;
   dryRun?: boolean;
 }
 
@@ -279,7 +281,7 @@ export function drawSign(
   const shieldH = w * 0.105;
   const lineSize = w * 0.098;
   const lineGap = lineSize * 0.22;
-  const places = spec.places.length ? spec.places : spec.refs.length ? [] : [''];
+  const places = spec.places.length ? spec.places.slice(0, opts.maxPlaces ?? spec.places.length) : spec.refs.length ? [] : [''];
   const textH = places.length * lineSize + Math.max(0, places.length - 1) * lineGap;
   const shieldsRow = spec.refs.length ? shieldH + (places.length ? pad * 0.6 : 0) : 0;
   const contentH = Math.max(arrowS, shieldsRow + textH);

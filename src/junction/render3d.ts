@@ -11,7 +11,7 @@ import { signCanvas, type SignTheme } from './signs';
 import { buildSurroundings, surroundPalette } from './surroundRender';
 import { inTheme } from '../theme/tint';
 import { motionOk, PULSE_PERIOD, PULSE_SPEED, pulseTexture } from './pulse';
-import { aheadWeight, cameraHeight, frameFocus, splitWeight, zoomFor, type FocusPoint } from './framing';
+import { aheadWeight, cameraHeight, forkWindow, frameFocus, splitWeight, zoomFor, type FocusPoint } from './framing';
 
 export interface JvPalette {
   skyTop: string;
@@ -140,7 +140,11 @@ export function jvPalette(night: boolean): JvPalette {
 export const CAM_NEAR = 40;
 /** The furthest the camera stands back (the approach is drawn a little further). */
 export const CAM_FAR = 320;
-const GANTRY_S = -8;
+/**
+ * The gantry stands this far before the split (metres): far enough that, from the camera over the
+ * car, its signs sit below the split in the view rather than in front of the ways parting there.
+ */
+const GANTRY_S = -50;
 
 /**
  * How the camera looks at a scene. Where the route climbs (onto a flyover, or a ramp up to an
@@ -272,9 +276,7 @@ export class JunctionRenderer {
   /** Real distance from the car to the split (metres). */
   private dist = 300;
   /** What the view frames: the route through the splits and the other ways off it. */
-  private focus: (FocusPoint & { s: number; split: number })[] = [];
-  /** The splits the camera aims between. */
-  private aimSplits: SceneSplit[] = [];
+  private focus: (FocusPoint & { s: number; split: number; run?: boolean })[] = [];
   private arrowGroup = new THREE.Group();
   private arrowFrom = Infinity;
   private width = 0;
@@ -500,20 +502,33 @@ export class JunctionRenderer {
         const tw = label.length * (compact ? 6.4 : 7.4) + (compact ? 14 : 18);
         const th = compact ? 18 : 22;
         // Above the point, beside it, higher or below it: wherever the tag is clear of the others
-        // and of the signs.
+        // and of the signs. The junction's own split keeps its tag beside it first: above it the
+        // ways are parting, which is what the view is for.
         type Spot = 'up' | 'left' | 'right' | 'down';
         let stem = 18;
         let spot: Spot = 'up';
         if (tagged) {
-          const tries: [Spot, number][] = [
-            ['up', 18],
-            ['left', 12],
-            ['right', 12],
-            ['up', 43],
-            ['down', 16],
-            ['down', 41],
-            ['up', 68],
-          ];
+          const routeSide: Spot = sp.side === 'left' ? 'right' : 'left';
+          const tries: [Spot, number][] =
+            sp.s === 0
+              ? [
+                  [routeSide, 12],
+                  [routeSide === 'left' ? 'right' : 'left', 12],
+                  ['down', 16],
+                  ['up', 18],
+                  ['up', 43],
+                  ['down', 41],
+                  ['up', 68],
+                ]
+              : [
+                  ['up', 18],
+                  ['left', 12],
+                  ['right', 12],
+                  ['up', 43],
+                  ['down', 16],
+                  ['down', 41],
+                  ['up', 68],
+                ];
           const rectOf = (k: Spot, st: number): [number, number, number, number] =>
             k === 'up'
               ? [x - tw / 2, y - st - th, x + tw / 2, y - st]
@@ -589,8 +604,8 @@ export class JunctionRenderer {
 
   /**
    * The camera stands over the car, at its real distance before the split, raised above the road,
-   * and zooms so the junction ahead (the route through every split and the other ways off it)
-   * fills the view between the signs and the chips.
+   * and frames the ways off the split (see framing.ts): the split low in the band between the
+   * signs and the chips, the ways rising from it and spreading across the view.
    */
   private updateCamera() {
     const jv = this.jv!;
@@ -611,13 +626,26 @@ export class JunctionRenderer {
       y: cy,
       h: ch,
       heading: pose.heading,
-      points: this.focus.map((p) => ({ x: p.x, y: p.y, h: p.h, w: p.w * aheadWeight(p.s + d) * splitWeight(p.split + d, p.split === 0), v: p.split === 0 })),
+      points: this.focus.map((p) => ({
+        x: p.x,
+        y: p.y,
+        h: p.h,
+        // The lanes just before the split count while the car is a way off; close to it the split
+        // and the ways off it are the frame (the road under the car would push them up).
+        w:
+          p.w *
+          aheadWeight(p.s + d) *
+          splitWeight(p.split + d, p.split === 0) *
+          (p.split === 0 && p.s < 0 && p.v !== false ? smoothstep(40, 110, d) : 1) *
+          (p.run ? smoothstep(40, 140, d) : 1),
+        v: p.split === 0 && p.v !== false,
+      })),
       aspect: Math.max(0.3, this.width / Ht),
       band: [top, bottom],
       hfovMin: 9,
       hfovMax: 72,
       hfov: zoomFor(d),
-      aim: this.aimAt(d),
+      aim: this.splitPoint(),
     });
     this.camera.fov = f.vfov;
     this.camera.updateProjectionMatrix();
@@ -637,23 +665,30 @@ export class JunctionRenderer {
   }
 
   /**
-   * What the view frames: the route through the split (from a little before it to past it, up a
-   * climb to its top) at the edges of the lanes to be in, the other ways for their first stretch,
-   * and the signs over the road. Each point carries its distance along the route, so points the
-   * car has reached drop out of the frame.
+   * What the view frames: the route through the split at the edges of the lanes to be in, from a
+   * little before it to where the ways off it have clearly parted (up a climb, to its top; on to
+   * a split soon after it while the car is a way off), every way off it as far, the other splits'
+   * ways for their first stretch, and the gantry. Each point carries its distance along the
+   * route, so points the car has reached drop out of the frame.
    */
   private buildFocus() {
     const jv = this.jv!;
-    const out: (FocusPoint & { s: number; split: number })[] = [];
+    const out: (FocusPoint & { s: number; split: number; run?: boolean })[] = [];
     const r = jv.route;
     const half = jv.routeHalf;
-    const to = climbView(jv).to;
+    // Up a climb, to its top; otherwise until the ways off the split have clearly parted.
+    const win = forkWindow(jv);
+    const to = Math.max(climbView(jv).to, win);
     const splits = splitsOf(jv).filter((sp) => sp.s <= Math.max(0, jv.laneHorizon ?? 0) + 1);
-    this.aimSplits = splits;
+    // A split soon after the junction's own (an exit off the road taken): the frame runs on along
+    // the route to it while the car is a way off, so the run of forks shows together, and lets go
+    // of it as the car comes up to the junction's own (see updateCamera).
+    const next = splits.filter((sp) => sp.s > 20 && sp.s <= 200).sort((a, b) => a.s - b.s)[0];
+    const runTo = next ? Math.max(to, next.s + 35) : to;
     // Around every split: from a little before it to past it (up a climb, to its top). Each point
     // counts as much as its split does.
     const owner = (s: number): number | null => {
-      if (s >= -40 && s <= to) return 0;
+      if (s >= -40 && s <= runTo) return 0;
       let best: number | null = null;
       for (const sp of splits) if (s >= sp.s - 40 && s <= sp.s + 70 && (best == null || Math.abs(s - sp.s) < Math.abs(s - best))) best = sp.s;
       return best;
@@ -665,48 +700,61 @@ export class JunctionRenderer {
       const n = i + 1 < r.pts.length ? [r.pts[i + 1][1] - r.pts[i][1], -(r.pts[i + 1][0] - r.pts[i][0])] : [r.pts[i][1] - r.pts[i - 1][1], -(r.pts[i][0] - r.pts[i - 1][0])];
       const nl = Math.hypot(n[0], n[1]) || 1;
       const hw = (half?.[i] ?? jv.arrowWidth) + 1;
-      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split });
+      // Before the split only its last stretch needs to fit up and down: the rest of the road the
+      // car is on may run under the chips.
+      const v = split !== 0 || s >= -15;
+      const run = split === 0 && s > to;
+      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split, v, run });
     }
-    // The other ways, for their first stretch (their s is along the route from the split).
+    // The split itself, wherever the points above fall either side of it.
+    {
+      const rc = r.s.map((v) => v - r.s[0]);
+      const at = xyAt(r.pts, rc, clamp(-r.s[0], 0, rc[rc.length - 1]));
+      const j = Math.min(at.i + 1, r.pts.length - 1);
+      const dx = r.pts[j][0] - r.pts[at.i][0];
+      const dy = r.pts[j][1] - r.pts[at.i][1];
+      const nl = Math.hypot(dx, dy) || 1;
+      const hw = (half?.[at.i] ?? jv.arrowWidth) + 1;
+      const hh = lerp(r.h[at.i] ?? 0, r.h[j] ?? 0, at.t);
+      for (const sg of [-1, 1]) out.push({ x: at.p[0] + (sg * hw * dy) / nl, y: at.p[1] - (sg * hw * dx) / nl, h: hh, w: 1, s: 0, split: 0 });
+    }
+    // The other ways, as far as the route's (their s is along the route from the split): the
+    // junction's own up to the window, the rest of the splits' for their first stretch.
     for (const st of jv.roads) {
       if (st.role !== 'branch' && st.role !== 'incoming') continue;
       const s0 = st.s[0];
+      const ownSplit = st.role === 'incoming' || Math.abs(s0) < 25;
+      const reach = ownSplit ? (st.role === 'incoming' ? 70 : win) : 70;
+      const sm = new StripSampler(st);
       for (let i = 0; i < st.pts.length; i += 3) {
         const along = st.role === 'incoming' ? st.s[st.s.length - 1] - st.s[i] : st.s[i] - s0;
-        if (along > 70) continue;
-        out.push({ x: st.pts[i][0], y: st.pts[i][1], h: st.h[i], w: 1, s: st.s[i], split: st.role === 'incoming' ? 0 : s0 });
+        if (along > reach) continue;
+        // Both edges of the road, so its width is in the frame too. A road coming in counts up and
+        // down for its last stretch only: further back it runs beside the car, under the view.
+        const at = sm.at(sm.cum[i]);
+        const hw = at.w / 2 + 1;
+        const v = st.role !== 'incoming' || along <= 30;
+        for (const sg of [-1, 1]) out.push({ x: at.p[0] + sg * hw * at.n[0], y: at.p[1] + sg * hw * at.n[1], h: st.h[i], w: 1, s: st.s[i], split: st.role === 'incoming' ? 0 : s0, v });
       }
     }
-    // The gantry over the approach, just before the split.
+    // The gantry over the approach, before the split: in the view across, but it need not fit up
+    // and down (the signs show over the view).
     const approach = jv.roads.find((x) => x.role === 'approach');
     if (approach && jv.signs.length && jv.kind !== 'merge') {
       const smp = new StripSampler(approach);
-      const sm = smp.at(Math.max(0, smp.length + GANTRY_S));
-      out.push({ x: sm.p[0], y: sm.p[1], h: sm.h + 8.5, w: 1, s: GANTRY_S, split: 0 });
+      if (smp.length + GANTRY_S >= 0) {
+        const sm = smp.at(smp.length + GANTRY_S);
+        out.push({ x: sm.p[0], y: sm.p[1], h: sm.h + 8.5, w: 1, s: GANTRY_S, split: 0, v: false });
+      }
     }
     this.focus = out;
   }
 
-  /**
-   * What the camera aims at from `d` metres before the split: between the splits still ahead
-   * (the route's own counting more), on the lanes to be in, so the whole run of forks is in view;
-   * a split the car is reaching drops out smoothly.
-   */
-  private aimAt(d: number): { x: number; y: number; h: number } | undefined {
-    const jv = this.jv!;
-    let sw = 0;
-    let acc = 0;
-    for (const sp of this.aimSplits) {
-      // Splits after the junction's own count less as the car comes up to it: then the view is on it.
-      const later = sp.s > 0 ? smoothstep(40, 140, d) : 1;
-      const w = splitWeight(sp.s + d, sp.s === 0) * aheadWeight(sp.s + d + 30) * later * (sp.route ? 1.5 : 1);
-      sw += w;
-      acc += w * sp.s;
-    }
-    const sAim = sw > 1e-3 ? acc / sw : 0;
-    const r = jv.route;
+  /** The junction's own split on the route: whatever else is in the frame, it stays in it. */
+  private splitPoint(): { x: number; y: number; h: number } {
+    const r = this.jv!.route;
     const rc = r.s.map((v) => v - r.s[0]);
-    const at = xyAt(r.pts, rc, clamp(sAim - r.s[0], 0, rc[rc.length - 1]));
+    const at = xyAt(r.pts, rc, clamp(-r.s[0], 0, rc[rc.length - 1]));
     const j = Math.min(at.i + 1, r.pts.length - 1);
     return { x: at.p[0], y: at.p[1], h: lerp(r.h[at.i] ?? 0, r.h[j] ?? 0, at.t) };
   }
