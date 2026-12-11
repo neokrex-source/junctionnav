@@ -292,8 +292,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const stayed = await page.evaluate(() => ({ hidden: document.querySelector('.faster').hidden, route: window.__app.engine.route.summary, timer: window.__app.fasterTimer }));
   check('Stay keeps this route and ends the countdown', stayed.hidden && stayed.route === routeBefore && !stayed.timer, { stayed, routeBefore });
   const see = await page.evaluate(() => ['route-line', 'route-casing', 'route-glow'].map((id) => window.__app.map.map.getPaintProperty(id, 'line-opacity')));
-  check('route line is see-through with live traffic on', see[0] === 0.5 && see[1] < 0.5, see);
+  check('driving: the route line is solid (no congestion colours under it)', see.every((v) => v === 1), see);
   check('incident edge drawn along the route', nav.edge > 0, nav.edge);
+  const routeOnly = await page.evaluate(() => {
+    const t = window.__app.trafficLayer;
+    return {
+      flow: window.__app.map.map.getLayoutProperty('traffic-flow', 'visibility'),
+      lines: t.linesFC().features.length,
+      icons: t.iconsFC().features.map((f) => f.properties.id).sort(),
+      edges: t.routeFC().features.map((f) => f.properties.id).sort(),
+      all: window.__app.traffic.incidents.length,
+    };
+  });
+  check('driving: no congestion colours on the other roads', routeOnly.flow === 'none', routeOnly);
+  check('driving: no incidents off the route (the closure and roadworks nearby are left out)', routeOnly.all === 4 && routeOnly.lines === 0, routeOnly);
+  check("driving: icons and edges only for the route's own incidents", routeOnly.icons.join() === 'acc-1,jam-1' && routeOnly.edges.join() === 'acc-1,jam-1', routeOnly);
+  const flowWhileDriving = calls.flow;
 
   // Spoken warning: drive up to 1.2 km before the jam.
   await page.evaluate(() => {
@@ -405,7 +419,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const newsSaid = saidAll.some((t) => /^Traffic news on your route: Lorry breaks down on DUKE/.test(t)) || (await sayUntil(/^Traffic news on your route: Lorry breaks down on DUKE/, [3660, 3680, 3700]));
   check('voice reads news about a road on the route', newsSaid, (await page.evaluate(() => window.__said ?? [])).slice(-3));
 
-  // ---- an incident popup on the map
+  check('driving: no congestion tiles downloaded while the map follows the car', calls.flow === flowWhileDriving, { before: flowWhileDriving, now: calls.flow });
+
+  // ---- taking the faster route
+  // A new drive on the same route (the car is held near the start, where both routes run together).
+  await page.evaluate(() => window.__app.endNav());
+  await page.waitForFunction(() => window.__app.routes.length === 2 && !window.__app.routesLoading, null, { timeout: 20_000 });
+  // After the drive the whole picture is back: congestion colours, the route see-through, and the
+  // incidents off the route.
+  const back = await page.evaluate(() => ({
+    flow: window.__app.map.map.getLayoutProperty('traffic-flow', 'visibility'),
+    see: window.__app.map.map.getPaintProperty('route-line', 'line-opacity'),
+    icons: window.__app.trafficLayer.iconsFC().features.map((f) => f.properties.id).sort(),
+  }));
+  check('after the drive: congestion colours and the route see-through again', back.flow === 'visible' && back.see === 0.5, back);
+  check('after the drive: the incidents off the route are back', back.icons.includes('cl-1'), back);
+  // ---- an incident popup on the map (one off the route, now that they show again)
   await page.evaluate(([c]) => {
     const m = window.__app.map;
     m.isFollowing && (m.following = false);
@@ -419,10 +448,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('5-incident-popup');
   check('tapping an incident shows what it is', /Road closed/.test(pop ?? ''), pop);
 
-  // ---- taking the faster route
-  // A new drive on the same route (the car is held near the start, where both routes run together).
-  await page.evaluate(() => window.__app.endNav());
-  await page.waitForFunction(() => window.__app.routes.length === 2 && !window.__app.routesLoading, null, { timeout: 20_000 });
   await page.evaluate(() => {
     const app = window.__app;
     app.selectRoute(0);

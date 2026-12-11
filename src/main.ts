@@ -1213,6 +1213,8 @@ class App {
     e.recenter.hidden = !nav;
     e.app.dataset.view = v;
     this.syncSystemBars();
+    // Traffic: only the route's own while driving.
+    if (this.trafficLayer) this.syncTrafficFlow();
     if (!nav) {
       this.panel.hide();
       this.navOverlay = null;
@@ -4944,12 +4946,18 @@ class App {
     return d.toLocaleTimeString(this.locale(), { hour: '2-digit', minute: '2-digit' });
   }
 
-  /** The congestion layer on the map, when live traffic is on (not in the demo or the preview). */
+  /**
+   * Live traffic on the map, when it is on (not in the demo or the preview): while driving only
+   * the route's own (its slow or closed stretches and their icons), otherwise the congestion
+   * colours on every road and the incidents in view as well.
+   */
   private syncTrafficFlow() {
     const on = !ARTIFACT && !this.demo && this.traffic.live;
+    const driving = this.view === 'nav';
     this.trafficLayer.setFlow(on ? this.traffic.tomtom.flowTiles(this.flowVariant, isNight(this.settings)) : null);
-    // The congestion colours show through the route line.
-    this.map.setRouteSeeThrough(on);
+    this.trafficLayer.setRouteOnly(driving);
+    // The congestion colours show through the route line (driving, there are none under it).
+    this.map.setRouteSeeThrough(on && !driving);
     if (!on) this.trafficLayer.setIncidents([], [], null);
   }
 

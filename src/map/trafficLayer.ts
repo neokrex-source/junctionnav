@@ -4,6 +4,9 @@
  * the stretches that are slow or closed, so the route keeps its own colours (orange through
  * junctions) and the traffic shows beside it. Tapping an icon shows what it is.
  *
+ * While driving (route only) just the route's own traffic shows: its edge and its icons. The
+ * congestion colours (the tiles are not even asked for then) and the incidents on other roads go.
+ *
  * The layers live in sources named traffic-*, which the map's own tile watchdog leaves out: a
  * traffic tile that fails says nothing about the map.
  */
@@ -201,6 +204,8 @@ export class TrafficLayer {
   private all: Incident[] = [];
   private onRoute: RouteIncident[] = [];
   private route: Route | null = null;
+  /** Only the route's own traffic, none on the other roads (driving). */
+  private routeOnly = false;
   private popup: maplibregl.Popup | null = null;
   /** Flow tiles that arrived and failed since the address last changed. */
   private flowOk = 0;
@@ -261,9 +266,35 @@ export class TrafficLayer {
     this.onRoute = onRoute;
     this.route = route;
     if (!all.length && !onRoute.length) this.popup?.remove();
+    this.draw();
+  }
+
+  /**
+   * Only the traffic on the route being driven (its coloured edge and icons), none on the other
+   * roads: no congestion colours and no incidents off the route. Off again for the whole picture.
+   */
+  setRouteOnly(on: boolean) {
+    if (on === this.routeOnly) return;
+    this.routeOnly = on;
+    // What it shows may be an incident that is now hidden.
+    this.popup?.remove();
+    if (this.map.getLayer('traffic-flow')) this.map.setLayoutProperty('traffic-flow', 'visibility', this.flowVisibility());
+    this.draw();
+  }
+
+  get isRouteOnly(): boolean {
+    return this.routeOnly;
+  }
+
+  private draw() {
     (this.map.getSource('traffic-inc') as GeoJSONSource | undefined)?.setData(this.linesFC());
     (this.map.getSource('traffic-route') as GeoJSONSource | undefined)?.setData(this.routeFC());
     (this.map.getSource('traffic-pts') as GeoJSONSource | undefined)?.setData(this.iconsFC());
+  }
+
+  /** A hidden layer's tiles are not asked for, so route only costs no congestion tiles. */
+  private flowVisibility(): 'visible' | 'none' {
+    return this.routeOnly ? 'none' : 'visible';
   }
 
   private before(...ids: string[]): string | undefined {
@@ -275,7 +306,10 @@ export class TrafficLayer {
     const m = this.map;
     if (!this.flowUrl || m.getSource('traffic-flow')) return;
     m.addSource('traffic-flow', { type: 'raster', tiles: [this.flowUrl], tileSize: 256, minzoom: 6, maxzoom: 18, attribution: TRAFFIC_ATTRIBUTION });
-    m.addLayer({ id: 'traffic-flow', type: 'raster', source: 'traffic-flow', paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 } }, this.before('traffic-lines', 'route-alt'));
+    m.addLayer(
+      { id: 'traffic-flow', type: 'raster', source: 'traffic-flow', layout: { visibility: this.flowVisibility() }, paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 } },
+      this.before('traffic-lines', 'route-alt'),
+    );
   }
 
   private install() {
@@ -344,6 +378,8 @@ export class TrafficLayer {
   private linesFC(): FeatureCollection {
     const on = new Set(this.onRoute.map((i) => i.id));
     const features: Feature[] = [];
+    // These are the incidents off the route.
+    if (this.routeOnly) return { type: 'FeatureCollection', features };
     for (const i of this.all) {
       if (on.has(i.id) || i.geometry.length < 2) continue;
       features.push({ type: 'Feature', properties: { id: i.id, color: incidentColor(i), closed: i.kind === 'closure' }, geometry: { type: 'LineString', coordinates: i.geometry } });
@@ -375,7 +411,7 @@ export class TrafficLayer {
     };
     // Icons on the route are drawn on top (higher sort key), at where the trouble starts.
     for (const i of this.onRoute) if (this.route) add(i, this.route.line.pointAt(i.s), 3);
-    for (const i of this.all) if (!on.has(i.id)) add(i, i.geometry[0], i.kind === 'closure' || i.kind === 'accident' ? 2 : 1);
+    if (!this.routeOnly) for (const i of this.all) if (!on.has(i.id)) add(i, i.geometry[0], i.kind === 'closure' || i.kind === 'accident' ? 2 : 1);
     return { type: 'FeatureCollection', features };
   }
 }
