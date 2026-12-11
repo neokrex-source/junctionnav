@@ -8,7 +8,8 @@
  *   python3 scripts/dev/pack-server.py <pack dir> 5200 &   (graph.bin, terrain.bin with CORS)
  *   node scripts/dev/jv-audit.cjs http://localhost:5199/ http://localhost:5200/ <out dir>
  *
- * Env: DISTS (metres before the split, default 300,200,130,80,45), SIZE (default 412x200, the
+ * Env: DISTS (metres before the split, default 300,240,180,130,100: the camera comes no closer
+ * than 100 m), SIZE (default 412x200, the
  * 1:3 view on a phone), KINDS, LIMIT, ONLY (comma list of junction numbers to redo), OCCLUSION=1
  * (also test whether something hides the ways: slow).
  */
@@ -19,7 +20,7 @@ const { join } = require('node:path');
 const BASE = process.argv[2] ?? 'http://localhost:5199/';
 const PACK = process.argv[3] ?? 'http://localhost:5200/';
 const OUT = process.argv[4] ?? 'jv-audit-out';
-const DISTS = (process.env.DISTS ?? '300,200,130,80,45').split(',').map(Number);
+const DISTS = (process.env.DISTS ?? '300,240,180,130,100').split(',').map(Number);
 const [SW, SH] = (process.env.SIZE ?? '412x200').split('x').map(Number);
 const KINDS = (process.env.KINDS ?? 'fork,exit,split,entry,merge').split(',');
 const LIMIT = Number(process.env.LIMIT ?? 1000);

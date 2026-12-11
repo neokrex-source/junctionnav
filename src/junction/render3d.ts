@@ -4,7 +4,7 @@
  * line drawn as a large arrow. Uses unlit materials for an illustration look.
  */
 import * as THREE from 'three';
-import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, smoothstep, xyAt, type XY } from '../geo/geo';
+import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, xyAt, type XY } from '../geo/geo';
 import type { GroundMap } from './groundMap';
 import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround, type SceneSplit } from './scene';
 import { signCanvas, type SignTheme } from './signs';
@@ -134,10 +134,11 @@ export function jvPalette(night: boolean): JvPalette {
 
 /**
  * The camera follows the car: it stands over the car's real position on the approach, from 300 m
- * out (when the view comes up) to this close to the split, where it stops so the split stays in
- * view to the end.
+ * out (when the view comes up) to this close to the split (metres), and no closer. From here to
+ * the split the view holds still on the fork as seen from 100 m (only the distances count down),
+ * so it never zooms in so close that the fork itself fills the view.
  */
-export const CAM_NEAR = 40;
+export const CAM_NEAR = 100;
 /** The furthest the camera stands back (the approach is drawn a little further). */
 export const CAM_FAR = 320;
 /**
@@ -276,7 +277,7 @@ export class JunctionRenderer {
   /** Real distance from the car to the split (metres). */
   private dist = 300;
   /** What the view frames: the route through the splits and the other ways off it. */
-  private focus: (FocusPoint & { s: number; split: number; run?: boolean })[] = [];
+  private focus: (FocusPoint & { s: number; split: number })[] = [];
   private arrowGroup = new THREE.Group();
   private arrowFrom = Infinity;
   private width = 0;
@@ -630,14 +631,7 @@ export class JunctionRenderer {
         x: p.x,
         y: p.y,
         h: p.h,
-        // The lanes just before the split count while the car is a way off; close to it the split
-        // and the ways off it are the frame (the road under the car would push them up).
-        w:
-          p.w *
-          aheadWeight(p.s + d) *
-          splitWeight(p.split + d, p.split === 0) *
-          (p.split === 0 && p.s < 0 && p.v !== false ? smoothstep(40, 110, d) : 1) *
-          (p.run ? smoothstep(40, 140, d) : 1),
+        w: p.w * aheadWeight(p.s + d) * splitWeight(p.split + d, p.split === 0),
         v: p.split === 0 && p.v !== false,
       })),
       aspect: Math.max(0.3, this.width / Ht),
@@ -667,13 +661,13 @@ export class JunctionRenderer {
   /**
    * What the view frames: the route through the split at the edges of the lanes to be in, from a
    * little before it to where the ways off it have clearly parted (up a climb, to its top; on to
-   * a split soon after it while the car is a way off), every way off it as far, the other splits'
+   * a split soon after it), every way off it as far, the other splits'
    * ways for their first stretch, and the gantry. Each point carries its distance along the
    * route, so points the car has reached drop out of the frame.
    */
   private buildFocus() {
     const jv = this.jv!;
-    const out: (FocusPoint & { s: number; split: number; run?: boolean })[] = [];
+    const out: (FocusPoint & { s: number; split: number })[] = [];
     const r = jv.route;
     const half = jv.routeHalf;
     // Up a climb, to its top; otherwise until the ways off the split have clearly parted.
@@ -681,8 +675,8 @@ export class JunctionRenderer {
     const to = Math.max(climbView(jv).to, win);
     const splits = splitsOf(jv).filter((sp) => sp.s <= Math.max(0, jv.laneHorizon ?? 0) + 1);
     // A split soon after the junction's own (an exit off the road taken): the frame runs on along
-    // the route to it while the car is a way off, so the run of forks shows together, and lets go
-    // of it as the car comes up to the junction's own (see updateCamera).
+    // the route to it, so the run of forks shows together (the camera stops 100 m before the
+    // junction's own split, so this never makes the view zoom out at the end).
     const next = splits.filter((sp) => sp.s > 20 && sp.s <= 200).sort((a, b) => a.s - b.s)[0];
     const runTo = next ? Math.max(to, next.s + 35) : to;
     // Around every split: from a little before it to past it (up a climb, to its top). Each point
@@ -703,8 +697,7 @@ export class JunctionRenderer {
       // Before the split only its last stretch needs to fit up and down: the rest of the road the
       // car is on may run under the chips.
       const v = split !== 0 || s >= -15;
-      const run = split === 0 && s > to;
-      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split, v, run });
+      for (const sg of [-1, 1]) out.push({ x: r.pts[i][0] + (sg * hw * n[0]) / nl, y: r.pts[i][1] + (sg * hw * n[1]) / nl, h: r.h[i], w: 1, s, split, v });
     }
     // The split itself, wherever the points above fall either side of it.
     {

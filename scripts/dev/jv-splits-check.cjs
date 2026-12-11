@@ -104,7 +104,9 @@ const check = (name, ok, detail) => {
   check('the junction view is the 3D view alone, with no button for a map', !only3d.map && !only3d.buttons.some((b) => /^(3D|Map|Both)$/.test(b)), only3d);
   check('the JCT has its three splits: the slip road before it (left), its own, the exit after it (right)', JSON.stringify(v300.splits.map((x) => [Math.round(x[0] / 10) * 10 > 0 ? 1 : Math.round(x[0] / 10) * 10 < 0 ? -1 : 0, x[1], x[2]])) === JSON.stringify([[-1, 'left', false], [0, 'left', true], [1, 'right', false]]) && v300.horizon > 100, v300.splits);
   check('the camera stands at the car’s real distance before the split', Math.abs(v300.camDist - v300.carToSplit) <= 25 && v300.camDist >= 250, v300);
-  check('far out it is a long lens on the split', v300.fov < 25, v300.fov);
+  // (A long lens: under 30° across, where a normal view is 50 to 60°; it holds the exit after
+  // the split too.)
+  check('far out it is a long lens on the split', v300.fov < 30, v300.fov);
   const own300 = v300.pins.find((p) => p.route);
   check('a pin on the route’s split with its distance', own300 && Math.abs(parseInt(own300.text, 10) - v300.carToSplit) <= 20, v300.pins);
   check('the split sits in the middle part of the view', own300 && own300.x > 0.2 && own300.x < 0.8 && own300.y > 0.25 && own300.y < 0.85, own300);
@@ -123,10 +125,19 @@ const check = (name, ok, detail) => {
   check('the exit after the split has its blue pin in the 3D view, further than the split', v150.pins.some((p) => !p.route && p.s > 0 && parseInt(p.text, 10) > parseInt(own150?.text ?? '0', 10)), v150.pins);
 
   /* ------------------------------------------------------------ at the split */
-  await at(70);
+  // The camera comes no closer than 100 m: from there on the view holds still on the fork, and
+  // only the distances count down.
+  await at(100);
+  const v100 = await view();
+  await shot('3-100m');
+  await at(60);
   const v60 = await view();
   await shot('3-near');
-  check('close to the split the camera stays back enough to keep it in view, pinned', v60.camDist >= 40 && v60.pins.some((p) => p.route), v60);
+  const own100 = v100.pins.find((p) => p.route);
+  const own60 = v60.pins.find((p) => p.route);
+  check('the camera comes no closer than 100 m before the split', v100.camDist === 100 && v60.camDist === 100 && v60.carToSplit < 75, { v100: v100.camDist, v60: v60.camDist, car: v60.carToSplit });
+  check('from there the view holds still on the fork', Math.abs(v60.fov - v100.fov) < 0.5 && own100 && own60 && Math.abs(own60.x - own100.x) < 0.02 && Math.abs(own60.y - own100.y) < 0.02, { v100: [v100.fov, own100], v60: [v60.fov, own60] });
+  check('while the split’s pin counts the real distance down', own60 && Math.abs(parseInt(own60.text, 10) - v60.carToSplit) <= 15 && parseInt(own60.text, 10) < parseInt(own100?.text ?? '0', 10), { v100: own100, v60: own60, car: v60.carToSplit });
 
   /* ------------------------------------------------------------ views of forks close together */
   const windows = await page.evaluate(() => window.__app.engine.junctions.map((c) => [Math.round(c.showFromS), Math.round(c.s), Math.round(c.hideAtS)]));
