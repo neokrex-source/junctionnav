@@ -456,20 +456,13 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     steps.after = { state: await linkState(), shown: await settingsText() };
     await shot('3c-settings-google-links');
     await closeSettings();
-    // Which apps say they open maps.app.goo.gl (the share links), and a share link tapped.
-    steps.shareHosts = (await device.shell(`dumpsys package d | grep -B 12 -A 2 'maps.app.goo.gl' | grep -E 'Package:|maps.app.goo.gl|verified|1024|selected|Enabled|none' | head -40`)).toString().trim().slice(0, 2500);
-    await device.shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://maps.app.goo.gl/AbCdEfGh1234567'`);
-    await sleep(3000);
-    steps.shareTapped = await focus();
-    await device.shell(`am start -n ${PKG}/.MainActivity`);
-    await sleep(1500);
     report.info.mapsLinks = steps;
     console.log('maps links', JSON.stringify(steps).slice(0, 2500));
     // The long links' addresses; maps.app.goo.gl (share links) is reported for what Android does with it.
     const long = ['maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
     check(
       'with Google Maps let go and JunctionNav chosen, Google Maps links open in JunctionNav, and Settings says so',
-      long.every((x) => steps.after.state.opens?.[x] === 'self') && /open in JunctionNav/.test(steps.after.shown),
+      long.every((x) => steps.after.state.opens?.[x] === 'self') && /open in JunctionNav/i.test(steps.after.shown),
       { shown: steps.after.shown, opens: steps.after.state.opens, apps: steps.after.state.apps },
     );
     // A Google Maps link tapped elsewhere (no app named): Android opens it here.
@@ -504,6 +497,22 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
       const back = await page.evaluate((n) => window.__appUrls.slice(n), n);
       check("a place's Google Maps button opens Google Maps, not JunctionNav again", back.length === 0 && !f.includes(PKG), { back, focus: f });
     } else check("a place's Google Maps button opens Google Maps, not JunctionNav again", false, 'no place card with a Google Maps button');
+    // A share link (maps.app.goo.gl) tapped elsewhere: Google Play services holds that address; it
+    // looks the link up and opens where it leads, a google.com/maps link, which comes here.
+    await page.evaluate(() => {
+      window.__app.setView('browse');
+      window.__appUrls = [];
+    });
+    await device.shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://maps.app.goo.gl/9JuMioce8MazLrfE6'`);
+    const viaShare = await page
+      .waitForFunction(() => window.__app.view === 'place' && /Chinatown/.test(window.__app.place?.name ?? ''), null, { timeout: 40_000 })
+      .then(() => true, () => false);
+    const share = { focus: await focus(), urls: await page.evaluate(() => window.__appUrls.slice()), place: await page.evaluate(() => window.__app.place && { name: window.__app.place.name, at: window.__app.place.lngLat }) };
+    report.info.mapsLinksShare = share;
+    await shot('3e-tapped-share-link');
+    check('a share link (maps.app.goo.gl) tapped elsewhere reaches JunctionNav, by way of Google Play services', viaShare, share);
+    if (!viaShare) await device.shell(`am start -n ${PKG}/.MainActivity`);
+    await sleep(1000);
     await page.evaluate(() => window.__app.setView('browse'));
   } catch (e) {
     check('a Google Maps link tapped elsewhere opens in JunctionNav, once chosen', false, String(e?.message ?? e).slice(0, 300));
