@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The app's "Google Maps" buttons open Google Maps itself (MapsLinksPlugin). -->
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -27,6 +32,39 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!--
+                Google Maps links (maps.app.goo.gl/..., google.com/maps/...): Android opens them here
+                once the user chooses so in Settings, Open by default (Google Maps holds them until it
+                lets go there); see MapsLinksPlugin and Settings, App, Google Maps links.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="maps.app.goo.gl" />
+                <data android:host="maps.google.com" />
+                <data android:host="maps.google.com.my" />
+                <data android:host="maps.google.com.sg" />
+                <data android:host="maps.google.co.jp" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="www.google.com" />
+                <data android:host="google.com" />
+                <data android:host="www.google.com.my" />
+                <data android:host="google.com.my" />
+                <data android:host="www.google.com.sg" />
+                <data android:host="www.google.co.jp" />
+                <data android:host="goo.gl" />
+                <data android:pathPrefix="/maps" />
             </intent-filter>
 
             <!-- Other apps' "show on a map" (geo:) and "navigate there" (google.navigation:). -->

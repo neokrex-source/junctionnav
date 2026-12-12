@@ -12,8 +12,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Where a named place's Google Maps link is (see MapsPlacePlugin).
+        // Where a named place's Google Maps link is (MapsPlacePlugin), and whether Google Maps
+        // links open in this app (MapsLinksPlugin).
         registerPlugin(MapsPlacePlugin.class);
+        registerPlugin(MapsLinksPlugin.class);
         // Before the bridge starts: it takes the launch link from the intent.
         setIntent(asLink(getIntent()));
         super.onCreate(savedInstanceState);

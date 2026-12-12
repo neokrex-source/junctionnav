@@ -410,6 +410,66 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     check('a Google Maps link shared into the app opens its place', false, String(e?.message ?? e).slice(0, 300));
   }
 
+  // Google Maps links tapped anywhere: Android opens them in the one app chosen for their address.
+  // Settings, App shows where they open; the check chooses JunctionNav as the user would (in
+  // Settings, Open by default; here with pm), taps a Google Maps link without naming an app, and
+  // the place opens here. A place's own Google Maps button then still goes elsewhere.
+  try {
+    const linkState = () => page.evaluate(() => window.Capacitor.Plugins.MapsLinks.state());
+    const before = await linkState();
+    report.info.mapsLinksBefore = before;
+    const settingsText = async () => {
+      await page.evaluate(() => void window.__app.editSettings());
+      await page.waitForSelector('dialog.settings[open]', { timeout: 10_000 });
+      await page.locator('.set-tab', { hasText: 'App' }).click();
+      await page.waitForSelector('dialog.settings[open] #maps-links-state', { timeout: 10_000 });
+      await page.waitForFunction(() => !/Checking/.test(document.querySelector('#maps-links-state')?.textContent ?? 'Checking'), null, { timeout: 10_000 }).catch(() => {});
+      const t = await page.evaluate(() => document.querySelector('#maps-links-state')?.textContent ?? '');
+      await page.evaluate(() => document.querySelector('dialog.settings')?.close());
+      return t;
+    };
+    const shownBefore = await settingsText();
+    check('Settings shows where Google Maps links open', /Google Maps links open in (Google Maps|the browser)\./.test(shownBefore), { shownBefore, before });
+    const hosts = ['maps.app.goo.gl', 'maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
+    report.info.mapsLinksSelect = (await device.shell(`pm set-app-links-user-selection --user cur --package ${PKG} true ${hosts.join(' ')}`)).toString().trim();
+    const after = await linkState();
+    report.info.mapsLinksAfter = after;
+    const shownAfter = await settingsText();
+    await shot('3c-settings-google-links');
+    check('once chosen, Settings says Google Maps links open in JunctionNav', /open in JunctionNav\./.test(shownAfter) && hosts.every((x) => after.hosts?.[x] === 'selected'), { shownAfter, after });
+    // A Google Maps link tapped elsewhere (no app named): Android opens it here.
+    await page.evaluate(() => {
+      const a = window.__app;
+      a.setView('browse');
+      window.__appUrls = [];
+      const orig = a.onAppUrl.bind(a);
+      a.onAppUrl = (u) => (window.__appUrls.push(u), orig(u));
+    });
+    await device.shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://maps.google.com/?q=3.1390,101.6869'`);
+    const tapped = await page
+      .waitForFunction(() => window.__app.view === 'place' && Math.abs(window.__app.place.lngLat[1] - 3.139) < 1e-6 && Math.abs(window.__app.place.lngLat[0] - 101.6869) < 1e-6, null, { timeout: 20_000 })
+      .then(() => true, () => false);
+    await sleep(800);
+    await shot('3d-tapped-google-link');
+    check('a Google Maps link tapped elsewhere opens in JunctionNav, once chosen', tapped, await page.evaluate(() => ({ urls: window.__appUrls, view: window.__app.view, at: window.__app.place?.lngLat })));
+    // The place's Google Maps button: Google Maps or the browser, not back into JunctionNav.
+    const n = await page.evaluate(() => window.__appUrls.length);
+    const button = page.locator('a.pill', { hasText: 'Google Maps' }).first();
+    if (await button.count()) {
+      await button.click();
+      await sleep(3000);
+      const focus = (await device.shell('dumpsys window | grep -m1 mCurrentFocus')).toString().trim();
+      report.info.googleButtonFocus = focus;
+      await device.shell(`am start -n ${PKG}/.MainActivity`);
+      await sleep(2000);
+      const back = await page.evaluate((n) => window.__appUrls.slice(n), n);
+      check("a place's Google Maps button does not come back into JunctionNav", back.length === 0, { back, focus });
+    } else check("a place's Google Maps button does not come back into JunctionNav", false, 'no Google Maps button on the place card');
+    await page.evaluate(() => window.__app.setView('browse'));
+  } catch (e) {
+    check('a Google Maps link tapped elsewhere opens in JunctionNav, once chosen', false, String(e?.message ?? e).slice(0, 300));
+  }
+
   // The demo drive: guidance, the radar pulse and the 3D junction view, as installed.
   await page.evaluate(() => window.__app.startDemo(true));
   await page.waitForFunction(() => window.__app.sim, null, { timeout: 30_000 });

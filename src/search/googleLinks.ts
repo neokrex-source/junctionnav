@@ -143,8 +143,9 @@ export const SHARE_LINK = 'io.github.neokrexsource.junctionnav://share';
 /**
  * What to look for when the Android app is opened with a link, or null when it is not a place
  * (the sign-in link): text shared into it (a Google Maps link, coordinates, an address, as Google
- * Maps or WhatsApp share it), a geo: link (another app's "show on a map"), or a google.navigation:
- * link (another app's "navigate there").
+ * Maps or WhatsApp share it), a Google Maps link tapped anywhere (once Android opens those in the
+ * app), a geo: link (another app's "show on a map"), or a google.navigation: link (another app's
+ * "navigate there").
  */
 export function sharedText(url: string): string | null {
   const s = url.trim();
@@ -155,6 +156,8 @@ export function sharedText(url: string): string | null {
     const q = /[?&]q=([^&]*)/i.exec(s)?.[1];
     return (q ? decode(q).replace(/\s*\([^)]*\)\s*$/, '').trim() : '') || null;
   }
+  // A Google Maps link tapped in another app, once Android opens them here (Settings, Open by default).
+  if (/^https?:\/\//i.test(s)) return isShortMapsLink(s) || isMapsLink(s) ? s : null;
   const nav = /^google\.navigation:(?:\/\/)?\??(.*)$/i.exec(s);
   if (nav) {
     const q = new URLSearchParams(nav[1]);

@@ -8,6 +8,8 @@ import { TomTomRouter } from '../tomtom/routing';
 import { TomTomPlaceSearch } from '../tomtom/search';
 import { resetFamilies } from '../tomtom/http';
 import { runningCopy } from '../native/appMode';
+import type { MapsLinksState } from '../native/links';
+import { mapsLinksGroup } from './mapsLinks';
 import { APK_URL, APP_VERSION, NATIVE, TRAFFIC_NEWS_URL } from '../platform';
 import { DEVELOPER, INSTITUTION } from '../credit';
 import { h } from './dom';
@@ -64,6 +66,8 @@ export interface SettingsOptions {
   talk?: { sample: (topics: TalkTopic[], lang: Settings['lang']) => void };
   /** Plays the refresh melody, to hear it. */
   melody?: { play: () => void };
+  /** Android: whether Google Maps links open in this app, and Android's pages to choose that. */
+  mapsLinks?: { state: () => Promise<MapsLinksState>; open: (app: 'self' | 'googleMaps') => void };
   /** The voices this phone or browser can speak with, and a sample in one of them. */
   voices?: {
     list: () => Promise<VoiceInfo[]>;
@@ -392,6 +396,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           ),
         )
       : null;
+    // In the Android app: Google Maps links tapped anywhere open here, once Android is told so.
+    const mapsLinksGrp = opts.mapsLinks ? mapsLinksGroup(opts.mapsLinks) : null;
     // On the website: the same app as an Android app, built by .github/workflows/android.yml.
     const androidApp =
       APK_URL && !opts.preview
@@ -809,7 +815,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
       { id: 'traffic', label: 'Traffic', items: [traffic] },
       { id: 'downloads', label: 'Downloads', items: [offlineGrp, places?.el, pack?.el] },
-      { id: 'app', label: 'App', items: [accountEl, h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)), appVersion, androidApp, servers, about] },
+      { id: 'app', label: 'App', items: [accountEl, h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)), appVersion, mapsLinksGrp, androidApp, servers, about] },
     ]
       .map((t) => ({ ...t, items: t.items.filter((x): x is HTMLElement => !!x) }))
       .filter((t) => t.items.length);

@@ -28,3 +28,29 @@ const MapsPlace = registerPlugin<MapsPlace>('MapsPlace');
 export async function findPlace(url: string, timeout: number): Promise<string> {
   return (await MapsPlace.find({ url, timeout })).url;
 }
+
+/** Whether Google Maps links open in this app: Android's version, Google Maps installed, each link address's state. */
+export interface MapsLinksState {
+  sdk: number;
+  googleMaps: boolean;
+  /** The app may open the links chosen for it (Android 12 and later). */
+  allowed?: boolean;
+  /** The link addresses the app declares, and whether Android opens them here: chosen by the user ('selected'), or not ('none'). */
+  hosts: Record<string, 'verified' | 'selected' | 'none'>;
+}
+
+/** The app's MapsLinksPlugin (android/app/src/main/java/.../MapsLinksPlugin.java). */
+interface MapsLinks {
+  state(): Promise<MapsLinksState>;
+  openSettings(o: { app: 'self' | 'googleMaps' }): Promise<void>;
+}
+const MapsLinks = registerPlugin<MapsLinks>('MapsLinks');
+
+export function mapsLinksState(): Promise<MapsLinksState> {
+  return MapsLinks.state();
+}
+
+/** Android's "Open by default" page for JunctionNav, or for Google Maps (where it lets go of the links). */
+export function openLinkSettings(app: 'self' | 'googleMaps'): Promise<void> {
+  return MapsLinks.openSettings({ app });
+}

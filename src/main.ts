@@ -5743,6 +5743,12 @@ class App {
       pins: { count: this.pins.pins.length, clear: () => this.pins.clear() },
       talk: { sample: (topics, lang) => void this.sampleTalk(topics, lang) },
       melody: { play: () => this.sampleMelody() },
+      mapsLinks: NATIVE
+        ? {
+            state: () => import('./native/links').then((m) => m.mapsLinksState()),
+            open: (app) => void import('./native/links').then((m) => m.openLinkSettings(app)).catch((e) => toast((e as Error).message, 4000)),
+          }
+        : undefined,
       myPlaces: ARTIFACT
         ? undefined
         : {

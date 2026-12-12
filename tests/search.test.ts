@@ -8,6 +8,8 @@ import { coordinatesFromLink, FIND_BY_ID, FIND_BY_NAME, findLink, isMapsLink, is
 import type { Place, PlaceSearchEngine } from '../src/search/places';
 import { decodePlusCode, encodePlusCode, isFullPlusCode, parsePlusCode, recoverPlusCode } from '../src/search/pluscode';
 import { APPROX, SmartSearch, splitPlaceName } from '../src/search/smartSearch';
+import { MAPS_LINK_HOSTS, mapsLinksSummary } from '../src/ui/mapsLinks';
+import type { MapsLinksState } from '../src/native/links';
 
 const KL: LngLat = [101.6869, 3.139];
 const close = (a: LngLat | null, b: LngLat, metres = 2) => {
@@ -556,5 +558,34 @@ describe('places shared into the Android app', () => {
     expect(sharedText('io.github.neokrexsource.junctionnav://auth-callback#access_token=x')).toBeNull();
     expect(sharedText(`${SHARE_LINK}?text=`)).toBeNull();
     expect(sharedText('https://example.com/')).toBeNull();
+  });
+
+  it('takes a Google Maps link tapped anywhere (once Android opens them in the app), and only those', () => {
+    for (const u of [
+      'https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw',
+      'https://maps.google.com/?q=3.139,101.6869',
+      'https://www.google.com/maps/place/Suria+KLCC/@3.1579,101.7119,17z/data=!3d3.1578797!4d101.7122917',
+      'https://www.google.com.my/maps/search/Suria+KLCC',
+      'http://goo.gl/maps/AbCd1234',
+    ])
+      expect(sharedText(u), u).toBe(u);
+    // Google's other pages are not places.
+    expect(sharedText('https://www.google.com/search?q=Suria+KLCC')).toBeNull();
+    expect(sharedText('https://goo.gl/photos/AbCd')).toBeNull();
+  });
+});
+
+describe('Settings: where Google Maps links open (the Android app)', () => {
+  const st = (hosts: Record<string, 'verified' | 'selected' | 'none'>, over: Partial<MapsLinksState> = {}): MapsLinksState => ({ sdk: 35, googleMaps: true, allowed: true, hosts, ...over });
+  const none = Object.fromEntries(MAPS_LINK_HOSTS.map((x) => [x, 'none' as const]));
+  it('says where they open, and when JunctionNav has them all', () => {
+    expect(mapsLinksSummary(st(none))).toEqual({ text: 'Google Maps links open in Google Maps.', done: false });
+    expect(mapsLinksSummary(st(none, { googleMaps: false })).text).toBe('Google Maps links open in the browser.');
+    const all = Object.fromEntries(MAPS_LINK_HOSTS.map((x) => [x, 'selected' as const]));
+    expect(mapsLinksSummary(st({ ...all, 'maps.google.com.my': 'none' }))).toEqual({ text: 'Google Maps links open in JunctionNav.', done: true });
+    expect(mapsLinksSummary(st({ ...none, 'maps.app.goo.gl': 'selected' })).text).toBe('Open in JunctionNav: maps.app.goo.gl. Still elsewhere: maps.google.com, www.google.com, google.com, goo.gl.');
+    expect(mapsLinksSummary(st(all, { allowed: false })).done).toBe(false);
+    // Before Android 12: chosen when a link is tapped.
+    expect(mapsLinksSummary(st({}, { sdk: 30 })).text).toMatch(/choose JunctionNav, then Always/);
   });
 });

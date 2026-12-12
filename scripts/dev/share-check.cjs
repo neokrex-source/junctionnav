@@ -7,7 +7,8 @@
  *    the place's card at the coordinates Google Maps found, named, with its address, and says
  *    it is asking Google Maps while it waits;
  *  - the same link again straight after (a cold start brings it twice) is not opened twice;
- *  - a geo: link from another app opens its point;
+ *  - a geo: link from another app opens its point, and so does a Google Maps link tapped in
+ *    another app (once Android opens those here);
  *  - on the web, a short link says it opens in the Android app;
  *  - while navigating, a shared place offers Add as stop and Go here instead;
  *  - no page errors.
@@ -123,6 +124,11 @@ const placeCard = (page) =>
     await page.waitForFunction(() => window.__app.view === 'place' && Math.abs(window.__app.place.lngLat[1] - 3.1478) < 1e-6, null, { timeout: 10_000 }).catch(() => {});
     const geo = await placeCard(page);
     check('a geo: link opens its point', geo.view === 'place' && Math.abs(geo.at[0] - 101.6869) < 1e-6 && Math.abs(geo.at[1] - 3.1478) < 1e-6, geo);
+    // A Google Maps link tapped in another app, once Android opens them here.
+    await page.evaluate(() => window.__app.onAppUrl('https://maps.google.com/?q=3.1390,101.6869&entry=gps'));
+    await page.waitForFunction(() => window.__app.view === 'place' && Math.abs(window.__app.place.lngLat[1] - 3.139) < 1e-6, null, { timeout: 10_000 }).catch(() => {});
+    const tapped = await placeCard(page);
+    check('a Google Maps link tapped in another app opens its place', tapped.view === 'place' && Math.abs(tapped.at[0] - 101.6869) < 1e-6 && Math.abs(tapped.at[1] - 3.139) < 1e-6, tapped);
     check('the sign-in link is still the sign-in link (no place opened)', await page.evaluate(() => {
       const before = window.__calls.search;
       void window.__app.onAppUrl('io.github.neokrexsource.junctionnav://auth-callback#error=x');
