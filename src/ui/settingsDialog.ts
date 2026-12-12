@@ -2,7 +2,7 @@ import { SIGN_THEMES } from '../junction/signs';
 import { STYLES } from '../map/styles';
 import { TomTomMap } from '../map/tomtomMap';
 import type { OfflineStore } from '../offline/store';
-import { BUILT_IN_GOOGLE_KEY, BUILT_IN_TOMTOM_KEY, DEFAULTS, type Settings } from '../state/settings';
+import { BUILT_IN_GOOGLE_KEY, BUILT_IN_TOMTOM_KEY, DEFAULTS, REFRESH_MINUTES, type Settings } from '../state/settings';
 import { TomTomTraffic } from '../traffic/tomtom';
 import { TomTomRouter } from '../tomtom/routing';
 import { TomTomPlaceSearch } from '../tomtom/search';
@@ -62,6 +62,8 @@ export interface SettingsOptions {
   myPlaces?: { count: number; status: string };
   /** The stay-alert talk: say one now, to hear what it sounds like. */
   talk?: { sample: (topics: TalkTopic[], lang: Settings['lang']) => void };
+  /** Plays the refresh melody, to hear it. */
+  melody?: { play: () => void };
   /** The voices this phone or browser can speak with, and a sample in one of them. */
   voices?: {
     list: () => Promise<VoiceInfo[]>;
@@ -319,6 +321,13 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     ]);
     const drowsyDetect = h('input', { id: 'drowsyDetect', type: 'checkbox' }) as HTMLInputElement;
     drowsyDetect.checked = current.drowsyDetect;
+    const refreshMelody = select(
+      'refreshMelody',
+      String(current.refreshMelody),
+      REFRESH_MINUTES.map((m) => [String(m), m === 0 ? 'Off' : m === 60 ? 'Every hour' : `Every ${m} minutes`] as [string, string]),
+    );
+    const melodyTest = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Play it') as HTMLButtonElement;
+    melodyTest.addEventListener('click', () => opts.melody?.play());
     const pretripCheck = h('input', { id: 'pretripCheck', type: 'checkbox' }) as HTMLInputElement;
     pretripCheck.checked = current.pretripCheck;
     const restGuide = h('input', { id: 'restGuide', type: 'checkbox' }) as HTMLInputElement;
@@ -658,13 +667,16 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       talkMode,
       h('div', { class: 'talk-topics', role: 'group', 'aria-label': 'Topics' }, ...topicBoxes.map((b, i) => h('label', { class: 'toggle' }, b, TOPIC_LABEL[TALK_TOPICS[i]]))),
       opts.talk ? h('div', { class: 'off-actions' }, talkTest) : null,
+      h('label', { for: 'refreshMelody', class: 'sub-label' }, 'Refresh melody on highways'),
+      refreshMelody,
+      opts.melody ? h('div', { class: 'off-actions' }, melodyTest) : null,
       h('label', { class: 'toggle' }, drowsyDetect, 'Watch my driving for signs of tiredness'),
       h('label', { class: 'toggle' }, pretripCheck, 'Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car (guidance starts once it has been said; Start now skips it)'),
-      h('label', { class: 'toggle' }, restGuide, 'R&R guide: tell me about the next R&R 2 km before it, with what it has, and take me in with Stop here'),
+      h('label', { class: 'toggle' }, restGuide, 'R&R guide: tell me about the next R&R 2 km before it, with what it has and the lane to keep to for it, remind me 1 km before it, and take me in with Stop here'),
       h(
         'div',
         { class: 'hint' },
-        'The driving clock runs while navigating; a stop of 15 minutes or more counts as a break. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now). The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
+        'The driving clock runs while navigating; a stop of 15 minutes or more counts as a break. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now). On highways, a short melody plays every 15 minutes of driving, or as often as you choose, to keep you fresh: in a quiet moment between the guidance, a different tune each time; a break or 5 minutes off the highway starts its count again. The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
       ),
     );
     const surroundGrp = h(
@@ -901,6 +913,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         talkMode: talkMode.value as Settings['talkMode'],
         talkTopics: chosenTopics(),
         drowsyDetect: drowsyDetect.checked,
+        refreshMelody: Number(refreshMelody.value) || 0,
         speedAlerts: speedAlerts.value as Settings['speedAlerts'],
         speedMargin: Number(speedMargin.value) || 5,
         speedCams: speedCams.checked,

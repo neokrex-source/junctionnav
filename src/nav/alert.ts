@@ -18,6 +18,10 @@
  *    adds to the clock rather than replacing it.
  *  - Talking: when the break is due or the driving looks tired, a joke, a fact or a riddle every
  *    few minutes at a quiet moment; with "often", also every 20 minutes from 45 minutes in.
+ *  - The refresh melody: on highways, where the long straight miles make drivers drowsy, a short
+ *    tune every 15 minutes of highway driving (as often as Settings has it), at a quiet moment a
+ *    minute or more after anything this watch said. Its count starts again after a break, and
+ *    after 5 minutes off the highway.
  */
 import type { TalkMode } from '../talk/types';
 
@@ -41,6 +45,10 @@ const DROWSY_WINDOW = 30 * MIN;
 const MAX_WAIT = 90_000;
 /** Nothing to talk about within this long after something was said. */
 const TALK_GAP = 45_000;
+/** The refresh melody waits this long after anything this watch said (a joke and its answer are over by then). */
+const MELODY_GAP = 60_000;
+/** Off the highway this long, and the melody's count starts again. */
+export const OFF_HIGHWAY_RESET = 5 * MIN;
 
 export interface AlertConfig {
   /** Minutes of driving before the break reminder (0: no reminders). */
@@ -48,6 +56,8 @@ export interface AlertConfig {
   talk: TalkMode;
   /** Read the driving for signs of tiredness. */
   detect: boolean;
+  /** The refresh melody every this many minutes of highway driving (0 or none: off). */
+  refreshMin?: number;
 }
 
 export interface AlertSample {
@@ -68,6 +78,8 @@ export interface AlertSample {
   headingDev: number | null;
   /** A good moment to talk: nothing from the guidance due soon. */
   quiet: boolean;
+  /** On a highway (an expressway) now. */
+  highway?: boolean;
 }
 
 export type Sign = 'wander' | 'weave' | 'speed';
@@ -77,6 +89,7 @@ export type AlertEvent =
   | { kind: 'remind'; driven: number; level: 1 | 2 | 3 }
   | { kind: 'drowsy'; driven: number; signs: Sign[] }
   | { kind: 'talk'; reason: 'tired' | 'drowsy' | 'often' }
+  | { kind: 'refresh'; highway: number }
   | { kind: 'rested'; driven: number };
 
 export interface AlertSnapshot {
@@ -98,9 +111,12 @@ export interface AlertState {
 export const isNightHour = (hour: number) => hour >= 0 && hour < 6;
 
 export class AlertWatch {
-  config: AlertConfig = { focusMin: 120, talk: 'tired', detect: true };
+  config: AlertConfig = { focusMin: 120, talk: 'tired', detect: true, refreshMin: 15 };
   /** Driving time since the last break (ms). */
   driven = 0;
+  /** Highway driving since the last refresh melody (ms), and time off the highway since (ms). */
+  highwayMs = 0;
+  private offHighway = 0;
   readonly behaviour = new BehaviourWatch();
   private last: number | null = null;
   private stillSince: number | null = null;
@@ -144,6 +160,8 @@ export class AlertWatch {
   /** A break: the clock starts again. */
   rest() {
     this.driven = 0;
+    this.highwayMs = 0;
+    this.offHighway = 0;
     this.limitSaid = false;
     this.remindCount = 0;
     this.nextRemind = 0;
@@ -180,6 +198,15 @@ export class AlertWatch {
     } else this.stillSince = null;
     if (this.stillSince == null || x.now - this.stillSince < BREAK_MS) this.driven += dt;
 
+    // The refresh melody's count: moving on a highway; long enough off it starts it again.
+    if (x.highway) {
+      if (x.speed >= STILL) this.highwayMs += dt;
+      this.offHighway = 0;
+    } else {
+      this.offHighway += dt;
+      if (this.offHighway >= OFF_HIGHWAY_RESET) this.highwayMs = 0;
+    }
+
     // Signs of tiredness.
     if (this.config.detect) {
       const signs = this.behaviour.add(x.now, x.speed, x.steady, x.lateral, x.headingDev, this.night);
@@ -212,6 +239,16 @@ export class AlertWatch {
     if (this.waiting && (x.quiet || x.now - this.waiting.since >= MAX_WAIT)) {
       out.push(this.waiting.ev);
       this.waiting = null;
+      this.lastSaid = x.now;
+      return out;
+    }
+
+    // The refresh melody, when its time on the highway is up.
+    const every = (this.config.refreshMin ?? 0) * MIN;
+    if (every > 0 && this.highwayMs >= every && x.highway && x.quiet && x.speed >= STILL && x.now - this.lastSaid >= MELODY_GAP) {
+      out.push({ kind: 'refresh', highway: this.highwayMs });
+      this.highwayMs = 0;
+      // A joke does not follow on its heels.
       this.lastSaid = x.now;
       return out;
     }

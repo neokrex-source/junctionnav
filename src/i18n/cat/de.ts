@@ -237,6 +237,10 @@ export const DE: Catalog = {
     genericIn: 'dem Rastplatz',
     going: 'Wir halten bei {name}.',
     goingExit: { left: 'Nehmen Sie die Ausfahrt links.', right: 'Nehmen Sie die Ausfahrt rechts.' },
+    lane: { left: 'Wenn Sie dort anhalten möchten, bleiben Sie auf der linken Spur.', right: 'Wenn Sie dort anhalten möchten, bleiben Sie auf der rechten Spur.' },
+    near: '{name} in Kürze.',
+    nearBare: 'In Kürze kommt ein Rastplatz.',
+    nearLane: { left: 'Wenn Sie anhalten möchten, wechseln Sie jetzt auf die linke Spur.', right: 'Wenn Sie anhalten möchten, wechseln Sie jetzt auf die rechte Spur.' },
   },
   traffic: {
     kinds: {

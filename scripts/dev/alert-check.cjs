@@ -12,6 +12,8 @@
  *  - A gap of 15 minutes is a break: the chip goes and the clock starts again.
  *  - The speed guide off on highways: no sign or warnings on E1, still on Jalan Demo.
  *  - The toll plaza: "Plaza Tol Demo in ..." on the way to it.
+ *  - The refresh melody: every 15 minutes of highway driving by default (Settings: how often, and
+ *    Play it); it plays on E1 once its time is up, never on Jalan Demo.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
  *   npx vite preview --outDir dist-alert --port 4184 &
@@ -54,6 +56,8 @@ async function open(browser, settings, { demo = true } = {}) {
     const a = window.__app;
     window.__tones = [];
     a.voice.alert = (k) => window.__tones.push(k);
+    window.__melodies = [];
+    a.voice.melody = (n) => window.__melodies.push(n);
   });
   return { ctx, page, errors };
 }
@@ -84,6 +88,8 @@ const waitSaid = (page, re, ms = 20_000) =>
         speedTown: d.querySelector('#speedTown').checked,
         toll: opts('tollVoice'),
         tollValue: d.querySelector('#tollVoice').value,
+        melody: opts('refreshMelody'),
+        melodyValue: d.querySelector('#refreshMelody').value,
         text: d.innerText,
       };
     });
@@ -92,6 +98,15 @@ const waitSaid = (page, re, ms = 20_000) =>
     check('the tiredness check is on', ui.drowsy && /signs of tiredness/.test(ui.text));
     check('the speed guide can be switched for highways and other roads', ui.speedHighway && ui.speedTown && /Speed limit guide on highways/.test(ui.text) && /Speed limit guide on other roads/.test(ui.text));
     check('the toll voice reminder: 2 km and 600 m by default', ui.tollValue === 'full' && ui.toll.length === 3, ui.toll);
+    check(
+      'the refresh melody on highways: every 15 minutes by default, 10 minutes to an hour, or off',
+      ui.melodyValue === '15' && JSON.stringify(ui.melody) === JSON.stringify(['Every 10 minutes', 'Every 15 minutes', 'Every 20 minutes', 'Every 30 minutes', 'Every 45 minutes', 'Every hour', 'Off']) && /Refresh melody on highways/.test(ui.text),
+      ui.melody,
+    );
+    await page.click('text=Play it');
+    await sleep(200);
+    const played = await page.evaluate(() => window.__melodies.length);
+    check('"Play it" plays the melody', played === 1, played);
     await page.locator('#focusLimit').scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(OUT, '01-settings-stay-alert.png') });
     await page.click('text=Say one now');
@@ -148,6 +163,9 @@ const waitSaid = (page, re, ms = 20_000) =>
     await page.waitForFunction(() => window.__spoken.some((t) => t.startsWith('Once more: ')), null, { timeout: 15_000 }).catch(() => {});
     const again = (await spoken(page)).find((t) => t.startsWith('Once more: '));
     check('then says it again ("Once more: …"), so it is not missed', !!again && (talk ?? '').endsWith(again.slice('Once more: '.length)), { talk, again });
+    // From here on at normal speed, so a riddle's wait for its answer does not use up the short
+    // demo road before the tiredness steps.
+    await page.evaluate(() => window.__app.sim && (window.__app.sim.factor = 1));
     if (/\?$/.test(talk ?? '')) {
       const answered = await waitSaid(page, /^The answer: /, 40_000);
       check('a riddle’s answer follows a few seconds later', answered, await spoken(page));
@@ -211,6 +229,40 @@ const waitSaid = (page, re, ms = 20_000) =>
     const rest = await page.evaluate(() => ({ driven: window.__app.alertWatch.driven, chip: window.__app.el.alertChip.hidden, toast: document.querySelector('.toast')?.textContent ?? '' }));
     check('a 15-minute stop is a break: the clock starts again and the chip goes', rest.driven < 60_000 && rest.chip && /Break taken/.test(rest.toast), rest);
     check('no page errors on the drive', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- the refresh melody on highways */
+  {
+    const { ctx, page, errors } = await open(browser, { focusLimit: 0, talkMode: 'off' });
+    await page.evaluate(() => {
+      const w = window.__app.alertWatch;
+      const orig = w.update.bind(w);
+      w.update = (x) => orig({ ...x, quiet: true });
+    });
+    // On Jalan Demo (a town road): none, however long the count.
+    await page.evaluate(() => {
+      const a = window.__app;
+      a.sim.speedAt = () => 60 / 3.6;
+      a.sim.jumpTo(30);
+      a.alertWatch.highwayMs = 20 * 60_000;
+    });
+    await sleep(4000);
+    const town = await page.evaluate(() => ({ melodies: window.__melodies.slice(), config: window.__app.alertWatch.config }));
+    check('no melody on a town road', town.melodies.length === 0 && town.config.refreshMin === 15, town);
+    // On E1: once its 15 minutes of highway driving are up.
+    await page.evaluate(() => {
+      const a = window.__app;
+      a.sim.speedAt = () => 100 / 3.6;
+      // (The jump itself is a position update: start its count from nothing first.)
+      a.alertWatch.highwayMs = 0;
+      a.sim.jumpTo(a.speedData.info.limits.find((l) => l.kmh === 110).s0 + 20);
+      a.alertWatch.highwayMs = 14.95 * 60_000;
+    });
+    const played = await page.waitForFunction(() => window.__melodies.length > 0, null, { timeout: 20_000, polling: 200 }).then(() => true, () => false);
+    const after = await page.evaluate(() => ({ melodies: window.__melodies.slice(), count: window.__app.alertWatch.highwayMs }));
+    check('on E1 the melody plays once 15 minutes of highway driving are up, and its count starts again', played && after.melodies.length === 1 && after.count < MIN, after);
+    check('no page errors (melody)', errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 

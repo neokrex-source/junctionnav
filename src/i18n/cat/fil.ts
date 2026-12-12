@@ -236,6 +236,10 @@ export const FIL: Catalog = {
     genericIn: 'pahingahan',
     going: 'Hihinto sa {name}.',
     goingExit: { left: 'Lumabas sa labasan nito sa kaliwa.', right: 'Lumabas sa labasan nito sa kanan.' },
+    lane: { left: 'Kung gusto mong huminto roon, manatili sa kaliwang lane.', right: 'Kung gusto mong huminto roon, manatili sa kanang lane.' },
+    near: 'Malapit na ang {name}.',
+    nearBare: 'Malapit na ang isang pahingahan.',
+    nearLane: { left: 'Kung gusto mong huminto, lumipat na sa kaliwang lane.', right: 'Kung gusto mong huminto, lumipat na sa kanang lane.' },
   },
   traffic: {
     kinds: {

@@ -154,6 +154,10 @@ export const EN_REF: Catalog = {
     genericIn: 'the rest area',
     going: 'Stopping at {name}.',
     goingExit: { left: 'Take its exit on the left.', right: 'Take its exit on the right.' },
+    lane: { left: 'If you want to stop there, keep to the left lane.', right: 'If you want to stop there, keep to the right lane.' },
+    near: '{name} coming up.',
+    nearBare: 'A rest area is coming up.',
+    nearLane: { left: 'If you want to stop, move into the left lane now.', right: 'If you want to stop, move into the right lane now.' },
   },
   traffic: {
     kinds: {

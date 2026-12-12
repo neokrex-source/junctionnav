@@ -36,7 +36,7 @@ import type { SpeedPrompt } from '../src/nav/speedWatch';
 import type { TunnelState } from '../src/nav/tunnels';
 import type { IncidentKind, NewsKind, RouteIncident } from '../src/traffic/types';
 import { clearSpeech, etaChangeSpeech, fasterSpeech, kindName, nearSpeech, newsKindName, summarySpeech, tt, warningSpeech, type TrafficKey } from '../src/traffic/texts';
-import { chipWords, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords } from '../src/talk/speech';
+import { chipWords, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, restNearSpeech } from '../src/talk/speech';
 import { pretripWords, restWords, spokenDuration } from '../src/voice/persona';
 import { compass } from '../src/pins/heading';
 import { profilePhrase } from '../src/ui/profileView';
@@ -296,6 +296,13 @@ function sayings(lang: LangCode): Record<string, string> {
     out[`rr going ${side}`] = restGoingSpeech('R&R Dengkil', side, lang);
     out[`rr going bare ${side}`] = restGoingSpeech('', side, lang);
   }
+  // With the lane its way in leaves from, and the reminder about 1 km before it.
+  for (const lane of ['left', 'right'] as const) {
+    for (const name of ['', 'R&R Dengkil']) {
+      for (const due of [false, true]) out[`rr lane ${lane} ${name} ${due}`] = restGuideSpeech({ name, dist: 2000, side: 'over', facilities: ['fuel', 'food'], lane }, due, lang, 'metric');
+      out[`rr near ${lane} ${name}`] = restNearSpeech(name, lane, lang);
+    }
+  }
   // The voice's plain words, the junction view, compass.
   for (const sec of [300, 3600, 5400, 7260]) out[`duration ${sec}`] = spokenDuration(sec, lang);
   for (const pay of PAYS) out[`pretrip ${pay}`] = JSON.stringify(pretripWords(lang, pay));
@@ -430,6 +437,38 @@ describe('reads naturally', () => {
     expect(lanesFromLeft({ from: 0, to: 0, count: 4 }, 'vi')).toContain('thứ nhất');
     expect(lanesFromLeft({ from: 1, to: 1, count: 4 }, 'ko')).toContain('두 번째');
     expect(lanesFromLeft({ from: 2, to: 2, count: 4 }, 'de')).toContain('dritte');
+  });
+
+  it('says "keep straight" (not "keep left") where the road splits and the route goes straight on', () => {
+    // TomTom's "straight on" at a split, with no bearings to tell the forks apart.
+    const straight = step({ type: 'fork', modifier: 'straight', destinations: 'Klang', intersections: [] });
+    expect(spokenInstruction(straight, 400, 'en', 'metric')).toBe('In 400 metres, keep straight toward Klang');
+    expect(spokenInstruction(straight, 400, 'ms', 'metric')).toBe('Dalam 400 meter, terus lurus menghala ke Klang');
+    expect(spokenInstruction(straight, 400, 'ja', 'metric')).toBe('400メートル先、Klang方面、直進です');
+    for (const lang of LANGUAGES.map((l) => l.code)) expect(spokenInstruction(straight, null, lang, 'metric')).not.toBe(spokenInstruction(step({ type: 'continue', modifier: 'slight left', destinations: 'Klang' }), null, lang, 'metric'));
+  });
+
+  it('has a voice prompt for every slight left and right, in every language, saying which way', () => {
+    // Each maneuver once bearing left and once bearing right: the two must not sound the same.
+    const pairs: [string, (m: Modifier) => Step][] = [
+      ['bear', (m) => step({ type: 'turn', modifier: m, name: 'Jalan Ampang' })],
+      ['bear toward', (m) => step({ type: 'turn', modifier: m, destinations: 'Kuala Lumpur' })],
+      ['keep', (m) => step({ type: 'continue', modifier: m, name: 'Jalan Tun Razak' })],
+      ['keep, new name', (m) => step({ type: 'new name', modifier: m, destinations: 'Ipoh' })],
+      ['fork', (m) => split([-15, 15], m === 'slight left' ? 0 : 1)],
+      ['fork, no bearings', (m) => step({ type: 'fork', modifier: m, destinations: 'Seremban', intersections: [] })],
+      ['exit', (m) => step({ type: 'off ramp', modifier: m, exits: '114', destinations: 'Nilai' })],
+      ['ramp', (m) => step({ type: 'on ramp', modifier: m, destinations: 'Seremban' })],
+    ];
+    for (const lang of LANGUAGES.map((l) => l.code)) {
+      for (const [what, make] of pairs) {
+        for (const d of [400, null]) {
+          const [l, r] = (['slight left', 'slight right'] as Modifier[]).map((m) => forkSpeech(make(m), d, lang, 'metric') ?? spokenInstruction(make(m), d, lang, 'metric'));
+          expect(l, `${lang} ${what} ${d}`).not.toBe(r);
+          for (const x of [l, r]) expect(x, `${lang} ${what} ${d}`).not.toMatch(/undefined|null|\{|\}/);
+        }
+      }
+    }
   });
 
   it('keeps one engine sentence per catalog sentence (join adds the language’s own stop)', () => {

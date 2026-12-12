@@ -237,6 +237,10 @@ export const KO: Catalog = {
     genericIn: '휴게소',
     going: '{name}에 들릅니다.',
     goingExit: { left: '왼쪽 출구로 나가세요.', right: '오른쪽 출구로 나가세요.' },
+    lane: { left: '들르시려면 왼쪽 차로를 유지하세요.', right: '들르시려면 오른쪽 차로를 유지하세요.' },
+    near: '곧 {name}입니다.',
+    nearBare: '곧 휴게소입니다.',
+    nearLane: { left: '들르시려면 지금 왼쪽 차로로 이동하세요.', right: '들르시려면 지금 오른쪽 차로로 이동하세요.' },
   },
   traffic: {
     kinds: {

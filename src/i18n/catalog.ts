@@ -187,6 +187,12 @@ export interface Catalog {
     genericIn: string;
     going: string;
     goingExit: Record<'left' | 'right', string>;
+    /** After the first call: the lane its way in leaves from ("If you want to stop there, keep to the left lane."). */
+    lane: Record<'left' | 'right', string>;
+    /** About 1 km before it: "{name} coming up.", without a name, and the lane to move into now. */
+    near: string;
+    nearBare: string;
+    nearLane: Record<'left' | 'right', string>;
   };
   traffic: {
     kinds: Record<IncidentKind, string>;

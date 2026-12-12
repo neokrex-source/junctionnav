@@ -1,9 +1,14 @@
 /**
  * The R&R guide. The next rest area on the route (an R&R, services, a rest stop), once it is within
- * 2 km: its name, how far, which side, what it has (petrol, EV charging, food), and a way to stop
- * there. Only rest areas the driver can turn into count: on the side traffic keeps to (the left in
- * Malaysia), or standing over the road like an overhead R&R that serves both ways. One across the
- * other carriageway serves the traffic going the other way, and is left out.
+ * 2 km: its name, how far, which side, what it has (petrol, EV charging, food), the lane its way in
+ * leaves from, and a way to stop there. Only rest areas the driver can turn into count: on the side
+ * traffic keeps to (the left in Malaysia), or standing over the road like an overhead R&R that
+ * serves both ways. One across the other carriageway serves the traffic going the other way, and
+ * is left out.
+ *
+ * The voice says it once within 2 km ("... If you want to stop there, keep to the left lane."),
+ * and once more about 1 km before it ("R&R Ayer Keroh coming up. If you want to stop, move into
+ * the left lane now."), each in a gap between the turn-by-turn prompts.
  *
  * Stopping there adds the R&R as the next stop, so the route turns off into it and the usual
  * guidance (the exit's heads-ups, its lanes and its junction view) brings the driver in.
@@ -13,6 +18,17 @@ import type { Route } from '../routing/types';
 
 /** The guide comes up this far before the rest area (metres along the route). */
 export const REST_GUIDE_AHEAD = 2000;
+/**
+ * The reminder to move over comes from this far before the rest area (its middle: the way in
+ * leaves the road a few hundred metres before that), and not closer than REST_NEAR_LAST, where it
+ * would come too late to change lanes. It needs the first call to have come at least REST_NEAR_GAP
+ * before that: a first call held back that late by the guidance said the lane just now.
+ */
+export const REST_NEAR = 1000;
+export const REST_NEAR_LAST = 500;
+export const REST_NEAR_GAP = 500;
+/** A later first call than this, and it is said even when the guidance is about to speak. */
+export const REST_GUIDE_LATE = 1400;
 /** Further off the route than this, a place is not beside it. */
 const REACH = 450;
 /** Closer to the route line than this, it stands over the road (or right on it) and serves both ways. */
@@ -31,6 +47,8 @@ export interface RestArea {
   side: 'left' | 'right';
   off: number;
   facilities: Facility[];
+  /** The lane its way in leaves from: the side traffic keeps to (an overhead R&R's too). */
+  lane: 'left' | 'right';
 }
 
 export interface RestPoi {
@@ -74,23 +92,39 @@ export function restAreasAlong(route: Route, pois: RestPoi[], fromS: number, ski
       twin.facilities = FACILITIES.filter((f) => twin.facilities.includes(f) || facilitiesOf(p.tags).includes(f));
       continue;
     }
-    out.push({ id: p.id, name, lngLat: p.lngLat, s: pr.s, side, off: Math.round(pr.dist), facilities: facilitiesOf(p.tags) });
+    out.push({ id: p.id, name, lngLat: p.lngLat, s: pr.s, side, off: Math.round(pr.dist), facilities: facilitiesOf(p.tags), lane: keepLeft ? 'left' : 'right' });
   }
   return out.sort((a, b) => a.s - b.s);
 }
 
-/** What the guide shows at a moment: the rest area, how far ahead, and whether to say it now. */
+/** What the guide shows at a moment: the rest area, how far ahead, and what is still to say. */
 export interface RestCall {
   area: RestArea;
   dist: number;
   /** Not said yet on this drive. */
   say: boolean;
+  /** Said, and now near enough for the reminder to move over (not said yet). */
+  near: boolean;
+}
+
+/**
+ * The next maneuver's guidance speaks within `secs` seconds: a heads-up at one of its usual
+ * distances (2 km, 1 km, 500 m, 400 m, 180 m) or its "now" prompt. The R&R guide waits for a gap
+ * rather than push those back.
+ */
+export function guidanceSoon(distToNext: number, speed: number, secs = 12): boolean {
+  const v = Math.max(speed, 8);
+  const within = v * secs;
+  if (distToNext <= within + Math.max(30, v * 5)) return true;
+  return [2000, 1000, 500, 400, 180].some((t) => distToNext > t && distToNext - t <= within);
 }
 
 /** The guide on one drive: which rest areas are coming, which were said, which the driver closed or chose. */
 export class RestGuide {
   areas: RestArea[] = [];
-  private said = new Set<string>();
+  /** Said, and how far before the rest area it was said. */
+  private said = new Map<string, number>();
+  private nearSaid = new Set<string>();
   private closed = new Set<string>();
   /** The rest area the driver chose to stop at (its guidance is the route's now). */
   going: string | null = null;
@@ -99,6 +133,7 @@ export class RestGuide {
   reset() {
     this.areas = [];
     this.said.clear();
+    this.nearSaid.clear();
     this.closed.clear();
     this.going = null;
   }
@@ -112,12 +147,20 @@ export class RestGuide {
   at(s: number): RestCall | null {
     const next = this.areas.find((a) => a.s - s > 30);
     if (!next || next.s - s > REST_GUIDE_AHEAD || this.closed.has(next.id) || this.going === next.id) return null;
-    return { area: next, dist: next.s - s, say: !this.said.has(next.id) };
+    const dist = next.s - s;
+    const saidAt = this.said.get(next.id);
+    const near = saidAt != null && saidAt >= REST_NEAR + REST_NEAR_GAP && !this.nearSaid.has(next.id) && dist <= REST_NEAR && dist > REST_NEAR_LAST;
+    return { area: next, dist, say: saidAt == null, near };
   }
 
-  /** Said (at a quiet moment): not again on this drive. */
-  markSaid(id: string) {
-    this.said.add(id);
+  /** Said (at a quiet moment) `dist` metres before it: not again on this drive. */
+  markSaid(id: string, dist = REST_GUIDE_AHEAD) {
+    this.said.set(id, dist);
+  }
+
+  /** The reminder to move over was said. */
+  markNear(id: string) {
+    this.nearSaid.add(id);
   }
 
   /** The rest areas within `ahead` metres from `s` (to look up what they have before they are said). */

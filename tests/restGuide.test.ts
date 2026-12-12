@@ -3,7 +3,7 @@ import { buildDemo } from '../src/demo/network';
 import { DemoRouter } from '../src/demo/providers';
 import { detectJunctions } from '../src/junction/detect';
 import { destination, type LngLat } from '../src/geo/geo';
-import { facilitiesOf, REST_GUIDE_AHEAD, RestGuide, restAreasAlong, type RestPoi } from '../src/nav/restGuide';
+import { facilitiesOf, guidanceSoon, REST_GUIDE_AHEAD, REST_NEAR, REST_NEAR_GAP, REST_NEAR_LAST, RestGuide, restAreasAlong, type RestPoi } from '../src/nav/restGuide';
 import { normalizeOsrm } from '../src/routing/osrm';
 import type { Route } from '../src/routing/types';
 
@@ -80,6 +80,63 @@ describe('the R&R guide', () => {
     expect(h.at(at - 500)).toBeNull();
     h.reset();
     expect(h.areas).toHaveLength(0);
+  });
+
+  it('knows the lane its way in leaves from: the left where traffic keeps left, the right where it keeps right', () => {
+    const s = 2500;
+    const pois: RestPoi[] = [
+      { id: 'overhead', lngLat: beside(route, s, 'right', 15), tags: { highway: 'services', name: 'Jejantas Demo' } },
+      { id: 'left', lngLat: beside(route, s + 900, 'left', 80), tags: { highway: 'services', name: 'R&R Kiri' } },
+    ];
+    expect(restAreasAlong(route, pois, 0).map((a) => [a.name, a.lane])).toEqual([
+      ['Jejantas Demo', 'left'],
+      ['R&R Kiri', 'left'],
+    ]);
+    const right: Route = { ...route, steps: route.steps.map((st) => ({ ...st, drivingSide: 'right' as const })) };
+    expect(restAreasAlong(right, pois, 0).every((a) => a.lane === 'right')).toBe(true);
+  });
+
+  it('reminds once about 1 km before it, after a first call from far enough, and not too late to move over', () => {
+    const g = new RestGuide();
+    g.setAreas(restAreasAlong(route, restPois, 0));
+    const a = g.areas[0];
+    const at = a.s;
+    // Said at 2 km: no reminder until 1 km.
+    g.markSaid(a.id, 1950);
+    expect(g.at(at - 1500)!.near).toBe(false);
+    const near = g.at(at - REST_NEAR + 5)!;
+    expect(near.say).toBe(false);
+    expect(near.near).toBe(true);
+    expect(g.at(at - 600)!.near).toBe(true);
+    // Too close to change lanes for its way in: no longer.
+    expect(g.at(at - REST_NEAR_LAST + 5)!.near).toBe(false);
+    g.markNear(a.id);
+    expect(g.at(at - 700)!.near).toBe(false);
+    // A first call that came late (the guidance was busy) said the lane already: no reminder.
+    const late = new RestGuide();
+    late.setAreas(restAreasAlong(route, restPois, 0));
+    late.markSaid(a.id, REST_NEAR + REST_NEAR_GAP - 100);
+    expect(late.at(at - 800)!.near).toBe(false);
+    // Never said: the first call is still to say, not the reminder.
+    const fresh = new RestGuide();
+    fresh.setAreas(restAreasAlong(route, restPois, 0));
+    expect(fresh.at(at - 800)).toMatchObject({ say: true, near: false });
+    // Closed: neither.
+    fresh.close(a.id);
+    expect(fresh.at(at - 800)).toBeNull();
+  });
+
+  it('waits for a gap between the turn-by-turn prompts', () => {
+    // At 110 km/h: the 2 km heads-up 300 m on (about 10 s) is soon; 900 m on is not.
+    expect(guidanceSoon(2300, 30.5)).toBe(true);
+    expect(guidanceSoon(2900, 30.5)).toBe(false);
+    // The "now" prompt close to the maneuver.
+    expect(guidanceSoon(400, 30.5)).toBe(true);
+    // Between the 1 km and the 400 m heads-ups, with room either side.
+    expect(guidanceSoon(1500, 30.5)).toBe(false);
+    expect(guidanceSoon(1300, 30.5)).toBe(true);
+    // Far from any maneuver.
+    expect(guidanceSoon(12_000, 30.5)).toBe(false);
   });
 
   it('reads what a rest area has from its tags', () => {

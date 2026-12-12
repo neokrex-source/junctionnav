@@ -232,6 +232,10 @@ export const ZH_TW: Catalog = {
     genericIn: '休息站',
     going: '前往{name}停靠。',
     goingExit: { left: '請從左側出口駛出。', right: '請從右側出口駛出。' },
+    lane: { left: '如需停靠，請保持在左側車道行駛。', right: '如需停靠，請保持在右側車道行駛。' },
+    near: '即將抵達{name}。',
+    nearBare: '即將抵達休息站。',
+    nearLane: { left: '如需停靠，請現在駛入左側車道。', right: '如需停靠，請現在駛入右側車道。' },
   },
   traffic: {
     kinds: {

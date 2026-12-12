@@ -77,6 +77,8 @@ export interface Settings {
   talkTopics: TalkTopic[];
   /** Watch the driving (lane and speed wander) for signs of tiredness. */
   drowsyDetect: boolean;
+  /** On highways, a short melody every this many minutes of driving to keep the driver fresh (0: off). */
+  refreshMelody: number;
   /** With offline maps downloaded: use them only without internet ('auto') or all the time. */
   offlineUse: 'auto' | 'always';
   /** When TomTom cannot plan a route, plan it with the offline maps where they cover the trip (before OSRM). */
@@ -167,6 +169,7 @@ export const DEFAULTS: Settings = {
   talkMode: 'tired',
   talkTopics: ['jokes', 'riddles', 'malaysia', 'world', 'cars', 'animals', 'lifehacks', 'science'],
   drowsyDetect: true,
+  refreshMelody: 15,
   offlineUse: 'auto',
   offlineRoutes: true,
   offlineAuto: true,
@@ -202,6 +205,9 @@ export function googleKey(s: Settings): string {
   return (s.googleKey ?? '').trim() || BUILT_IN_GOOGLE_KEY;
 }
 
+/** How often the refresh melody can play on highways (minutes; 0 is off). */
+export const REFRESH_MINUTES = [10, 15, 20, 30, 45, 60, 0];
+
 const KEY = 'junctionnav.settings.v1';
 /** The current look: 2 is the JunctionNav day and night theme (and its map as the default). */
 const LOOK = 2;
@@ -220,6 +226,7 @@ export function loadSettings(): Settings {
       if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];
       if (!['full', 'short', 'off'].includes(merged.tollVoice)) merged.tollVoice = DEFAULTS.tollVoice;
+      if (!REFRESH_MINUTES.includes(merged.refreshMelody)) merged.refreshMelody = DEFAULTS.refreshMelody;
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.
       if (saved.tollAlerts === false && saved.tollVoice === undefined) merged.tollVoice = 'off';
       // The old default map follows the app to its new look; a style picked on purpose stays.

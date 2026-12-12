@@ -8,6 +8,7 @@ import { MS_TALK } from '../src/talk/ms';
 import { JA_TALK } from '../src/talk/ja';
 import { TALK_TOPICS, type TalkSet } from '../src/talk/types';
 import { SpeedWatch } from '../src/nav/speedWatch';
+import { MELODIES } from '../src/nav/sources';
 
 const MIN = 60_000;
 
@@ -99,6 +100,87 @@ describe('the driving clock and break reminders', () => {
     const w = new AlertWatch();
     w.config = { focusMin: 0, talk: 'tired', detect: false };
     expect(drive(w, 0, 300 * MIN, {}, 5000).length).toBe(0);
+  });
+});
+
+describe('the refresh melody on highways', () => {
+  const melodies = (evs: { t: number; ev: AlertEvent }[]) => evs.filter((e) => e.ev.kind === 'refresh').map((e) => Math.round(e.t / MIN));
+
+  it('plays every 15 minutes of highway driving, and not on other roads', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    expect(melodies(drive(w, 0, 61 * MIN, { highway: true }))).toEqual([15, 30, 45, 60]);
+    const town = new AlertWatch();
+    town.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    expect(melodies(drive(town, 0, 61 * MIN, { highway: false }))).toEqual([]);
+  });
+
+  it('as often as Settings has it, and never when it is off', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 30 };
+    expect(melodies(drive(w, 0, 95 * MIN, { highway: true }))).toEqual([30, 60, 90]);
+    const off = new AlertWatch();
+    off.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 0 };
+    expect(melodies(drive(off, 0, 95 * MIN, { highway: true }))).toEqual([]);
+  });
+
+  it('counts only highway driving: a short spell off it pauses the count, 5 minutes off starts it again', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    drive(w, 0, 10 * MIN, { highway: true });
+    // Three minutes through a town and back on: 5 more minutes of highway make 15.
+    drive(w, 10 * MIN, 3 * MIN, { highway: false });
+    expect(melodies(drive(w, 13 * MIN, 6 * MIN, { highway: true }))).toEqual([18]);
+    // Six minutes off: the count starts again.
+    drive(w, 19 * MIN, 10 * MIN, { highway: true });
+    drive(w, 29 * MIN, 6 * MIN, { highway: false });
+    expect(melodies(drive(w, 35 * MIN, 16 * MIN, { highway: true }))).toEqual([50]);
+    // Standing in a jam on the highway does not count.
+    const jam = new AlertWatch();
+    jam.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    drive(jam, 0, 10 * MIN, { highway: true });
+    drive(jam, 10 * MIN, 10 * MIN, { highway: true, speed: 0 });
+    expect(melodies(drive(jam, 20 * MIN, 6 * MIN, { highway: true }))).toEqual([25]);
+  });
+
+  it('waits for a quiet moment, and a minute after a reminder', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    drive(w, 0, 15 * MIN, { highway: true, quiet: false });
+    expect(melodies(drive(w, 15 * MIN, 2 * MIN, { highway: true, quiet: false }))).toEqual([]);
+    const evs = drive(w, 17 * MIN, MIN, { highway: true });
+    expect(evs.filter((e) => e.ev.kind === 'refresh').map((e) => e.t)).toEqual([17 * MIN]);
+    // The next one counts from when it played.
+    expect(melodies(drive(w, 18 * MIN, 16 * MIN, { highway: true }))).toEqual([32]);
+    // Something said just now: it waits a minute.
+    const r = new AlertWatch();
+    r.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    drive(r, 0, 14.5 * MIN, { highway: true });
+    r.said(14.9 * MIN);
+    const after = drive(r, 14.5 * MIN, 2 * MIN, { highway: true }).filter((e) => e.ev.kind === 'refresh');
+    expect(after).toHaveLength(1);
+    expect(after[0].t).toBeGreaterThanOrEqual(15.9 * MIN);
+  });
+
+  it('has a few short, bright tunes to take turns', () => {
+    expect(MELODIES.length).toBeGreaterThanOrEqual(3);
+    for (const tune of MELODIES) {
+      const end = Math.max(...tune.map(([, at, len]) => at + len));
+      expect(end).toBeGreaterThan(1.8);
+      expect(end).toBeLessThan(2.6);
+      // Between C5 and C7: clear over road noise, not shrill.
+      for (const [note] of tune) expect(note >= 72 && note <= 96).toBe(true);
+    }
+    expect(new Set(MELODIES.map((t) => JSON.stringify(t))).size).toBe(MELODIES.length);
+  });
+
+  it('starts again after a break', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 0, talk: 'off', detect: false, refreshMin: 15 };
+    drive(w, 0, 12 * MIN, { highway: true });
+    drive(w, 12 * MIN, 16 * MIN, { highway: true, speed: 0 });
+    expect(w.highwayMs).toBe(0);
+    expect(melodies(drive(w, 28 * MIN, 16 * MIN, { highway: true }))).toEqual([43]);
   });
 });
 

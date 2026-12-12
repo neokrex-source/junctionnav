@@ -202,32 +202,55 @@ function listWords(xs: string[], lang: LangCode): string {
   return `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`;
 }
 
+/** After the R&R's first call: the lane its way in leaves from. */
+function restLaneLine(lane: 'left' | 'right', lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return C.rr.lane[lane];
+  if (lang === 'ms') return `Jika mahu berhenti di sana, kekal di lorong ${lane === 'left' ? 'kiri' : 'kanan'}.`;
+  if (lang === 'ja') return `立ち寄る場合は、${lane === 'left' ? '左' : '右'}車線を走行してください。`;
+  return `If you want to stop there, keep to the ${lane} lane.`;
+}
+
 /**
  * Said once as an R&R comes within 2 km: "R&R Ayer Keroh in 2 kilometres, on the left, with petrol
- * and food." With a break due, "A good place for a break." after it.
+ * and food." With a break due, "A good place for a break." after it; with its lane, "If you want to
+ * stop there, keep to the left lane." last.
  */
 export function restGuideSpeech(
-  r: { name: string; dist: number; side: 'left' | 'right' | 'over'; facilities: Facility[] },
+  r: { name: string; dist: number; side: 'left' | 'right' | 'over'; facilities: Facility[]; lane?: 'left' | 'right' },
   breakDue: boolean,
   lang: LangCode,
   units: Units,
 ): string {
   const d = LANGS[lang].spokenDistance(r.dist, units);
   const C = catalogOf(lang);
-  if (C) return E.restGuideSpeech(C, { name: r.name, d, side: r.side, facilities: r.facilities }, breakDue);
+  if (C) return E.restGuideSpeech(C, { name: r.name, d, side: r.side, facilities: r.facilities, lane: r.lane }, breakDue);
+  const lane = r.lane ? restLaneLine(r.lane, lang) : '';
   if (lang === 'ms') {
     const name = r.name || 'Kawasan rehat';
     const what = r.facilities.length ? `, dengan ${listWords(r.facilities.map((f) => SPOKEN_MS[f]), lang)}` : '';
-    return `${name} dalam ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' Tempat yang baik untuk berehat.' : ''}`;
+    return `${name} dalam ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' Tempat yang baik untuk berehat.' : ''}${lane ? ` ${lane}` : ''}`;
   }
   if (lang === 'ja') {
     const name = r.name ? `「${r.name}」` : '休憩所';
     const what = r.facilities.length ? `${listWords(r.facilities.map((f) => SPOKEN_JA[f]), lang)}があります。` : '';
-    return `${d}先、${restGuideWords(lang).side[r.side]}に${name}があります。${what}${breakDue ? '休憩にちょうどいい場所です。' : ''}`;
+    return `${d}先、${restGuideWords(lang).side[r.side]}に${name}があります。${what}${breakDue ? '休憩にちょうどいい場所です。' : ''}${lane}`;
   }
   const name = r.name || 'A rest area';
   const what = r.facilities.length ? `, with ${listWords(r.facilities.map((f) => SPOKEN_EN[f]), lang)}` : '';
-  return `${name} in ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' A good place for a break.' : ''}`;
+  return `${name} in ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' A good place for a break.' : ''}${lane ? ` ${lane}` : ''}`;
+}
+
+/**
+ * About 1 km before the R&R, once its first call has been said: "R&R Ayer Keroh coming up. If you
+ * want to stop, move into the left lane now."
+ */
+export function restNearSpeech(name: string, lane: 'left' | 'right', lang: LangCode): string {
+  const C = catalogOf(lang);
+  if (C) return E.restNearSpeech(C, name, lane);
+  if (lang === 'ms') return `${name ? `${name} di hadapan.` : 'Kawasan rehat di hadapan.'} Jika mahu berhenti, masuk ke lorong ${lane === 'left' ? 'kiri' : 'kanan'} sekarang.`;
+  if (lang === 'ja') return `${name ? `まもなく「${name}」です。` : 'まもなく休憩所です。'}立ち寄る場合は、${lane === 'left' ? '左' : '右'}車線へ移ってください。`;
+  return `${name ? `${name} coming up.` : 'A rest area is coming up.'} If you want to stop, move into the ${lane} lane now.`;
 }
 
 const SPOKEN_EN: Record<Facility, string> = { fuel: 'petrol', ev: 'EV charging', food: 'food', toilets: 'toilets', prayer: 'a prayer room' };

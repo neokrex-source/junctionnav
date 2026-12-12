@@ -233,6 +233,10 @@ export const VI: Catalog = {
     genericIn: 'trạm dừng nghỉ',
     going: 'Dừng tại {name}.',
     goingExit: { left: 'Đi theo lối ra bên trái.', right: 'Đi theo lối ra bên phải.' },
+    lane: { left: 'Nếu muốn dừng ở đó, hãy đi ở làn trái.', right: 'Nếu muốn dừng ở đó, hãy đi ở làn phải.' },
+    near: 'Sắp đến {name}.',
+    nearBare: 'Sắp đến một trạm dừng nghỉ.',
+    nearLane: { left: 'Nếu muốn dừng, hãy chuyển sang làn trái ngay.', right: 'Nếu muốn dừng, hãy chuyển sang làn phải ngay.' },
   },
   traffic: {
     kinds: {

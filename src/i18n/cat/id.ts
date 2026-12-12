@@ -233,6 +233,10 @@ export const ID: Catalog = {
     genericIn: 'rest area',
     going: 'Berhenti di {name}.',
     goingExit: { left: 'Ambil jalan keluarnya di sebelah kiri.', right: 'Ambil jalan keluarnya di sebelah kanan.' },
+    lane: { left: 'Jika ingin berhenti di sana, tetaplah di lajur kiri.', right: 'Jika ingin berhenti di sana, tetaplah di lajur kanan.' },
+    near: 'Sebentar lagi {name}.',
+    nearBare: 'Sebentar lagi ada rest area.',
+    nearLane: { left: 'Jika ingin berhenti, pindah ke lajur kiri sekarang.', right: 'Jika ingin berhenti, pindah ke lajur kanan sekarang.' },
   },
   traffic: {
     kinds: {

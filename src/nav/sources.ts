@@ -369,6 +369,52 @@ interface CloudItem {
 /** About how long a text takes to say, as a limit on waiting for the phone's voice to finish. */
 const sayingTime = (text: string) => Math.min(30_000, 2500 + text.length * 95);
 
+/**
+ * The refresh melodies: notes as [MIDI note, start (s), length (s)], bright and major, each a
+ * rising call and its answer, about two seconds before the last notes ring out.
+ */
+export const MELODIES: readonly (readonly [number, number, number][])[] = [
+  // Up through C major, a turn on B and A, home to C and E together.
+  [
+    [72, 0, 0.16],
+    [76, 0.16, 0.16],
+    [79, 0.32, 0.16],
+    [84, 0.48, 0.3],
+    [83, 0.8, 0.16],
+    [79, 0.96, 0.16],
+    [81, 1.12, 0.16],
+    [83, 1.28, 0.16],
+    [84, 1.44, 0.8],
+    [88, 1.44, 0.8],
+  ],
+  // A skip from G up to E, down and back up, and on to the top G.
+  [
+    [79, 0, 0.14],
+    [84, 0.14, 0.14],
+    [88, 0.28, 0.14],
+    [86, 0.42, 0.14],
+    [84, 0.56, 0.14],
+    [86, 0.7, 0.14],
+    [88, 0.84, 0.28],
+    [84, 1.12, 0.14],
+    [88, 1.26, 0.14],
+    [91, 1.4, 0.7],
+  ],
+  // Rising steps over a ringing G, up to the top C.
+  [
+    [76, 0, 0.15],
+    [79, 0.15, 0.15],
+    [84, 0.3, 0.15],
+    [79, 0.45, 0.15],
+    [86, 0.6, 0.15],
+    [79, 0.75, 0.15],
+    [88, 0.9, 0.15],
+    [91, 1.05, 0.15],
+    [96, 1.2, 0.8],
+    [91, 1.2, 0.8],
+  ],
+];
+
 export class Voice {
   enabled = true;
   /** Which voice to speak with (from Settings). */
@@ -493,6 +539,40 @@ export class Voice {
       o.connect(g).connect(ctx.destination);
       o.start(t0 + at);
       o.stop(t0 + at + len + 0.02);
+    }
+  }
+
+  /**
+   * The refresh melody on long highway drives: a short bright tune in a music-box voice. There are
+   * a few, played in turn (`n`), so it does not fade into the background the way one sound would.
+   */
+  melody(n = 0) {
+    if (!this.enabled || !this.audio) return;
+    const ctx = this.audio;
+    void ctx.resume().catch(() => {});
+    const tune = MELODIES[((n % MELODIES.length) + MELODIES.length) % MELODIES.length];
+    const t0 = ctx.currentTime + 0.05;
+    for (const [note, at, len] of tune) {
+      const f = 440 * 2 ** ((note - 69) / 12);
+      // The note, its octave and a touch of the twelfth, ringing out like a music box.
+      const partials: [number, number, number][] = [
+        [1, 0.22, len + 0.9],
+        [2, 0.075, len * 0.6 + 0.35],
+        [3, 0.03, 0.25],
+      ];
+      for (const [mult, vol, ring] of partials) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f * mult;
+        const t = t0 + at;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + ring + 0.05);
+      }
     }
   }
 

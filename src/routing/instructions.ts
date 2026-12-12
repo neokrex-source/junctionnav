@@ -330,7 +330,8 @@ const ms: LangPack = {
       case 'continue':
         return `Teruskan${p.dir && p.dir !== 'straight' ? ' ' + this.dir[p.dir] : ''}${onto || toward}`;
       case 'keep':
-        return `Kekal di sebelah ${this.side[p.side ?? 'left']}${toward}`;
+        // A split the route goes straight on through has no side: not "keep left".
+        return p.side ? `Kekal di sebelah ${this.side[p.side]}${toward}` : `Terus lurus${toward}`;
       case 'ramp':
         return `Ambil susur masuk${side}${toward}`;
       case 'exit':
@@ -474,7 +475,7 @@ const ja: LangPack = {
       case 'continue':
         return `${pre}道なりです`;
       case 'keep':
-        return `${pre}${this.side[p.side ?? 'left']}方向です`;
+        return p.side ? `${pre}${this.side[p.side]}方向です` : `${pre}直進です`;
       case 'ramp':
         return `${pre}${side}入口です`;
       case 'exit':

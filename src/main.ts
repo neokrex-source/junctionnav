@@ -42,7 +42,7 @@ import { AligningRouter, RouteAligner, routeData } from './routing/aligner';
 import { OsrmRouter } from './routing/osrm';
 import type { Avoid, ManeuverType, Route, Router, Step } from './routing/types';
 import { CATEGORIES, CategorySearch, OverpassPoiProvider, type Category, type CategoryPlace, type PoiProvider, type RawPoi } from './search/categories';
-import { RestGuide, restAreasAlong, type Facility, type RestArea } from './nav/restGuide';
+import { guidanceSoon, REST_GUIDE_LATE, RestGuide, restAreasAlong, type Facility, type RestArea } from './nav/restGuide';
 import { attachSearch, parseCoordinates, PhotonSearch, type Place, type PlaceSearchEngine } from './search/places';
 import { parsePlusCode } from './search/pluscode';
 import { PlaceStore } from './state/places';
@@ -80,7 +80,7 @@ import { googleMapsUrl, googleWords, openGooglePanel } from './google/placesKit'
 import { AlertWatch, type AlertEvent, type AlertSnapshot } from './nav/alert';
 import { TalkDeck } from './talk/deck';
 import type { TalkTopic } from './talk/types';
-import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, talkIntro, talkLead, type RestAhead } from './talk/speech';
+import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, restNearSpeech, talkIntro, talkLead, type RestAhead } from './talk/speech';
 import { Persona, PRETRIP_MIN, pretripWords, restWords, speechText, type TripInfo } from './voice/persona';
 import { bestRestPlace, PULL_OUT_MS, PULL_SPEED, RestPlaceFinder, RestWatch, type RestEvent, type RestInput, type RestKind, type RestPlace, type Resting } from './nav/rest';
 import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/cloud';
@@ -463,6 +463,8 @@ class App {
   /** Until when the talk is (probably) still speaking, so guidance can cut in. */
   private talkUntil = 0;
   private talkedThisDrive = false;
+  /** Which refresh melody plays next (they take turns). */
+  private melodyN = 0;
   private navSimulated = false;
   private lastSayAt = 0;
   private deckLoad: Promise<TalkDeck> | null = null;
@@ -4020,7 +4022,22 @@ class App {
   /* ================================================================ staying alert */
 
   private syncAlertSettings() {
-    this.alertWatch.config = { focusMin: this.settings.focusLimit, talk: this.settings.talkMode, detect: this.settings.drowsyDetect };
+    this.alertWatch.config = { focusMin: this.settings.focusLimit, talk: this.settings.talkMode, detect: this.settings.drowsyDetect, refreshMin: this.settings.refreshMelody };
+  }
+
+  /** The refresh melody on long highway stretches, a different one each time. */
+  private playMelody() {
+    if (this.view !== 'nav' || this.rest.resting || this.predrive) return;
+    this.voice.melody(this.melodyN++);
+  }
+
+  /** The refresh melody from Settings, to hear it (even with the voice muted). */
+  private sampleMelody() {
+    this.voice.unlock();
+    const was = this.voice.enabled;
+    this.voice.enabled = true;
+    this.voice.melody(this.melodyN++);
+    this.voice.enabled = was;
   }
 
   /** The jokes, facts and riddles, loaded the first time they are needed. */
@@ -4059,6 +4076,9 @@ class App {
       now - this.tv.lastAt > 8000 &&
       p.remaining > 3000 &&
       !this.arrivedAnnounced;
+    // On an expressway: from the route's road classes, or a limit of 100 km/h or more here.
+    const lim = p.speedo.limit;
+    const highway = !!this.engine.speed.highwayAt?.(p.s) || (!!lim && this.engine.speed.isHighway(lim, p.s));
     const events = this.alertWatch.update({
       now: this.alertClock,
       hour: d.getHours() + d.getMinutes() / 60,
@@ -4067,10 +4087,12 @@ class App {
       lateral: steady ? p.offset * side : null,
       headingDev: steady && fix.heading != null ? angleDiff(brg, fix.heading) : null,
       quiet,
+      highway,
     });
     for (const ev of events) {
       if (ev.kind === 'rested') toast(restedText(this.L), 4000);
       else if (ev.kind === 'talk') void this.sayTalk(ev.reason);
+      else if (ev.kind === 'refresh') this.playMelody();
       else void this.sayAlertEvent(ev, p.s);
     }
     this.paintAlertChip();
@@ -4095,7 +4117,7 @@ class App {
   }
 
   /** A break reminder or a tiredness warning: its sound, then the words. */
-  private async sayAlertEvent(ev: Exclude<AlertEvent, { kind: 'talk' } | { kind: 'rested' }>, s: number) {
+  private async sayAlertEvent(ev: Exclude<AlertEvent, { kind: 'talk' } | { kind: 'rested' } | { kind: 'refresh' }>, s: number) {
     const rest = await this.restAhead(s);
     if (this.view !== 'nav') return;
     const units = this.settings.units;
@@ -4216,8 +4238,10 @@ class App {
 
   /**
    * The R&R guide: the next R&R on the route once it is within 2 km (see src/nav/restGuide.ts), on
-   * a card with how far, which side and what it has, said once at a quiet moment. Stop here makes
-   * it the next stop, so the route turns off into it and the exit's guidance brings the car in.
+   * a card with how far, which side and what it has. The voice says so once, with the lane its way
+   * in leaves from, and reminds about 1 km before it to move into that lane to stop there, each in
+   * a gap between the turn-by-turn prompts. Stop here makes it the next stop, so the route turns
+   * off into it and the exit's guidance brings the car in.
    */
   private paintRestGuide(p: Progress, busy: boolean) {
     const card = this.el.rrCard;
@@ -4236,11 +4260,17 @@ class App {
     }
     const a = call.area;
     const side = a.off <= 45 ? 'over' : a.side;
-    if (call.say && !busy && !this.rest.resting && Date.now() - this.lastSayAt > 2500) {
-      this.restGuide.markSaid(a.id);
+    const gap = !busy && !this.rest.resting && Date.now() - this.lastSayAt > 2500;
+    // Not just before the next maneuver's own prompt (the first call goes ahead once it is late).
+    const soon = this.guidanceSoon(p);
+    if (call.say && gap && (!soon || call.dist < REST_GUIDE_LATE)) {
+      this.restGuide.markSaid(a.id, call.dist);
       const d = new Date();
       const st = this.alertWatch.state(this.alertClock, d.getHours() + d.getMinutes() / 60);
-      this.say(restGuideSpeech({ name: a.name, dist: call.dist, side, facilities: a.facilities }, st.due || st.drowsy, this.L, this.settings.units), false);
+      this.say(restGuideSpeech({ name: a.name, dist: call.dist, side, facilities: a.facilities, lane: a.lane }, st.due || st.drowsy, this.L, this.settings.units), false);
+    } else if (call.near && gap && !soon) {
+      this.restGuide.markNear(a.id);
+      this.say(restNearSpeech(a.name, a.lane, this.L), false);
     }
     const w = restGuideWords(this.L);
     // Too close to change lanes for its exit: the card stays, without the button.
@@ -4274,6 +4304,11 @@ class App {
     if (distEl && distEl.textContent !== dist) distEl.textContent = dist;
     card.setAttribute('aria-label', `${a.name || this.tr('cat_rest')}, ${dist}, ${w.side[side]}`);
     if (card.hidden) card.hidden = false;
+  }
+
+  /** The next maneuver's guidance is about to speak (the R&R guide waits for a gap). */
+  private guidanceSoon(p: Progress): boolean {
+    return guidanceSoon(p.distToNext, p.speed);
   }
 
   /** The rest areas along the route ahead, for the R&R guide; looked for again further on, or after a failed try. */
@@ -5638,6 +5673,7 @@ class App {
       places: ARTIFACT ? undefined : this.placesSvc,
       pins: { count: this.pins.pins.length, clear: () => this.pins.clear() },
       talk: { sample: (topics, lang) => void this.sampleTalk(topics, lang) },
+      melody: { play: () => this.sampleMelody() },
       myPlaces: ARTIFACT
         ? undefined
         : {
