@@ -105,7 +105,7 @@ public class MapsLinksPlugin extends Plugin {
         return true;
     }
 
-    /** maps.app.goo.gl/..., maps.google.*, google.*/maps..., goo.gl/maps/... */
+    /** maps.app.goo.gl/..., maps.google.(country)/..., google.(country)/maps..., goo.gl/maps/... */
     static boolean isGoogleMapsLink(Uri url) {
         String scheme = url.getScheme();
         String host = url.getHost();
