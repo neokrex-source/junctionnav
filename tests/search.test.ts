@@ -4,7 +4,7 @@ import { cellId, type CellFile, type PlaceGroup } from '../src/places/format';
 import { addressWords, middle, PlacesIndex } from '../src/places/placesIndex';
 import { addressFallbacks, cleanAddress, looksLikeAddress, postcodeOf, streetOf, townOf } from '../src/search/address';
 import { coordText, dmsText, parseCoordinates } from '../src/search/coords';
-import { coordinatesFromLink, findLink, isMapsLink, isShortMapsLink, linkInPage, parseMapsLink, placeInPage, resolveShortLink, sharedText, SHARE_LINK } from '../src/search/googleLinks';
+import { coordinatesFromLink, findLink, isMapsLink, isShortMapsLink, linkInPage, parseMapsLink, placeInPage, placePageUrl, resolveShortLink, sharedText, SHARE_LINK } from '../src/search/googleLinks';
 import type { Place, PlaceSearchEngine } from '../src/search/places';
 import { decodePlusCode, encodePlusCode, isFullPlusCode, parsePlusCode, recoverPlusCode } from '../src/search/pluscode';
 import { APPROX, SmartSearch, splitPlaceName } from '../src/search/smartSearch';
@@ -456,6 +456,10 @@ const PAGE = (lat: number, lng: number, title = 'Google Maps') => {
   );
 };
 
+/** The page a share link leads to (?q=Name,+Address&ftid=…), as Google sends it: an empty map of the asker's country, the place loaded later. */
+const SHELL =
+  '<html><head><meta content="Google Maps" itemprop="name"></head><body><script>window.APP_INITIALIZATION_STATE=[[[6108830.847884527,-87.82670645,41.616238499999994],[0,0,0],[1024,768],13.1]];</script></body></html>';
+
 /** A search's page (only a name and address in the link): no place in it, and the map is the asker's region. */
 const SEARCH_PAGE =
   '<html><head><meta content="Google Maps" itemprop="name"><meta content="https://maps.google.com/maps/api/staticmap?center=38.7671994%2C-78.100793&amp;zoom=8&amp;size=900x900" itemprop="image"></head>' +
@@ -513,12 +517,21 @@ describe('a named place’s share link (a name and address, no coordinates)', ()
     expect(named.address).toBe('Jalan Ampang, Kuala Lumpur');
   });
 
-  it('follows the short link, opens its page, and comes back with the place’s exact coordinates', async () => {
+  it('builds the place’s own page from Google’s id for it and its name', () => {
+    expect(placePageUrl(parseMapsLink(SHARED)!)).toBe('https://www.google.com/maps/place/Suria+KLCC%2C+Kuala+Lumpur+City+Centre%2C+50088+Kuala+Lumpur/data=!4m2!3m1!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9');
+    expect(placePageUrl({ place: '0x31CC37D12D669C1F:0xE4A4C8B7A0F3C6B9' })).toBe('https://www.google.com/maps/place/data=!4m2!3m1!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9');
+    // A cid is not that kind of id; nothing without one.
+    expect(placePageUrl({ place: '16475813519216108217' })).toBeNull();
+    expect(placePageUrl({ query: 'Suria KLCC' })).toBeNull();
+  });
+
+  it('follows the short link, opens the place’s own page, and comes back with its exact coordinates', async () => {
     const resolve = vi.fn(async () => SHARED);
-    const page = vi.fn(async (u: string) => ({ url: u.replace('maps.google.com/', 'www.google.com/maps'), body: PAGE(KLCC[1], KLCC[0]) }));
+    // As Google sends them: the place's own page with the place, the link's own an empty shell.
+    const page = vi.fn(async (u: string) => ({ url: u.replace('maps.google.com/', 'www.google.com/maps'), body: u.includes('/maps/place/') ? PAGE(KLCC[1], KLCC[0]) : SHELL }));
     const r = (await coordinatesFromLink('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw', { resolve, page }))!;
     expect(resolve).toHaveBeenCalledWith('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw');
-    expect(page).toHaveBeenCalledWith(SHARED);
+    expect(page.mock.calls.map(([u]) => u)).toEqual([placePageUrl(parseMapsLink(SHARED)!)]);
     expect(r.exact).toBe(true);
     close(r.lngLat!, KLCC, 0.5);
     expect(r.url).toBe(SHARED);
@@ -528,6 +541,15 @@ describe('a named place’s share link (a name and address, no coordinates)', ()
     const r2 = (await coordinatesFromLink(SHARED, { page: async (u) => ({ url: u, body: far }) }))!;
     expect(r2.exact).toBe(true);
     close(r2.lngLat!, KLCC, 0.5);
+    // The place's own page without it, the link's own with it: the second is read too.
+    const second = vi.fn(async (u: string) => ({ url: u, body: u.includes('/maps/place/') ? SHELL : PAGE(KLCC[1], KLCC[0]) }));
+    const r3 = (await coordinatesFromLink(SHARED, { page: second }))!;
+    expect(second).toHaveBeenCalledTimes(2);
+    expect(r3.exact).toBe(true);
+    // Neither has it (the shell twice): the name, to search where you are; the shell's map is not taken.
+    const none = (await coordinatesFromLink(SHARED, { page: async (u) => ({ url: u, body: SHELL }) }))!;
+    expect(none).toMatchObject({ exact: false, link: { query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' } });
+    expect(none.lngLat).toBeUndefined();
   });
 
   it('needs no network when the link has the coordinates itself', async () => {

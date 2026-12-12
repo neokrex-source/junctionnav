@@ -241,6 +241,19 @@ export function placeInPage(body: string): PagePlace | null {
   return out.pin || out.data || out.view || out.name ? out : null;
 }
 
+/**
+ * A place's own Google Maps page, from Google's id for it (ftid=0x…:0x…) and its name. Google sends
+ * that page with the place in it; the page a share link leads to (?q=Name,+Address&ftid=…) comes
+ * as an empty map of the asker's country, its place loaded afterwards by the page's scripts (seen
+ * on Google's real pages). Null without an id of that form.
+ */
+export function placePageUrl(link: MapsLink): string | null {
+  if (!link.place || !/^0x[0-9a-f]+:0x[0-9a-f]+$/i.test(link.place)) return null;
+  const name = (link.name ?? link.query ?? '').trim();
+  const path = name ? `${encodeURIComponent(name).replace(/%20/g, '+')}/` : '';
+  return `https://www.google.com/maps/place/${path}data=!4m2!3m1!1s${link.place.toLowerCase()}`;
+}
+
 /** What the Android app can do that a web page cannot: follow a short link, and open a Google Maps page. */
 export interface LinkFetch {
   /** Follows a short link (maps.app.goo.gl) to the long one. */
@@ -269,8 +282,8 @@ export interface LinkPoint {
  *  2. a short link (maps.app.goo.gl, as Google Maps and WhatsApp share it) is followed first
  *     (`resolve`, the Android app; without it this throws, name ShortLinkWeb);
  *  3. a link with only a name and address (a named place's share link: q=Name,+Address&ftid=…)
- *     opens the Google Maps page (`page`): on a place's own page, the place's position in its
- *     data: exact;
+ *     opens the place's own Google Maps page (`page`, placePageUrl), then the link's: on a place's
+ *     own page, the place's position in its data: exact;
  *  4. otherwise the middle of the map the link shows, or its page's when that is on a place, not
  *     exact (search the name there); or nothing but the name and address to search for.
  */
@@ -289,13 +302,16 @@ export async function coordinatesFromLink(text: string, net: LinkFetch = {}): Pr
   let link = parseMapsLink(url);
   let address: string | undefined;
   if (link && !link.point && net.page) {
-    const page = await net.page(url).catch(() => null);
-    if (page) {
+    // The place's own page first (it comes with the place in it), then the link's own.
+    const own = placePageUrl(link);
+    for (const at of own && own !== url ? [own, url] : [url]) {
+      const page = await net.page(at).catch(() => null);
+      if (!page) continue;
       const there = parseMapsLink(page.url);
       const p = placeInPage(page.body);
       // A place's own page (Google's id for it in the link, a /place/ link): the first place in its
       // data is the place. A search's page has none, and its map is wherever the asker is.
-      const onePlace = !!(link.place || there?.place || /\/maps\/place\//i.test(url) || /\/maps\/place\//i.test(page.url));
+      const onePlace = !!(link.place || there?.place || /\/maps\/place\//i.test(at) || /\/maps\/place\//i.test(page.url));
       const placeView = p?.view && (p.altitude ?? Infinity) <= PLACE_VIEW ? p.view : undefined;
       const data = p?.data && (onePlace || (placeView && haversine(p.data, placeView) < 3000)) ? p.data : undefined;
       const next: MapsLink = {
@@ -308,7 +324,8 @@ export async function coordinatesFromLink(text: string, net: LinkFetch = {}): Pr
       };
       for (const k of ['point', 'view', 'name', 'place'] as const) if (next[k] == null) delete next[k];
       link = next;
-      address = p?.address;
+      address ??= p?.address;
+      if (link.point) break;
     }
   }
   return { url, link, lngLat: link?.point ?? link?.view, exact: !!link?.point, ...(address ? { address } : {}) };

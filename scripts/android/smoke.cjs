@@ -355,6 +355,47 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
           out.sharedPage = { url: p.url.slice(0, 140), ...look(p.body) };
           const r = await a.smart.search(out.shared, null, 'en');
           out.sharedResult = r.slice(0, 2).map((x) => ({ name: x.name, sub: x.sub, at: x.lngLat, kind: x.kind }));
+          // Which of Google's pages for the place come with it (for the record; nothing here fails).
+          const http = window.Capacitor?.Plugins?.CapacitorHttp;
+          const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+          const phone = 'Mozilla/5.0 (Linux; Android 14; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+          const probe = async (label, url, ua) => {
+            try {
+              const res = await http.request({ url, method: 'GET', headers: ua ? { 'User-Agent': ua, 'Accept-Language': 'en' } : { 'Accept-Language': 'en' }, responseType: 'text', connectTimeout: 10_000, readTimeout: 15_000 });
+              const body = typeof res.data === 'string' ? res.data : '';
+              const b = body.replace(/\\u0026/gi, '&').replace(/\\u003d/gi, '=').replace(/&amp;/g, '&').replace(/\\\//g, '/');
+              const d = b.match(/\[null,null,(-?\d{1,2}\.\d{3,}),(-?\d{1,3}\.\d{3,})\]/);
+              const pl = b.match(/\/maps\/place\/[^"'\s<>]*?!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+              const up = (res.url || '').match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+              return {
+                label,
+                status: res.status,
+                url: (res.url || '').slice(0, 110),
+                bytes: body.length,
+                app: ((b.match(/APP_INITIALIZATION_STATE=\[\[\[[^\]]{0,50}\]/) || [])[0] || '').slice(26) || null,
+                data: d ? [Number(d[2]), Number(d[1])] : null,
+                placeLink: pl ? [Number(pl[2]), Number(pl[1])] : null,
+                urlPin: up ? [Number(up[2]), Number(up[1])] : null,
+              };
+            } catch (e) {
+              return { label, error: String(e?.message ?? e).slice(0, 120) };
+            }
+          };
+          const q = 'Chinatown+Kuala+Lumpur%2C+Kuala+Lumpur+City+Centre%2C+Kuala+Lumpur';
+          const cid = BigInt(id[1].split(':')[1]).toString();
+          out.variants = [];
+          for (const [label, url, ua] of [
+            ['place+name desktop', `https://www.google.com/maps/place/${q}/data=!4m2!3m1!1s${id[1]}`, desktop],
+            ['place+name phone', `https://www.google.com/maps/place/${q}/data=!4m2!3m1!1s${id[1]}`, phone],
+            ['place id only desktop', `https://www.google.com/maps/place/data=!4m2!3m1!1s${id[1]}`, desktop],
+            ['place name only desktop', `https://www.google.com/maps/place/${q}`, desktop],
+            ['q+ftid phone', out.shared, phone],
+            ['q+ftid app UA', out.shared, null],
+            ['q+ftid hl gl desktop', `${out.shared}&hl=en&gl=my`, desktop],
+            ['cid desktop', `https://www.google.com/maps?cid=${cid}`, desktop],
+            ['cid maps.google.com app UA', `https://maps.google.com/?cid=${cid}`, null],
+          ])
+            out.variants.push(await probe(label, url, ua));
         }
       } catch (e) {
         out.sharedError = String(e?.message ?? e).slice(0, 200);
@@ -377,7 +418,9 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
       const y = (b[1] - a[1]) * k;
       return Math.round(Math.hypot(x, y) * 6371000);
     };
-    console.log('maps pages', JSON.stringify(pg).slice(0, 2000));
+    for (const v of pg.variants ?? []) for (const k of ['data', 'placeLink', 'urlPin']) if (Array.isArray(v[k]) && pg.truth) v[`${k}Off`] = metres(v[k], pg.truth);
+    console.log('maps pages', JSON.stringify({ ...pg, variants: undefined }).slice(0, 2000));
+    for (const v of pg.variants ?? []) console.log('maps page', JSON.stringify(v));
     const got = pg.sharedResult?.[0];
     check(
       "a named place's share link (name, address and Google's id, no coordinates) gets the place's exact coordinates from its page",
