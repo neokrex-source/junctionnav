@@ -3,7 +3,7 @@
  * app's network calls stood in for (a web page cannot follow a short link or read Google's page):
  *
  *  - a short Google Maps link of a named place (which leads to its name and address only) opens
- *    the place's card at the coordinates on its Google Maps page, named, with its address;
+ *    the place's card at the coordinates in its Google Maps page's data, named, with its address;
  *  - the same link again straight after (a cold start brings it twice) is not opened twice;
  *  - a geo: link from another app opens its point;
  *  - on the web, a short link says it opens in the Android app;
@@ -33,11 +33,12 @@ const SHORT = 'https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw';
 // Where such a link leads for a named place: its name and address, Google's id, no coordinates.
 const LONG = 'https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw';
 const AT = [101.7122917, 3.1579272];
-// The place's Google Maps page, cut down to what the app reads.
+// The place's Google Maps page, cut down to what the app reads, as Google sends it: the title names
+// nothing, the map opens a little off the place, and the place's own position is in the data.
 const PAGE =
-  '<html><head><meta content="Suria KLCC · Kuala Lumpur City Centre, 50088 Kuala Lumpur, Federal Territory of Kuala Lumpur" itemprop="name">' +
-  `<meta content="https://maps.google.com/maps/api/staticmap?center=${AT[1]}%2C${AT[0]}&amp;zoom=17&amp;size=900x900&amp;markers=${AT[1]}%2C${AT[0]}&amp;sensor=false" itemprop="image">` +
-  `</head><body><script>window.APP_INITIALIZATION_STATE=[[[3810.2,${AT[0] - 0.004},${AT[1] + 0.001}],[0,0,0]]];</script></body></html>`;
+  '<html><head><meta content="Google Maps" itemprop="name">' +
+  `<meta content="https://maps.google.com/maps/api/staticmap?center=${AT[1] + 0.0017}%2C${AT[0] - 0.004}&amp;zoom=15&amp;size=900x900&amp;sensor=false" itemprop="image">` +
+  `</head><body><script>window.APP_INITIALIZATION_STATE=[[[7967.6,${AT[0] - 0.004},${AT[1] + 0.0017}],[0,0,0]],"[[\\"0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9\\",null,null,[null,null,${AT[1]},${AT[0]}]]]"];</script></body></html>`;
 
 async function open(browser, { demo = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
@@ -100,7 +101,7 @@ const placeCard = (page) =>
     await sleep(1200);
     const card = await placeCard(page);
     await page.screenshot({ path: join(OUT, '1-shared-place.png') });
-    check('a shared short link of a named place opens its card at the coordinates on its Google Maps page', card.view === 'place' && card.name === 'Suria KLCC' && Math.abs(card.at[0] - AT[0]) < 1e-6 && Math.abs(card.at[1] - AT[1]) < 1e-6, card);
+    check('a shared short link of a named place opens its card at the coordinates in its Google Maps page', card.view === 'place' && card.name === 'Suria KLCC' && Math.abs(card.at[0] - AT[0]) < 1e-6 && Math.abs(card.at[1] - AT[1]) < 1e-6, card);
     check('with its address under the name, and the link followed then its page read once each', /^From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur/.test(card.sub ?? '') && card.calls.resolve.length === 1 && card.calls.page.length === 1 && card.calls.page[0] === LONG, card);
     check('the search box shows the place', card.box === 'Suria KLCC', card.box);
     // The same link again at once (a cold start brings it as the launch link and as an event).
