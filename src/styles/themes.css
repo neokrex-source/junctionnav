@@ -344,16 +344,16 @@
 /* The banner as the HUD's upper readout: dark glass, lit green figures, a fine bracket frame. */
 :root[data-skin="jet"] .banner {
   background:
-    linear-gradient(var(--hud), var(--hud)) left 10px bottom 8px / 14px 1.5px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) left 10px bottom 8px / 1.5px 10px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) right 10px bottom 8px / 14px 1.5px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) right 10px bottom 8px / 1.5px 10px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) left 8px bottom 6px / 12px 1.5px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) left 8px bottom 6px / 1.5px 8px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) right 8px bottom 6px / 12px 1.5px no-repeat,
+    linear-gradient(var(--hud), var(--hud)) right 8px bottom 6px / 1.5px 8px no-repeat,
     linear-gradient(180deg, var(--sign-2), var(--sign) 75%);
   text-shadow: 0 0 8px color-mix(in srgb, var(--hud) 45%, transparent);
 }
 :root[data-skin="jet"] .b-dist, :root[data-skin="jet"] .b-time, :root[data-skin="jet"] .eta-main { font-family: var(--font-mono); letter-spacing: 0; }
-:root[data-skin="jet"] .b-dist { font-size: 21px; color: var(--sign-fg); }
-:root[data-skin="jet"] .b-primary { font-size: clamp(19px, 4.6vw, 27px); letter-spacing: 0.01em; }
+:root[data-skin="jet"] .b-dist { font-size: 20px; color: var(--sign-fg); }
+:root[data-skin="jet"] .b-primary { font-size: clamp(18px, 4.6vw, 23px); letter-spacing: 0.01em; }
 :root[data-skin="jet"] .eta-main { font-size: 22px; color: var(--hud-ink); }
 :root[data-skin="jet"] .eta-main small, :root[data-skin="jet"] .eta-sub { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
 :root[data-skin="jet"] .traffic-chip, :root[data-skin="jet"] .toll-chip, :root[data-skin="jet"] .cam-chip, :root[data-skin="jet"] .alert-chip, :root[data-skin="jet"] .faster, :root[data-skin="jet"] .traffic-card { border-radius: 4px; }
@@ -518,9 +518,9 @@
 }
 :root[data-skin="casual"] .btn { border-radius: 999px; }
 :root[data-skin="casual"] .icon-btn { border-radius: 50%; }
-:root[data-skin="casual"] .banner { border-radius: 0 0 26px 26px; }
-:root[data-skin="casual"] .banner::after { border-radius: 0 0 26px 26px; }
-:root[data-skin="casual"] .b-primary { font-weight: 800; font-size: clamp(20px, 5vw, 29px); }
+:root[data-skin="casual"] .banner { border-radius: 0 0 20px 20px; }
+:root[data-skin="casual"] .banner::after { border-radius: 0 0 20px 20px; }
+:root[data-skin="casual"] .b-primary { font-weight: 800; font-size: clamp(19px, 5vw, 25px); }
 :root[data-skin="casual"] .b-dist, :root[data-skin="casual"] .eta-main { font-weight: 800; }
 :root[data-skin="casual"] .b-icon > .ico { color: #ffffff; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.12)); }
 :root[data-skin="casual"][data-theme="dark"] .b-icon > .ico { color: var(--hud); }

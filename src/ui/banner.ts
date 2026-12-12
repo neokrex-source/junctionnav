@@ -1,4 +1,9 @@
-/** Maneuver banner: icon, distance, where to go, what to do, lanes, and the maneuver after. */
+/**
+ * Maneuver banner: icon, distance, where to go, what to do, lanes, and the maneuver after.
+ * Kept compact so the junction view and the map get the height: the icon on the left, then three
+ * short lines (distance and time, where to go, what to do on one line), and the lanes and the lane
+ * advice side by side on one row under them.
+ */
 import type { LaneState } from '../nav/lanes';
 import { describeStep, formatDistance, formatShortTime, lanePhrase, LANGS, type LangCode, type Units } from '../routing/instructions';
 import type { Lane, Step } from '../routing/types';
@@ -16,6 +21,8 @@ export class Banner {
   private action = h('div', { class: 'b-action' });
   private lanes = h('div', { class: 'b-lanes', hidden: true });
   private cue = h('div', { class: 'b-lanecue', hidden: true, role: 'alert' });
+  /** The lanes and the lane advice, on one row (the advice drops under the lanes when it is too long). */
+  private laneLine = h('div', { class: 'b-laneline', hidden: true }, this.lanes, this.cue);
   private key = '';
   private laneKey = '';
 
@@ -24,9 +31,8 @@ export class Banner {
       'header',
       { class: 'banner', role: 'status', 'aria-live': 'polite' },
       this.icon,
-      h('div', { style: 'min-width:0;display:grid;gap:3px' }, this.primary, this.action),
-      this.lanes,
-      this.cue,
+      h('div', { class: 'b-text' }, h('div', { class: 'b-head' }, this.dist, this.time), this.primary, this.action),
+      this.laneLine,
     );
     this.then = h('div', { class: 'b-then', hidden: true });
   }
@@ -37,11 +43,11 @@ export class Banner {
     if (key !== this.key) {
       this.key = key;
       this.icon.innerHTML = maneuverIcon(step.type, step.modifier, step.drivingSide);
-      this.icon.append(this.dist, this.time);
       this.primary.textContent = t.primary;
       this.action.innerHTML = '';
       if (t.exitRef) this.action.append(h('span', { class: 'b-exit' }, `EXIT ${t.exitRef}`));
-      this.action.append(h('span', {}, t.action));
+      this.action.append(h('span', { class: 'b-action-text' }, t.action));
+      this.action.title = t.action;
       this.laneKey = '';
     }
     // Lanes for the maneuver the lane advice is about (may be past an unimportant step), with a
@@ -62,6 +68,7 @@ export class Banner {
     } else {
       this.cue.hidden = true;
     }
+    this.laneLine.hidden = this.lanes.hidden && this.cue.hidden;
     this.dist.textContent = formatDistance(dist, units);
     const tm = time == null ? '' : formatShortTime(time);
     this.time.textContent = tm;

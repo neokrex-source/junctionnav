@@ -300,13 +300,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ask();
   await page.waitForSelector('.faster:not([hidden])', { timeout: 20_000 }).catch(() => {});
   await sleep(800);
+  // The edges the map was given (the tiles drawn depend on how far ahead the camera reaches).
+  const edgeData = await page.evaluate(async () => ((await window.__app.map.map.getSource('traffic-route').getData()).features ?? []).length);
   const nav = await page.evaluate(() => ({
     chip: document.querySelector('.traffic-chip:not([hidden])')?.textContent ?? null,
     etaSub: document.querySelector('.eta-sub')?.textContent,
     faster: document.querySelector('.faster:not([hidden]) .fa-text')?.textContent ?? null,
     onRoute: window.__app.traffic.onRoute.map((i) => [i.id, Math.round(i.s), Math.round(i.endS)]),
     routeNews: window.__app.traffic.routeNews.map((n) => n.title),
-    edge: window.__app.map.map.querySourceFeatures('traffic-route').length,
     count: Number(document.querySelector('.faster:not([hidden]) .fa-take.is-counting .fa-count')?.textContent ?? NaN),
     stay: document.querySelector('.faster:not([hidden]) .fa-stay')?.textContent ?? null,
     bannerDist: document.querySelector('.banner .b-dist')?.textContent ?? null,
@@ -338,7 +339,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('Stay keeps this route and ends the countdown', stayed.hidden && stayed.route === routeBefore && !stayed.timer, { stayed, routeBefore });
   const see = await page.evaluate(() => ['route-line', 'route-casing', 'route-glow'].map((id) => window.__app.map.map.getPaintProperty(id, 'line-opacity')));
   check('driving: the route line is solid (no congestion colours under it)', see.every((v) => v === 1), see);
-  check('incident edge drawn along the route', nav.edge > 0, nav.edge);
+  check('incident edge drawn along the route', edgeData > 0, edgeData);
   const routeOnly = await page.evaluate(() => {
     const t = window.__app.trafficLayer;
     return {
