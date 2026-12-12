@@ -358,6 +358,15 @@ export function drawSign(
 let measureCtx: CanvasRenderingContext2D | null = null;
 
 /** Height a sign takes when drawn `w` px wide. */
+/**
+ * Whether a sign has anything to say: a route number, a destination or an exit number. Without
+ * (no destination, number or name for that way in the map data) it would be a blank board with an
+ * arrow, so it is not put up, over the view or on the gantry.
+ */
+export function signHasText(spec: Pick<SignSpec, 'refs' | 'places' | 'exitRef'>): boolean {
+  return spec.refs.some((r) => r.trim()) || spec.places.some((x) => x.trim()) || !!spec.exitRef?.trim();
+}
+
 export function signHeight(spec: SignSpec, theme: SignTheme, w: number, opts: DrawSignOptions = {}): number {
   measureCtx ??= document.createElement('canvas').getContext('2d');
   return measureCtx ? drawSign(measureCtx, spec, theme, w, { ...opts, dryRun: true }) : w * 0.5;

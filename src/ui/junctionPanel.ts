@@ -1,7 +1,7 @@
 /** The junction view panel: 3D split view, sign strip, lanes, distance countdown. */
 import { JunctionRenderer } from '../junction/render3d';
 import type { JunctionScene } from '../junction/scene';
-import { signCanvas, signHeight, type SignTheme } from '../junction/signs';
+import { signCanvas, signHasText, signHeight, type SignTheme } from '../junction/signs';
 import { formatDistance, formatSplitDistance, type LangCode, type Units } from '../routing/instructions';
 import { h } from './dom';
 import { laneIcon } from './icons';
@@ -173,7 +173,8 @@ export class JunctionPanel {
     if (!scene || !theme) return;
     const box = this.stage.getBoundingClientRect();
     if (box.width < 10) return;
-    const signs = [...scene.signs].sort((a, b) => a.order - b.order);
+    // Only signs with something on them: a blank board says nothing.
+    const signs = scene.signs.filter(signHasText).sort((a, b) => a.order - b.order);
     const count = Math.max(1, signs.length);
     const compact = this.el.dataset.compact === 'true';
     const gap = compact ? 6 : 10;

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, xyAt, type XY } from '../geo/geo';
 import type { GroundMap } from './groundMap';
 import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround, type SceneSplit } from './scene';
-import { signCanvas, type SignTheme } from './signs';
+import { signCanvas, signHasText, type SignTheme } from './signs';
 import { buildSurroundings, surroundPalette } from './surroundRender';
 import { inTheme } from '../theme/tint';
 import { motionOk, PULSE_PERIOD, PULSE_SPEED, pulseTexture } from './pulse';
@@ -733,7 +733,7 @@ export class JunctionRenderer {
     // The gantry over the approach, before the split: in the view across, but it need not fit up
     // and down (the signs show over the view).
     const approach = jv.roads.find((x) => x.role === 'approach');
-    if (approach && jv.signs.length && jv.kind !== 'merge') {
+    if (approach && jv.signs.some(signHasText) && jv.kind !== 'merge') {
       const smp = new StripSampler(approach);
       if (smp.length + GANTRY_S >= 0) {
         const sm = smp.at(smp.length + GANTRY_S);
@@ -1320,7 +1320,9 @@ export class JunctionRenderer {
   private addGantry() {
     const jv = this.jv!;
     const theme = this.theme!;
-    if (!jv.signs.length || jv.kind === 'merge') return;
+    // Panels only for signs with something on them, and no gantry when none has.
+    const signs = jv.signs.filter(signHasText).sort((a, b) => a.order - b.order);
+    if (!signs.length || jv.kind === 'merge') return;
     const approach = jv.roads.find((r) => r.role === 'approach');
     if (!approach) return;
     const smp = new StripSampler(approach);
@@ -1347,7 +1349,6 @@ export class JunctionRenderer {
     this.addMesh(acc, this.mat(P.gantry), 5);
 
     const lw = approach.laneWidth;
-    const signs = [...jv.signs].sort((a, b) => a.order - b.order);
     for (const sign of signs) {
       const panelW = clamp(sign.laneCount * lw * 0.95, 4.6, 9.5);
       const cnv = signCanvas(sign, theme, 512, 1, { arrowLeft: sign.order === 0 && signs.length > 1 ? true : undefined });
