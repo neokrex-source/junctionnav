@@ -30,7 +30,7 @@ public class MapsLinksPlugin extends Plugin {
 
     /** A Google Maps link of each address, to ask Android which app it opens in now. */
     static final String[][] SAMPLES = {
-        { "maps.app.goo.gl", "https://maps.app.goo.gl/" },
+        { "maps.app.goo.gl", "https://maps.app.goo.gl/AbCdEfGh1234567" },
         { "maps.google.com", "https://maps.google.com/?q=3.139,101.6869" },
         { "www.google.com", "https://www.google.com/maps/@3.139,101.6869,15z" },
         { "google.com", "https://google.com/maps/@3.139,101.6869,15z" },
@@ -48,6 +48,7 @@ public class MapsLinksPlugin extends Plugin {
         ret.put("sdk", Build.VERSION.SDK_INT);
         ret.put("googleMaps", installed(GOOGLE_MAPS));
         JSObject opens = new JSObject();
+        JSObject apps = new JSObject();
         PackageManager pm = getContext().getPackageManager();
         for (String[] s : SAMPLES) {
             Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse(s[1])).addCategory(Intent.CATEGORY_BROWSABLE);
@@ -59,8 +60,20 @@ public class MapsLinksPlugin extends Plugin {
                     ? "self"
                     : who.equals(GOOGLE_MAPS) ? "googleMaps" : who.equals("android") || who.isEmpty() ? "chooser" : "other"
             );
+            // Which app that is, by name, to say where to turn it off.
+            if (!who.isEmpty() && !who.equals("android")) {
+                JSObject app = new JSObject();
+                app.put("package", who);
+                try {
+                    app.put("name", pm.getApplicationLabel(ri.activityInfo.applicationInfo).toString());
+                } catch (Exception e) {
+                    app.put("name", who);
+                }
+                apps.put(s[0], app);
+            }
         }
         ret.put("opens", opens);
+        ret.put("apps", apps);
         JSObject hosts = new JSObject();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {

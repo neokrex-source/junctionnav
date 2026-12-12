@@ -39,6 +39,8 @@ export interface MapsLinksState {
   hosts: Record<string, 'verified' | 'selected' | 'none'>;
   /** Which app Android opens a link of each main address in now. */
   opens?: Record<string, 'self' | 'googleMaps' | 'other' | 'chooser'>;
+  /** That app, by package and name (not for a chooser). */
+  apps?: Record<string, { package: string; name: string }>;
 }
 
 /** The app's MapsLinksPlugin (android/app/src/main/java/.../MapsLinksPlugin.java). */

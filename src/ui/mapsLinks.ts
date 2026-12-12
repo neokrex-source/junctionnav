@@ -26,7 +26,9 @@ export function mapsLinksSummary(st: MapsLinksState): { text: string; done: bool
   if (!rest.length && here.length) return { text: 'Google Maps links open in JunctionNav.', done: true };
   // Chosen for JunctionNav, but Google Maps has not let go of them.
   if (gmaps.some((x) => chosen.includes(x))) return { text: 'JunctionNav has the links chosen, but Google Maps still opens them: turn off Open supported links in Google Maps’ link settings.', done: false };
-  if (here.length) return { text: `Open in JunctionNav: ${here.join(', ')}. Still elsewhere: ${rest.join(', ')}.`, done: false };
+  // Elsewhere, with the app's name where Android said it.
+  const where = (x: string) => (st.apps?.[x]?.name ? `${x} (${st.apps[x].name})` : x);
+  if (here.length) return { text: `Open in JunctionNav: ${here.join(', ')}. Still elsewhere: ${rest.map(where).join(', ')}.`, done: false };
   return { text: `Google Maps links open in ${gmaps.length ? 'Google Maps' : 'the browser'}.`, done: false };
 }
 

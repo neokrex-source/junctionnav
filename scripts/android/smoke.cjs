@@ -456,12 +456,21 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     steps.after = { state: await linkState(), shown: await settingsText() };
     await shot('3c-settings-google-links');
     await closeSettings();
+    // Which apps say they open maps.app.goo.gl (the share links), and a share link tapped.
+    steps.shareHosts = (await device.shell(`dumpsys package d | grep -B 12 -A 2 'maps.app.goo.gl' | grep -E 'Package:|maps.app.goo.gl|verified|1024|selected|Enabled|none' | head -40`)).toString().trim().slice(0, 2500);
+    await device.shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://maps.app.goo.gl/AbCdEfGh1234567'`);
+    await sleep(3000);
+    steps.shareTapped = await focus();
+    await device.shell(`am start -n ${PKG}/.MainActivity`);
+    await sleep(1500);
     report.info.mapsLinks = steps;
     console.log('maps links', JSON.stringify(steps).slice(0, 2500));
+    // The long links' addresses; maps.app.goo.gl (share links) is reported for what Android does with it.
+    const long = ['maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
     check(
-      'with Google Maps let go and JunctionNav chosen, Settings says Google Maps links open in JunctionNav',
-      /^✓ Google Maps links open in JunctionNav\.$/.test(steps.after.shown) && hosts.every((x) => steps.after.state.opens?.[x] === 'self'),
-      steps.after,
+      'with Google Maps let go and JunctionNav chosen, Google Maps links open in JunctionNav, and Settings says so',
+      long.every((x) => steps.after.state.opens?.[x] === 'self') && /open in JunctionNav/.test(steps.after.shown),
+      { shown: steps.after.shown, opens: steps.after.state.opens, apps: steps.after.state.apps },
     );
     // A Google Maps link tapped elsewhere (no app named): Android opens it here.
     await page.evaluate(() => {
@@ -477,9 +486,16 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     check('a Google Maps link tapped elsewhere opens in JunctionNav, once chosen', tapped, await page.evaluate(() => ({ urls: window.__appUrls, view: window.__app.view, at: window.__app.place?.lngLat })));
     // The place's Google Maps button: Google Maps (or the browser), not back into JunctionNav.
     const n = await page.evaluate(() => window.__appUrls.length);
-    const button = page.locator('a.pill', { hasText: 'Google Maps' }).first();
-    if (tapped && (await button.count())) {
-      await button.click();
+    // Tapped as a finger would: the place card's own Google Maps button (the one on screen).
+    const clicked = tapped
+      ? await page.evaluate(() => {
+          const b = [...document.querySelectorAll('a.pill')].find((a) => /Google Maps/.test(a.textContent ?? '') && a.offsetParent);
+          b?.scrollIntoView({ block: 'center' });
+          b?.click();
+          return !!b;
+        })
+      : false;
+    if (clicked) {
       await sleep(3000);
       const f = await focus();
       report.info.googleButtonFocus = f;
