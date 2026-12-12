@@ -10,16 +10,24 @@ import { h } from './dom';
 /** The link addresses Google Maps links come with: share links, and the long ones. */
 export const MAPS_LINK_HOSTS = ['maps.app.goo.gl', 'maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
 
-/** What Settings says about where Google Maps links open, from Android's answer. */
+/**
+ * What Settings says about where Google Maps links open, from Android's answer: the app Android
+ * opens each address in now (what counts), and which addresses the user chose for JunctionNav.
+ */
 export function mapsLinksSummary(st: MapsLinksState): { text: string; done: boolean } {
   if (st.sdk < 31) return { text: 'Tap a Google Maps link anywhere, choose JunctionNav, then Always.', done: false };
   const declared = MAPS_LINK_HOSTS.filter((x) => x in st.hosts);
-  const on = declared.filter((x) => st.hosts[x] === 'selected' || st.hosts[x] === 'verified');
-  const off = declared.filter((x) => !on.includes(x));
-  if (on.length && st.allowed === false) return { text: 'JunctionNav has links chosen but may not open them: turn on Open supported links in its link settings.', done: false };
-  if (!on.length) return { text: `Google Maps links open in ${st.googleMaps ? 'Google Maps' : 'the browser'}.`, done: false };
-  if (!off.length) return { text: 'Google Maps links open in JunctionNav.', done: true };
-  return { text: `Open in JunctionNav: ${on.join(', ')}. Still elsewhere: ${off.join(', ')}.`, done: false };
+  const chosen = declared.filter((x) => st.hosts[x] === 'selected' || st.hosts[x] === 'verified');
+  if (chosen.length && st.allowed === false) return { text: 'JunctionNav has links chosen but may not open them: turn on Open supported links in its link settings.', done: false };
+  const opens = st.opens ?? Object.fromEntries(declared.map((x) => [x, chosen.includes(x) ? 'self' : st.googleMaps ? 'googleMaps' : 'other']));
+  const here = MAPS_LINK_HOSTS.filter((x) => opens[x] === 'self');
+  const gmaps = MAPS_LINK_HOSTS.filter((x) => opens[x] === 'googleMaps');
+  const rest = MAPS_LINK_HOSTS.filter((x) => x in opens && opens[x] !== 'self');
+  if (!rest.length && here.length) return { text: 'Google Maps links open in JunctionNav.', done: true };
+  // Chosen for JunctionNav, but Google Maps has not let go of them.
+  if (gmaps.some((x) => chosen.includes(x))) return { text: 'JunctionNav has the links chosen, but Google Maps still opens them: turn off Open supported links in Google Maps’ link settings.', done: false };
+  if (here.length) return { text: `Open in JunctionNav: ${here.join(', ')}. Still elsewhere: ${rest.join(', ')}.`, done: false };
+  return { text: `Google Maps links open in ${gmaps.length ? 'Google Maps' : 'the browser'}.`, done: false };
 }
 
 /** Settings, App: whether Google Maps links open in JunctionNav, and the way to choose it. */

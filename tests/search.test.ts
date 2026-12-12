@@ -576,16 +576,27 @@ describe('places shared into the Android app', () => {
 });
 
 describe('Settings: where Google Maps links open (the Android app)', () => {
-  const st = (hosts: Record<string, 'verified' | 'selected' | 'none'>, over: Partial<MapsLinksState> = {}): MapsLinksState => ({ sdk: 35, googleMaps: true, allowed: true, hosts, ...over });
-  const none = Object.fromEntries(MAPS_LINK_HOSTS.map((x) => [x, 'none' as const]));
-  it('says where they open, and when JunctionNav has them all', () => {
-    expect(mapsLinksSummary(st(none))).toEqual({ text: 'Google Maps links open in Google Maps.', done: false });
-    expect(mapsLinksSummary(st(none, { googleMaps: false })).text).toBe('Google Maps links open in the browser.');
-    const all = Object.fromEntries(MAPS_LINK_HOSTS.map((x) => [x, 'selected' as const]));
-    expect(mapsLinksSummary(st({ ...all, 'maps.google.com.my': 'none' }))).toEqual({ text: 'Google Maps links open in JunctionNav.', done: true });
-    expect(mapsLinksSummary(st({ ...none, 'maps.app.goo.gl': 'selected' })).text).toBe('Open in JunctionNav: maps.app.goo.gl. Still elsewhere: maps.google.com, www.google.com, google.com, goo.gl.');
-    expect(mapsLinksSummary(st(all, { allowed: false })).done).toBe(false);
-    // Before Android 12: chosen when a link is tapped.
-    expect(mapsLinksSummary(st({}, { sdk: 30 })).text).toMatch(/choose JunctionNav, then Always/);
+  const st = (hosts: Record<string, 'verified' | 'selected' | 'none'>, opens?: MapsLinksState['opens'], over: Partial<MapsLinksState> = {}): MapsLinksState => ({ sdk: 35, googleMaps: true, allowed: true, hosts, ...(opens ? { opens } : {}), ...over });
+  const each = <T,>(v: T) => Object.fromEntries(MAPS_LINK_HOSTS.map((x) => [x, v])) as Record<string, T>;
+  it('says where Android opens them now, from which app it would launch', () => {
+    expect(mapsLinksSummary(st(each('none' as const), each('googleMaps' as const)))).toEqual({ text: 'Google Maps links open in Google Maps.', done: false });
+    expect(mapsLinksSummary(st(each('none' as const), each('other' as const), { googleMaps: false })).text).toBe('Google Maps links open in the browser.');
+    expect(mapsLinksSummary(st(each('selected' as const), each('self' as const)))).toEqual({ text: 'Google Maps links open in JunctionNav.', done: true });
+    expect(mapsLinksSummary(st({ ...each('none' as const), 'maps.app.goo.gl': 'selected' }, { ...each('googleMaps' as const), 'maps.app.goo.gl': 'self' })).text).toBe(
+      'Open in JunctionNav: maps.app.goo.gl. Still elsewhere: maps.google.com, www.google.com, google.com, goo.gl.',
+    );
+  });
+
+  it('chosen for JunctionNav while Google Maps still holds them: says what to turn off', () => {
+    const s = mapsLinksSummary(st(each('selected' as const), each('googleMaps' as const)));
+    expect(s.done).toBe(false);
+    expect(s.text).toMatch(/Google Maps still opens them: turn off Open supported links in Google Maps’ link settings/);
+    expect(mapsLinksSummary(st(each('selected' as const), each('self' as const), { allowed: false })).done).toBe(false);
+  });
+
+  it('without Android’s answer on where they open (an older app), from what was chosen; before Android 12, Always', () => {
+    expect(mapsLinksSummary(st(each('selected' as const))).done).toBe(true);
+    expect(mapsLinksSummary(st(each('none' as const))).text).toBe('Google Maps links open in Google Maps.');
+    expect(mapsLinksSummary(st({}, undefined, { sdk: 30 })).text).toMatch(/choose JunctionNav, then Always/);
   });
 });

@@ -35,8 +35,10 @@ export interface MapsLinksState {
   googleMaps: boolean;
   /** The app may open the links chosen for it (Android 12 and later). */
   allowed?: boolean;
-  /** The link addresses the app declares, and whether Android opens them here: chosen by the user ('selected'), or not ('none'). */
+  /** The link addresses the app declares, and whether the user chose this app for them ('selected') or not ('none'). */
   hosts: Record<string, 'verified' | 'selected' | 'none'>;
+  /** Which app Android opens a link of each main address in now. */
+  opens?: Record<string, 'self' | 'googleMaps' | 'other' | 'chooser'>;
 }
 
 /** The app's MapsLinksPlugin (android/app/src/main/java/.../MapsLinksPlugin.java). */

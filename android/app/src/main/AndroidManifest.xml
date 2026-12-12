@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The app's "Google Maps" buttons open Google Maps itself (MapsLinksPlugin). -->
+    <!--
+        The app's "Google Maps" buttons open Google Maps itself, and Settings says which app opens
+        Google Maps links now: Google Maps, JunctionNav or the browser (MapsLinksPlugin).
+    -->
     <queries>
         <package android:name="com.google.android.apps.maps" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application

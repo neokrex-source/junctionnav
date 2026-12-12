@@ -3,6 +3,7 @@ package io.github.neokrexsource.junctionnav;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.verify.domain.DomainVerificationManager;
 import android.content.pm.verify.domain.DomainVerificationUserState;
 import android.net.Uri;
@@ -27,12 +28,39 @@ public class MapsLinksPlugin extends Plugin {
 
     static final String GOOGLE_MAPS = "com.google.android.apps.maps";
 
-    /** The Android version, whether Google Maps is installed, and each link address's state for this app. */
+    /** A Google Maps link of each address, to ask Android which app it opens in now. */
+    static final String[][] SAMPLES = {
+        { "maps.app.goo.gl", "https://maps.app.goo.gl/" },
+        { "maps.google.com", "https://maps.google.com/?q=3.139,101.6869" },
+        { "www.google.com", "https://www.google.com/maps/@3.139,101.6869,15z" },
+        { "google.com", "https://google.com/maps/@3.139,101.6869,15z" },
+        { "goo.gl", "https://goo.gl/maps/AbCd" },
+    };
+
+    /**
+     * The Android version, whether Google Maps is installed, each link address's state for this app
+     * (chosen by the user or not), and which app Android opens a link of each address in now: this
+     * one, Google Maps, the browser or another app, or a chooser.
+     */
     @PluginMethod
     public void state(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("sdk", Build.VERSION.SDK_INT);
         ret.put("googleMaps", installed(GOOGLE_MAPS));
+        JSObject opens = new JSObject();
+        PackageManager pm = getContext().getPackageManager();
+        for (String[] s : SAMPLES) {
+            Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse(s[1])).addCategory(Intent.CATEGORY_BROWSABLE);
+            ResolveInfo ri = pm.resolveActivity(link, PackageManager.MATCH_DEFAULT_ONLY);
+            String who = ri == null || ri.activityInfo == null ? "" : ri.activityInfo.packageName;
+            opens.put(
+                s[0],
+                who.equals(getContext().getPackageName())
+                    ? "self"
+                    : who.equals(GOOGLE_MAPS) ? "googleMaps" : who.equals("android") || who.isEmpty() ? "chooser" : "other"
+            );
+        }
+        ret.put("opens", opens);
         JSObject hosts = new JSObject();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
