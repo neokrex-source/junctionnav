@@ -8,7 +8,7 @@ import { haversine, type LngLat } from '../geo/geo';
 import type { AreaHit } from '../places/placesIndex';
 import { addressFallbacks, cleanAddress, looksLikeAddress, postcodeOf, streetOf, townOf } from './address';
 import { coordText, dmsText, parseCoordinates } from './coords';
-import { findLink, isMapsLink, isShortMapsLink, parseMapsLink } from './googleLinks';
+import { coordinatesFromLink, findLink, isMapsLink, isShortMapsLink, type LinkPoint } from './googleLinks';
 import type { Place, PlaceSearchEngine } from './places';
 import { decodePlusCode, isFullPlusCode, parsePlusCode, recoverPlusCode } from './pluscode';
 
@@ -89,6 +89,11 @@ export const searchTexts = (lang: string): Texts => (TEXT as Record<string, Text
 export interface SmartSearchOptions {
   /** Where a short share link leads (the Android app can find out; a web page cannot). */
   resolveLink?: ((url: string) => Promise<string>) | null;
+  /**
+   * Opens a Google Maps page (the Android app): a named place's link has no coordinates, its page
+   * has them.
+   */
+  openPage?: ((url: string) => Promise<{ url: string; body: string }>) | null;
   /** Roughly where a street or postcode is, from the places around you. */
   area?: (street: string | null, postcode: string | null, town: string | null) => Promise<AreaHit[]>;
 }
@@ -156,20 +161,18 @@ export class SmartSearch implements PlaceSearchEngine {
   }
 
   private async fromLink(url: string, near: LngLat | null, lang: string, T: Texts, signal?: AbortSignal): Promise<Place[]> {
-    let target = url;
-    if (isShortMapsLink(url)) {
-      if (!this.o.resolveLink) return [note(T.shortWeb[0], T.shortWeb[1])];
-      try {
-        target = await this.o.resolveLink(url);
-      } catch (e) {
-        return [note(T.linkFailed, (e as Error).name === 'LinkGone' ? T.linkGone : T.tryAgain)];
-      }
+    if (isShortMapsLink(url) && !this.o.resolveLink) return [note(T.shortWeb[0], T.shortWeb[1])];
+    let r: LinkPoint | null;
+    try {
+      r = await coordinatesFromLink(url, { resolve: this.o.resolveLink, page: this.o.openPage });
+    } catch (e) {
+      return [note(T.linkFailed, (e as Error).name === 'LinkGone' ? T.linkGone : T.tryAgain)];
     }
-    const m = parseMapsLink(target);
-    if (!m) return [isMapsLink(target) ? note(T.noPlace[0], T.noPlace[1]) : note(T.notMaps[0], T.notMaps[1])];
+    const m = r?.link;
+    if (!r || !m) return [r && isMapsLink(r.url) ? note(T.noPlace[0], T.noPlace[1]) : note(T.notMaps[0], T.notMaps[1])];
     if (m.point) {
       const [name, rest] = splitPlaceName(m.name ?? m.query ?? coordText(m.point));
-      return [coordPlace(m.point, name, `${T.fromLink} · ${rest || coordText(m.point)}`)];
+      return [coordPlace(m.point, name, `${T.fromLink} · ${rest || r.address || coordText(m.point)}`)];
     }
     const pc = m.name ? parsePlusCode(m.name) : null;
     if (pc) return this.fromPlusCode(pc.code, pc.locality, m.view ?? near, lang, T, signal);
@@ -182,7 +185,9 @@ export class SmartSearch implements PlaceSearchEngine {
       if (m.view) return [{ ...coordPlace(m.view, text, `${T.fromLink} · ${T.linkViewApprox}`), tag: T.approx }];
       return found.length ? found : [note(T.nothing(text), T.fromLink)];
     }
-    return [coordPlace(m.view!, coordText(m.view!), `${T.fromLink} · ${T.linkView}`)];
+    // Only Google's id for a place, and no page to read it from (the web).
+    if (!m.view) return [note(T.noPlace[0], T.noPlace[1])];
+    return [coordPlace(m.view, coordText(m.view), `${T.fromLink} · ${T.linkView}`)];
   }
 
   /**

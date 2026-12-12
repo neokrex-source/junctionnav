@@ -323,6 +323,103 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     check('a Google Maps share link opens in search', false, String(e?.message ?? e).slice(0, 300));
   }
 
+  // A named place's share link leads to its name and address only (maps.google.com/?q=Name,+Address
+  // &ftid=…): the app reads the coordinates off the place's Google Maps page. Checked on public
+  // landmarks: the pin read off a page against the exact one in the Chinatown link, and a link with
+  // only a name and address all the way through search.
+  try {
+    const pg = await page.evaluate(async () => {
+      const o = window.__app.smart.o;
+      const look = (body) => {
+        const b = body.replace(/\\u0026/gi, '&').replace(/\\u003d/gi, '=').replace(/&amp;/g, '&').replace(/\\\//g, '/');
+        const img = (b.match(/\/maps\/api\/staticmap\?[^"'\s<>]*/) || [])[0] || '';
+        return {
+          bytes: body.length,
+          markers: (img.match(/[?&]markers=([^&]*)/) || [])[1] || null,
+          center: (img.match(/[?&]center=([^&]*)/) || [])[1] || null,
+          appState: (b.match(/APP_INITIALIZATION_STATE=\[\[\[[^\]]{0,60}\]/) || [])[0] || null,
+          title: ((b.match(/<meta[^>]*(?:property="og:title"|itemprop="name")[^>]*>/) || [])[0] || '').slice(0, 160) || null,
+          nulls: (b.match(/\[null,null,-?\d{1,2}\.\d{3,},-?\d{1,3}\.\d{3,}\]/) || [])[0] || null,
+          consent: /consent\.google|Before you continue/i.test(b),
+        };
+      };
+      const out = {};
+      // The Chinatown link leads to the place's exact pin (!3d!4d); its page should put it in the same place.
+      try {
+        const long = await o.resolveLink('https://maps.app.goo.gl/9JuMioce8MazLrfE6');
+        const m = long.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
+        out.truth = m ? [Number(m[2]), Number(m[1])] : null;
+        const p = await o.openPage(long);
+        out.chinatown = { url: p.url.slice(0, 120), ...look(p.body) };
+      } catch (e) {
+        out.chinatownError = String(e?.message ?? e).slice(0, 200);
+      }
+      // Only a name and address, as a named place's share link leads to.
+      const named = 'https://maps.google.com/?q=Petronas+Twin+Towers,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur';
+      try {
+        const p = await o.openPage(named);
+        out.named = { url: p.url.slice(0, 120), ...look(p.body) };
+      } catch (e) {
+        out.namedError = String(e?.message ?? e).slice(0, 200);
+      }
+      const r = await window.__app.smart.search(named, null, 'en').catch((e) => [{ name: String(e), lngLat: [NaN, NaN] }]);
+      out.result = r.slice(0, 3).map((x) => ({ name: x.name, sub: x.sub, at: x.lngLat, kind: x.kind }));
+      return out;
+    });
+    report.info.mapsPages = pg;
+    const metres = (a, b) => {
+      const k = Math.PI / 180;
+      const x = (b[0] - a[0]) * k * Math.cos(((a[1] + b[1]) / 2) * k);
+      const y = (b[1] - a[1]) * k;
+      return Math.round(Math.hypot(x, y) * 6371000);
+    };
+    const pinOf = (v) => {
+      const m = v && decodeURIComponent(v).match(/(-?[\d.]+)\s*,\s*(-?[\d.]+)/);
+      return m ? [Number(m[2]), Number(m[1])] : null;
+    };
+    const pin = pinOf(pg.chinatown?.markers) ?? pinOf(pg.chinatown?.center);
+    if (pg.truth && pin) pg.pinOff = metres(pg.truth, pin);
+    console.log('maps pages', JSON.stringify(pg).slice(0, 1500));
+    const twin = [101.71165, 3.15785];
+    const top = pg.result?.[0];
+    check(
+      'a link with only a name and address gets its coordinates from the Google Maps page',
+      top?.kind === 'coords' && Array.isArray(top.at) && metres(top.at, twin) < 400,
+      { top, off: top?.at ? metres(top.at, twin) : null },
+    );
+  } catch (e) {
+    check('a link with only a name and address gets its coordinates from the Google Maps page', false, String(e?.message ?? e).slice(0, 300));
+  }
+
+  // Sharing into the app: a Google Maps link sent from another app (Android's Share), and another
+  // app's geo: link ("show on a map"). The place's card opens, to go there.
+  try {
+    const placeShown = (name, at) =>
+      page
+        .waitForFunction(
+          ([name, at]) => {
+            const a = window.__app;
+            const p = a.view === 'place' ? a.place : null;
+            return !!p && (!name || p.name === name) && Math.abs(p.lngLat[0] - at[0]) < 1e-4 && Math.abs(p.lngLat[1] - at[1]) < 1e-4;
+          },
+          [name, at],
+          { timeout: 20_000 },
+        )
+        .then(() => true, () => false);
+    const text = 'Suria KLCC https://www.google.com/maps/place/Suria+KLCC/@3.1579,101.7119,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9!8m2!3d3.1578797!4d101.7122917';
+    await device.shell(`am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}' -n ${PKG}/.MainActivity`);
+    const sent = await placeShown('Suria KLCC', [101.7122917, 3.1578797]);
+    await sleep(800);
+    await shot('3b-shared-place');
+    check('a Google Maps link shared into the app opens its place', sent, await page.evaluate(() => ({ view: window.__app.view, place: window.__app.place && { name: window.__app.place.name, at: window.__app.place.lngLat } })));
+    await device.shell(`am start -a android.intent.action.VIEW -d 'geo:0,0?q=3.1478,101.6869(Merdeka 118)' -n ${PKG}/.MainActivity`);
+    const geo = await placeShown(null, [101.6869, 3.1478]);
+    check("another app's geo: link opens its place", geo, await page.evaluate(() => ({ view: window.__app.view, place: window.__app.place && { name: window.__app.place.name, at: window.__app.place.lngLat } })));
+    await page.evaluate(() => window.__app.setView('browse'));
+  } catch (e) {
+    check('a Google Maps link shared into the app opens its place', false, String(e?.message ?? e).slice(0, 300));
+  }
+
   // The demo drive: guidance, the radar pulse and the 3D junction view, as installed.
   await page.evaluate(() => window.__app.startDemo(true));
   await page.waitForFunction(() => window.__app.sim, null, { timeout: 30_000 });

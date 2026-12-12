@@ -87,6 +87,7 @@ import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/
 import { isHand, localeOf } from './i18n/langs';
 import { PlacesService } from './places/service';
 import { SmartSearch, searchTexts } from './search/smartSearch';
+import { findLink, sharedText } from './search/googleLinks';
 import { PinStore, pinPlace, type Pin } from './pins/pins';
 import { PinsLayer, USER_PIN_SVG } from './map/pinsLayer';
 import { ARROW_SVG, compass, headingText, normHeading } from './pins/heading';
@@ -371,6 +372,7 @@ class App {
    */
   private smart = new SmartSearch(() => this.search, {
     resolveLink: NATIVE ? (u) => import('./native/links').then((m) => m.resolveMapsLink(u)) : null,
+    openPage: NATIVE ? (u) => import('./native/links').then((m) => m.mapsPage(u)) : null,
     area: (street, postcode, town) => (this.placesSvc.available ? this.placesSvc.client.area(street, postcode, town) : Promise.resolve([])),
   });
   /** Stable engine handed to search boxes. */
@@ -397,6 +399,8 @@ class App {
   private placeDraft: PlaceDraft | null = null;
   /** A place opened from a link with its details in it (not saved anywhere yet). */
   private linkPlace: SharedPlace | null = null;
+  /** The last link the Android app was opened with, and when (a cold start brings it twice). */
+  private lastAppUrl = { url: '', at: 0 };
   tunnelCard = new TunnelCard();
   tunnels = new TunnelLoader(new OverpassTunnelProvider(() => overpassList(this.settings)), (spans) => this.onTunnels(spans));
   /** Toll booths and speed data share one Overpass query per stretch of route. */
@@ -2369,6 +2373,14 @@ class App {
 
   /** The Android app was opened by a link: the end of signing in with Google or Apple. */
   async onAppUrl(url: string) {
+    // A place shared into the app, or another app's "show on a map" or "navigate there".
+    const shared = sharedText(url);
+    if (shared != null) {
+      if (url === this.lastAppUrl.url && Date.now() - this.lastAppUrl.at < 5000) return;
+      this.lastAppUrl = { url, at: Date.now() };
+      this.whenSignedIn(() => void this.openSharedText(shared));
+      return;
+    }
     const m = await import('./native/social');
     if (!m.isAuthCallback(url) || !this.auth.completeSocial) return;
     void m.closeSignIn();
@@ -2382,6 +2394,47 @@ class App {
       if (this.authScreen?.isOpen) this.authScreen.socialFailed((e as Error).message);
       else toast((e as Error).message, 5000);
     }
+  }
+
+  /**
+   * A place shared into the app (a Google Maps link, coordinates, an address): found as the search
+   * box would find it (a short link followed, a named place's coordinates from its Google Maps
+   * page), then its card, to go there. While navigating: Add as stop or Go here instead.
+   */
+  async openSharedText(text: string) {
+    const box = this.el.q;
+    const link = findLink(text);
+    // What was shared, in the search box: a long message is just its link.
+    box.value = (link ?? text).replace(/\s+/g, ' ').trim();
+    this.el.qClear.hidden = false;
+    let found: Place[];
+    try {
+      found = await this.smart.search(text, this.near(), this.L);
+    } catch (e) {
+      toast((e as Error).message, 5000);
+      return;
+    }
+    const places = found.filter((p) => Number.isFinite(p.lngLat[0]));
+    if (!places.length) {
+      const n = found[0];
+      toast(n ? `${n.name}. ${n.sub}` : searchTexts(this.L).nothing(box.value), 6000);
+      return;
+    }
+    if (places.length > 1 && this.view !== 'nav') {
+      // Several places of that name, and no exact point: the list, to choose.
+      box.focus();
+      box.dispatchEvent(new Event('input'));
+      return;
+    }
+    const p = places[0];
+    box.value = p.name;
+    if (this.view === 'nav') {
+      this.navPlace = p;
+      this.navOverlay = 'place';
+      this.renderSheet();
+      return;
+    }
+    this.openPlace(p);
   }
 
   private setUser(user: User | null, fresh: boolean) {
