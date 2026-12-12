@@ -1,12 +1,11 @@
 /**
- * In the Android app: where a short Google Maps link (maps.app.goo.gl) leads, and the Google Maps
- * page a link opens. The app's own HTTP client (Capacitor's) can read a redirect without following
- * it, and another site's page; a web page can do neither.
+ * In the Android app: where a short Google Maps link (maps.app.goo.gl) leads, and where a named
+ * place's link is. The app's own HTTP client (Capacitor's) can read a redirect without following
+ * it, and a hidden browser page can run Google Maps' scripts, which find a named place's
+ * coordinates; a web page can do neither.
  */
+import { registerPlugin } from '@capacitor/core';
 import { resolveShortLink } from '../search/googleLinks';
-
-/** Asked as a desktop browser, Google sends the usual Maps page (its preview map, its title). */
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 export async function resolveMapsLink(url: string): Promise<string> {
   const { CapacitorHttp } = await import('@capacitor/core');
@@ -16,20 +15,16 @@ export async function resolveMapsLink(url: string): Promise<string> {
   });
 }
 
+/** The app's MapsPlacePlugin (android/app/src/main/java/.../MapsPlacePlugin.java). */
+interface MapsPlace {
+  find(o: { url: string; timeout: number }): Promise<{ url: string }>;
+}
+const MapsPlace = registerPlugin<MapsPlace>('MapsPlace');
+
 /**
- * The Google Maps page a link opens (redirects followed): a named place's share link has no
- * coordinates of its own, and its page does (see placeInPage in src/search/googleLinks.ts).
+ * Opens a Google Maps link in a hidden browser page and answers with the address Google Maps moves
+ * to once its scripts have found the place (/maps/place/<name>/@…/data=…!3d<lat>!4d<lng>…).
  */
-export async function mapsPage(url: string): Promise<{ url: string; body: string }> {
-  const { CapacitorHttp } = await import('@capacitor/core');
-  const r = await CapacitorHttp.request({
-    url,
-    method: 'GET',
-    headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en' },
-    connectTimeout: 10_000,
-    readTimeout: 15_000,
-    responseType: 'text',
-  });
-  if (r.status >= 400) throw new Error(`The Google Maps page could not be opened (${r.status}).`);
-  return { url: r.url || url, body: typeof r.data === 'string' ? r.data : '' };
+export async function findPlace(url: string, timeout: number): Promise<string> {
+  return (await MapsPlace.find({ url, timeout })).url;
 }

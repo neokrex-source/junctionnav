@@ -34,6 +34,12 @@ export function escapeHtml(s: string): string {
 }
 
 let toastTimer = 0;
+/** Puts the message away before its time (what it said is over). */
+export function hideToast() {
+  clearTimeout(toastTimer);
+  document.querySelector<HTMLElement>('.toast')?.classList.remove('is-on');
+}
+
 export function toast(msg: string, ms = 3200) {
   let el = document.querySelector<HTMLElement>('.toast');
   if (!el) {

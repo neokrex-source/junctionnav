@@ -1,9 +1,11 @@
 /**
- * Browser check of places shared into the app (Android's Share, geo: links), with the Android
- * app's network calls stood in for (a web page cannot follow a short link or read Google's page):
+ * Browser check of places shared into the app (Android's Share, geo: links), with what only the
+ * Android app can do stood in for (follow a short link; open a link in a hidden browser page, where
+ * Google Maps' scripts find a named place and move to its full link):
  *
  *  - a short Google Maps link of a named place (which leads to its name and address only) opens
- *    the place's card at the coordinates in its Google Maps page's data, named, with its address;
+ *    the place's card at the coordinates Google Maps found, named, with its address, and says
+ *    it is asking Google Maps while it waits;
  *  - the same link again straight after (a cold start brings it twice) is not opened twice;
  *  - a geo: link from another app opens its point;
  *  - on the web, a short link says it opens in the Android app;
@@ -33,12 +35,8 @@ const SHORT = 'https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw';
 // Where such a link leads for a named place: its name and address, Google's id, no coordinates.
 const LONG = 'https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw';
 const AT = [101.7122917, 3.1579272];
-// The place's Google Maps page, cut down to what the app reads, as Google sends it: the title names
-// nothing, the map opens a little off the place, and the place's own position is in the data.
-const PAGE =
-  '<html><head><meta content="Google Maps" itemprop="name">' +
-  `<meta content="https://maps.google.com/maps/api/staticmap?center=${AT[1] + 0.0017}%2C${AT[0] - 0.004}&amp;zoom=15&amp;size=900x900&amp;sensor=false" itemprop="image">` +
-  `</head><body><script>window.APP_INITIALIZATION_STATE=[[[7967.6,${AT[0] - 0.004},${AT[1] + 0.0017}],[0,0,0]],"[[\\"0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9\\",null,null,[null,null,${AT[1]},${AT[0]}]]]"];</script></body></html>`;
+// Where Google Maps moves once its scripts have found the place.
+const MOVED = `https://www.google.com/maps/place/Suria+KLCC/@3.1584016,101.7096471,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9!8m2!3d${AT[1]}!4d${AT[0]}!16s%2Fg%2F1tdg7nkc?entry=ttu`;
 
 async function open(browser, { demo = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
@@ -59,19 +57,24 @@ async function open(browser, { demo = false } = {}) {
   return { ctx, page, errors };
 }
 
-/** As the Android app: the short link followed, and the Google Maps page read. */
+/** As the Android app: the short link followed, and Google Maps asked (taking a moment, as it does). */
 const asAndroid = (page) =>
   page.evaluate(
-    ([LONG, PAGE]) => {
+    ([LONG, MOVED]) => {
       const o = window.__app.smart.o;
-      window.__calls = { resolve: [], page: [], search: 0 };
+      window.__calls = { resolve: [], find: [], search: 0, toasts: [] };
       o.resolveLink = async (u) => (window.__calls.resolve.push(u), LONG);
-      o.openPage = async (u) => (window.__calls.page.push(u), { url: u.replace('maps.google.com/', 'www.google.com/maps'), body: PAGE });
+      o.findPlace = async (u, t) => (window.__calls.find.push([u, t]), await new Promise((r) => setTimeout(r, 1500)), MOVED);
       const s = window.__app.smart;
       const orig = s.search.bind(s);
       s.search = (...a) => (window.__calls.search++, orig(...a));
+      // What the toasts say, as they come.
+      new MutationObserver(() => {
+        const t = document.querySelector('.toast');
+        if (t?.classList.contains('is-on')) window.__calls.toasts.push(t.textContent);
+      }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     },
-    [LONG, PAGE],
+    [LONG, MOVED],
   );
 
 const placeCard = (page) =>
@@ -98,11 +101,17 @@ const placeCard = (page) =>
     const shared = `Suria KLCC\n${SHORT}`;
     await page.evaluate((u) => window.__app.onAppUrl(u), SHARE + encodeURIComponent(shared));
     await page.waitForFunction(() => window.__app.view === 'place', null, { timeout: 10_000 }).catch(() => {});
-    await sleep(1200);
+    await sleep(600);
     const card = await placeCard(page);
     await page.screenshot({ path: join(OUT, '1-shared-place.png') });
-    check('a shared short link of a named place opens its card at the coordinates in its Google Maps page', card.view === 'place' && card.name === 'Suria KLCC' && Math.abs(card.at[0] - AT[0]) < 1e-6 && Math.abs(card.at[1] - AT[1]) < 1e-6, card);
-    check('with its address under the name, and the link followed then its page read once each', /^From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur/.test(card.sub ?? '') && card.calls.resolve.length === 1 && card.calls.page.length === 1 && card.calls.page[0] === LONG, card);
+    check('a shared short link of a named place opens its card at the coordinates Google Maps found', card.view === 'place' && card.name === 'Suria KLCC' && Math.abs(card.at[0] - AT[0]) < 1e-6 && Math.abs(card.at[1] - AT[1]) < 1e-6, card);
+    check(
+      'with its address under the name; the link followed, then Google Maps asked once, with 20 s for it',
+      /^From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur/.test(card.sub ?? '') && card.calls.resolve.length === 1 && card.calls.find.length === 1 && card.calls.find[0][0] === LONG && card.calls.find[0][1] === 20000,
+      card,
+    );
+    const toastNow = await page.evaluate(() => document.querySelector('.toast')?.classList.contains('is-on') ?? false);
+    check('while it waits: "Asking Google Maps where the place is…", put away once the place is found', card.calls.toasts.includes('Asking Google Maps where the place is…') && !toastNow, { toasts: card.calls.toasts, toastNow });
     check('the search box shows the place', card.box === 'Suria KLCC', card.box);
     // The same link again at once (a cold start brings it as the launch link and as an event).
     await page.evaluate((u) => window.__app.onAppUrl(u), SHARE + encodeURIComponent(shared));

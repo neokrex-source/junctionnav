@@ -30,6 +30,7 @@ const TEXT = {
     postcode: (pc: string) => `Postcode ${pc}`,
     shortWeb: ['Short links open in the Android app', 'A web page cannot follow a maps.app.goo.gl link. Open it in Google Maps, then paste the long link from the address bar, or the coordinates.'],
     linkFailed: 'The link could not be opened',
+    finding: 'Asking Google Maps where the place is…',
     linkGone: 'The link was not found. It may have expired.',
     tryAgain: 'Check the internet connection and try again.',
     notMaps: ['Not a Google Maps link', 'Paste a link to a place, a pin or directions from Google Maps, or coordinates.'],
@@ -52,6 +53,7 @@ const TEXT = {
     postcode: (pc: string) => `Poskod ${pc}`,
     shortWeb: ['Pautan pendek dibuka dalam aplikasi Android', 'Laman web tidak dapat mengikut pautan maps.app.goo.gl. Buka dalam Google Maps, kemudian tampal pautan panjang dari bar alamat, atau koordinatnya.'],
     linkFailed: 'Pautan tidak dapat dibuka',
+    finding: 'Bertanya kepada Google Maps di mana tempat itu…',
     linkGone: 'Pautan tidak dijumpai. Mungkin sudah tamat tempoh.',
     tryAgain: 'Periksa sambungan internet dan cuba lagi.',
     notMaps: ['Bukan pautan Google Maps', 'Tampal pautan ke tempat, pin atau arah dari Google Maps, atau koordinat.'],
@@ -74,6 +76,7 @@ const TEXT = {
     postcode: (pc: string) => `郵便番号 ${pc}`,
     shortWeb: ['短縮リンクは Android アプリで開けます', 'ウェブページでは maps.app.goo.gl のリンクを開けません。Google マップで開き、アドレスバーの長いリンクか座標を貼り付けてください。'],
     linkFailed: 'リンクを開けませんでした',
+    finding: 'Google マップで場所を確認しています…',
     linkGone: 'リンクが見つかりません。期限が切れている可能性があります。',
     tryAgain: 'インターネット接続を確認して、もう一度お試しください。',
     notMaps: ['Google マップのリンクではありません', 'Google マップの場所・ピン・経路のリンク、または座標を貼り付けてください。'],
@@ -90,10 +93,10 @@ export interface SmartSearchOptions {
   /** Where a short share link leads (the Android app can find out; a web page cannot). */
   resolveLink?: ((url: string) => Promise<string>) | null;
   /**
-   * Opens a Google Maps page (the Android app): a named place's link has no coordinates, its page
-   * has them.
+   * Opens a Google Maps link as a browser would and answers with where Google Maps moved to (the
+   * Android app): a named place's link has no coordinates, and Google Maps' scripts find them.
    */
-  openPage?: ((url: string) => Promise<{ url: string; body: string }>) | null;
+  findPlace?: ((url: string, timeout: number) => Promise<string>) | null;
   /** Roughly where a street or postcode is, from the places around you. */
   area?: (street: string | null, postcode: string | null, town: string | null) => Promise<AreaHit[]>;
 }
@@ -164,7 +167,7 @@ export class SmartSearch implements PlaceSearchEngine {
     if (isShortMapsLink(url) && !this.o.resolveLink) return [note(T.shortWeb[0], T.shortWeb[1])];
     let r: LinkPoint | null;
     try {
-      r = await coordinatesFromLink(url, { resolve: this.o.resolveLink, page: this.o.openPage });
+      r = await coordinatesFromLink(url, { resolve: this.o.resolveLink, find: this.o.findPlace });
     } catch (e) {
       return [note(T.linkFailed, (e as Error).name === 'LinkGone' ? T.linkGone : T.tryAgain)];
     }
@@ -172,7 +175,7 @@ export class SmartSearch implements PlaceSearchEngine {
     if (!r || !m) return [r && isMapsLink(r.url) ? note(T.noPlace[0], T.noPlace[1]) : note(T.notMaps[0], T.notMaps[1])];
     if (m.point) {
       const [name, rest] = splitPlaceName(m.name ?? m.query ?? coordText(m.point));
-      return [coordPlace(m.point, name, `${T.fromLink} · ${rest || r.address || coordText(m.point)}`)];
+      return [coordPlace(m.point, name, `${T.fromLink} · ${rest || coordText(m.point)}`)];
     }
     const pc = m.name ? parsePlusCode(m.name) : null;
     if (pc) return this.fromPlusCode(pc.code, pc.locality, m.view ?? near, lang, T, signal);

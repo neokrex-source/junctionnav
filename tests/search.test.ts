@@ -4,7 +4,7 @@ import { cellId, type CellFile, type PlaceGroup } from '../src/places/format';
 import { addressWords, middle, PlacesIndex } from '../src/places/placesIndex';
 import { addressFallbacks, cleanAddress, looksLikeAddress, postcodeOf, streetOf, townOf } from '../src/search/address';
 import { coordText, dmsText, parseCoordinates } from '../src/search/coords';
-import { coordinatesFromLink, findLink, isMapsLink, isShortMapsLink, linkInPage, parseMapsLink, placeInPage, placePageUrl, resolveShortLink, sharedText, SHARE_LINK } from '../src/search/googleLinks';
+import { coordinatesFromLink, FIND_BY_ID, FIND_BY_NAME, findLink, isMapsLink, isShortMapsLink, linkInPage, parseMapsLink, resolveShortLink, sharedText, SHARE_LINK } from '../src/search/googleLinks';
 import type { Place, PlaceSearchEngine } from '../src/search/places';
 import { decodePlusCode, encodePlusCode, isFullPlusCode, parsePlusCode, recoverPlusCode } from '../src/search/pluscode';
 import { APPROX, SmartSearch, splitPlaceName } from '../src/search/smartSearch';
@@ -436,35 +436,6 @@ describe('the search box', () => {
 
 /* ------------------------------------------------------------------ a named place's share link */
 
-/** Text as a page writes it in an attribute. */
-const html = (t: string) => t.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
-
-/**
- * A place's Google Maps page as Google sends it (cut down to what the app reads), as seen on real
- * pages: the title is just "Google Maps"; the map opens a little off the place, seen from a few km,
- * with a preview image centred there and no marker; the place's own position is in the data.
- */
-const PAGE = (lat: number, lng: number, title = 'Google Maps') => {
-  const v = [lng - 0.004, lat + 0.0017];
-  return (
-    `<!DOCTYPE html><html lang="en" dir="ltr"><head><title>${title.split(' · ')[0]}</title>` +
-    `<meta content="${html(title)}" itemprop="name">` +
-    `<meta content="https://maps.google.com/maps/api/staticmap?center=${v[1]}%2C${v[0]}&amp;zoom=15&amp;size=900x900&amp;language=en&amp;sensor=false&amp;client=google-maps-frontend&amp;signature=Zx9" itemprop="image">` +
-    `<meta content="${html(title)}" property="og:title"></head><body>` +
-    `<script>window.APP_INITIALIZATION_STATE=[[[7967.621946273209,${v[0]},${v[1]}],[0,0,0],[1024,768],13.1],[["m",[17,104286]]],` +
-    `"[[\\"0x31cc49c701efeae7:0xf4d98e5b2f1c287e\\",null,null,[null,null,${lat},${lng}]],[\\"nearby\\",[null,null,3.149,101.7]]]"];</script></body></html>`
-  );
-};
-
-/** The page a share link leads to (?q=Name,+Address&ftid=…), as Google sends it: an empty map of the asker's country, the place loaded later. */
-const SHELL =
-  '<html><head><meta content="Google Maps" itemprop="name"></head><body><script>window.APP_INITIALIZATION_STATE=[[[6108830.847884527,-87.82670645,41.616238499999994],[0,0,0],[1024,768],13.1]];</script></body></html>';
-
-/** A search's page (only a name and address in the link): no place in it, and the map is the asker's region. */
-const SEARCH_PAGE =
-  '<html><head><meta content="Google Maps" itemprop="name"><meta content="https://maps.google.com/maps/api/staticmap?center=38.7671994%2C-78.100793&amp;zoom=8&amp;size=900x900" itemprop="image"></head>' +
-  '<body><script>window.APP_INITIALIZATION_STATE=[[[99547.12018076237,-78.100793,38.76719939999999],[0,0,0],[1024,768],13.1]];</script></body></html>';
-
 describe('a named place’s share link (a name and address, no coordinates)', () => {
   const found = (name: string, p: LngLat): Place => ({ name, sub: '', lngLat: p });
   function engine(answers: Record<string, Place[]>) {
@@ -478,10 +449,13 @@ describe('a named place’s share link (a name and address, no coordinates)', ()
     };
     return { base, calls };
   }
-  // What maps.app.goo.gl/…?g_st=iw redirects to for a named place.
+  // What maps.app.goo.gl/…?g_st=iw redirects to for a named place: its name and address and
+  // Google's id for it, no coordinates.
   const SHARED = 'https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&lucs=,94242554&g_ep=CAISDTYuMTIzLjEuNzQ0MjAYACC33g&g_st=iw';
   const ONLY_NAME = 'https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur';
   const KLCC: LngLat = [101.7122917, 3.1579272];
+  // Where Google Maps moves once its scripts have found the place.
+  const MOVED = 'https://www.google.com/maps/place/Suria+KLCC/@3.1584016,101.7096471,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9!8m2!3d3.1579272!4d101.7122917!16s%2Fg%2F1tdg7nkc?entry=ttu';
 
   it('knows the link is to one place, by Google’s id for it', () => {
     expect(parseMapsLink(SHARED)).toEqual({ query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur', place: '0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9' });
@@ -490,139 +464,81 @@ describe('a named place’s share link (a name and address, no coordinates)', ()
     expect(parseMapsLink(ONLY_NAME)).toEqual({ query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' });
   });
 
-  it('reads a place’s page: the place in its data, and the map it opens on a little off it', () => {
-    const p = placeInPage(PAGE(KLCC[1], KLCC[0]))!;
-    close(p.data!, KLCC, 0.5);
-    // The map: [altitude, lng, lat], seen from 8 km, about 480 m off the place.
-    expect(p.altitude).toBeCloseTo(7967.6, 0);
-    expect(haversine(p.view!, KLCC)).toBeGreaterThan(400);
-    expect(haversine(p.view!, KLCC)).toBeLessThan(600);
-    // No marker on the preview, and the title names nothing.
-    expect(p.pin).toBeUndefined();
-    expect(p.name).toBeUndefined();
-    // A search's page: the asker's region from 100 km, nothing else.
-    expect(placeInPage(SEARCH_PAGE)).toEqual({ view: [-78.100793, 38.76719939999999], altitude: 99547.12018076237 });
-    // In the southern and western halves, escaped as inside a script.
-    close(placeInPage(PAGE(-33.8567844, 151.213108).replace(/\//g, '\\/'))!.data!, [151.213108, -33.8567844], 0.5);
-    close(placeInPage(PAGE(40.6892494, -74.0445004))!.data!, [-74.0445004, 40.6892494], 0.5);
-    // A marker on the preview, where a page has one; several (a search) are no one place.
-    const marked = PAGE(3.15, 101.7).replace('&amp;sensor', '&amp;markers=3.1579272%2C101.7122917&amp;sensor');
-    close(placeInPage(marked)!.pin!, KLCC, 0.5);
-    expect(placeInPage(marked.replace('markers=3.1579272%2C101.7122917', 'markers=3.1%2C101.6%7C3.2%2C101.7'))!.pin).toBeUndefined();
-    expect(placeInPage('<html><head><meta content="Google Maps" property="og:title"></head></html>')).toBeNull();
-    expect(placeInPage('<html>Before you continue to Google</html>')).toBeNull();
-    // A title that names the place (with entities), where a page has one.
-    const named = placeInPage(PAGE(3.15, 101.7, `Mamak 'Ali' & Sons "Corner" · Jalan Ampang, Kuala Lumpur`))!;
-    expect(named.name).toBe(`Mamak 'Ali' & Sons "Corner"`);
-    expect(named.address).toBe('Jalan Ampang, Kuala Lumpur');
-  });
-
-  it('builds the place’s own page from Google’s id for it and its name', () => {
-    expect(placePageUrl(parseMapsLink(SHARED)!)).toBe('https://www.google.com/maps/place/Suria+KLCC%2C+Kuala+Lumpur+City+Centre%2C+50088+Kuala+Lumpur/data=!4m2!3m1!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9');
-    expect(placePageUrl({ place: '0x31CC37D12D669C1F:0xE4A4C8B7A0F3C6B9' })).toBe('https://www.google.com/maps/place/data=!4m2!3m1!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9');
-    // A cid is not that kind of id; nothing without one.
-    expect(placePageUrl({ place: '16475813519216108217' })).toBeNull();
-    expect(placePageUrl({ query: 'Suria KLCC' })).toBeNull();
-  });
-
-  it('follows the short link, opens the place’s own page, and comes back with its exact coordinates', async () => {
+  it('follows the short link, lets Google Maps find the place, and comes back with its exact coordinates', async () => {
     const resolve = vi.fn(async () => SHARED);
-    // As Google sends them: the place's own page with the place, the link's own an empty shell.
-    const page = vi.fn(async (u: string) => ({ url: u.replace('maps.google.com/', 'www.google.com/maps'), body: u.includes('/maps/place/') ? PAGE(KLCC[1], KLCC[0]) : SHELL }));
-    const r = (await coordinatesFromLink('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw', { resolve, page }))!;
+    const find = vi.fn(async () => MOVED);
+    const r = (await coordinatesFromLink('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw', { resolve, find }))!;
     expect(resolve).toHaveBeenCalledWith('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw');
-    expect(page.mock.calls.map(([u]) => u)).toEqual([placePageUrl(parseMapsLink(SHARED)!)]);
-    expect(r.exact).toBe(true);
+    expect(find).toHaveBeenCalledWith(SHARED, FIND_BY_ID);
+    expect(r).toMatchObject({ url: SHARED, exact: true, link: { query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur', place: '0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9' } });
     close(r.lngLat!, KLCC, 0.5);
-    expect(r.url).toBe(SHARED);
-    expect(r.link!.query).toBe('Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur');
-    // A place's page whose map opened on the asker's region (seen from 100 km): its data still holds.
-    const far = PAGE(KLCC[1], KLCC[0]).replace('[[[7967.621946273209', '[[[99547.1');
-    const r2 = (await coordinatesFromLink(SHARED, { page: async (u) => ({ url: u, body: far }) }))!;
-    expect(r2.exact).toBe(true);
-    close(r2.lngLat!, KLCC, 0.5);
-    // The place's own page without it, the link's own with it: the second is read too.
-    const second = vi.fn(async (u: string) => ({ url: u, body: u.includes('/maps/place/') ? SHELL : PAGE(KLCC[1], KLCC[0]) }));
-    const r3 = (await coordinatesFromLink(SHARED, { page: second }))!;
-    expect(second).toHaveBeenCalledTimes(2);
-    expect(r3.exact).toBe(true);
-    // Neither has it (the shell twice): the name, to search where you are; the shell's map is not taken.
-    const none = (await coordinatesFromLink(SHARED, { page: async (u) => ({ url: u, body: SHELL }) }))!;
-    expect(none).toMatchObject({ exact: false, link: { query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' } });
-    expect(none.lngLat).toBeUndefined();
+    // By a name alone, Google Maps gets less time (it may show a list, not one place).
+    const byName = vi.fn(async () => MOVED);
+    expect((await coordinatesFromLink(ONLY_NAME, { find: byName }))!.exact).toBe(true);
+    expect(byName).toHaveBeenCalledWith(ONLY_NAME, FIND_BY_NAME);
   });
 
   it('needs no network when the link has the coordinates itself', async () => {
     const resolve = vi.fn();
-    const page = vi.fn();
+    const find = vi.fn();
     for (const [text, at] of [
       ['https://www.google.com/maps/place/Suria+KLCC/@3.1579,101.7119,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9!8m2!3d3.1578797!4d101.7122917', [101.7122917, 3.1578797]],
       ['Dropped pin https://maps.google.com/?q=3.1412345,101.6865432&entry=gps', [101.6865432, 3.1412345]],
       ['https://maps.google.com/maps?q=3.15%2C101.71&z=17&hl=en', [101.71, 3.15]],
     ] as [string, LngLat][]) {
-      const r = (await coordinatesFromLink(text, { resolve, page }))!;
+      const r = (await coordinatesFromLink(text, { resolve, find }))!;
       expect(r.exact, text).toBe(true);
       close(r.lngLat!, at, 0.5);
     }
     expect(resolve).not.toHaveBeenCalled();
-    expect(page).not.toHaveBeenCalled();
-    expect(await coordinatesFromLink('no link here', { resolve, page })).toBeNull();
+    expect(find).not.toHaveBeenCalled();
+    expect(await coordinatesFromLink('no link here', { resolve, find })).toBeNull();
+    // A map view alone says where without a place to find.
+    expect(await coordinatesFromLink('https://www.google.com/maps/@3.139,101.6869,15z', { find })).toMatchObject({ exact: false, lngLat: [101.6869, 3.139] });
+    expect(find).not.toHaveBeenCalled();
   });
 
-  it('a search’s page names no place: its map (the asker’s region) is not taken for one', async () => {
-    const r = (await coordinatesFromLink(ONLY_NAME, { page: async (u) => ({ url: u.replace('maps.google.com/', 'www.google.com/maps'), body: SEARCH_PAGE }) }))!;
-    expect(r.exact).toBe(false);
-    expect(r.lngLat).toBeUndefined();
-    expect(r.link).toEqual({ query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' });
-    // Nor a stray place in a search page's data, far from a close map.
-    const stray = (await coordinatesFromLink(ONLY_NAME, { page: async (u) => ({ url: u, body: PAGE(5.4141, 100.3288).replace(/\[\[\[7967\.621946273209,[^\]]*\]/, '[[[2000,101.7083,3.1596]') }) }))!;
-    expect(stray.exact).toBe(false);
-  });
-
-  it('on the web a short link cannot be followed; without its page, the name to search for', async () => {
+  it('when Google Maps does not show one place, or cannot be asked, the name and address to search for', async () => {
     await expect(coordinatesFromLink('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw')).rejects.toMatchObject({ name: 'ShortLinkWeb' });
-    const noPage = (await coordinatesFromLink(SHARED))!;
-    expect(noPage).toMatchObject({ exact: false, link: { query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' } });
-    expect(noPage.lngLat).toBeUndefined();
-    // The page could not be opened (offline): the same.
-    const failed = (await coordinatesFromLink(SHARED, { page: async () => Promise.reject(new Error('offline')) }))!;
-    expect(failed.exact).toBe(false);
-    // A place's page with only its map, seen close: rough, to search the name near.
-    const rough = (await coordinatesFromLink(SHARED, { page: async (u) => ({ url: u, body: '<script>window.APP_INITIALIZATION_STATE=[[[7967.6,101.7082917,3.1596272],[0,0,0]]]</script>' }) }))!;
-    expect(rough.exact).toBe(false);
-    close(rough.lngLat!, [101.7082917, 3.1596272], 0.5);
-    // A page that redirected to the place's full link: its pin.
-    const moved = (await coordinatesFromLink(SHARED, { page: async () => ({ url: 'https://www.google.com/maps/place/Suria+KLCC/data=!4m6!3m5!8m2!3d3.1578797!4d101.7122917', body: '' }) }))!;
-    expect(moved.exact).toBe(true);
-    close(moved.lngLat!, [101.7122917, 3.1578797], 0.5);
+    for (const find of [
+      null,
+      async () => Promise.reject(new Error('Google Maps did not show where the place is')),
+      // Still on a list of results.
+      async () => 'https://www.google.com/maps/search/Suria+KLCC/@3.15,101.71,14z',
+    ]) {
+      const r = (await coordinatesFromLink(SHARED, { find }))!;
+      expect(r).toMatchObject({ exact: false, link: { query: 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur' } });
+      expect(r.lngLat).toBeUndefined();
+    }
   });
 
-  it('a link with only Google’s id: the place from its page', async () => {
-    const r = (await coordinatesFromLink('https://maps.google.com/?cid=16475813519216108217', { resolve: async (u) => u, page: async (u) => ({ url: u, body: PAGE(KLCC[1], KLCC[0]) }) }))!;
+  it('a link with only Google’s id: the place, named as Google Maps names it', async () => {
+    const r = (await coordinatesFromLink('https://maps.google.com/?cid=16475813519216108217', { resolve: async (u) => u, find: async () => MOVED }))!;
     expect(r.exact).toBe(true);
+    expect(r.link!.name).toBe('Suria KLCC');
     close(r.lngLat!, KLCC, 0.5);
   });
 
   it('in search: the place with its exact coordinates, named and addressed from the link', async () => {
     const { base, calls } = engine({});
-    const s = new SmartSearch(() => base, { resolveLink: async () => SHARED, openPage: async (u) => ({ url: u, body: PAGE(KLCC[1], KLCC[0]) }) });
+    const s = new SmartSearch(() => base, { resolveLink: async () => SHARED, findPlace: async () => MOVED });
     const [r, ...more] = await s.search('https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw', null, 'en');
     expect(more).toHaveLength(0);
     expect(r).toMatchObject({ kind: 'coords', name: 'Suria KLCC', sub: 'From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur' });
     close(r.lngLat, KLCC, 0.5);
     // No place search needed.
     expect(calls).toHaveLength(0);
-    // Only a name and address, and a search's page: the name is searched where you are, not on its map.
+    // Google Maps could not say: the name is searched where you are.
     const near: LngLat = [101.7123, 3.158];
     const named = engine({ 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur': [found('Suria KLCC', near)] });
-    const app = new SmartSearch(() => named.base, { resolveLink: async (u) => u, openPage: async (u) => ({ url: u, body: SEARCH_PAGE }) });
-    const [hit] = await app.search(ONLY_NAME, KL, 'en');
+    const app = new SmartSearch(() => named.base, { resolveLink: async (u) => u, findPlace: async () => Promise.reject(new Error('timeout')) });
+    const [hit] = await app.search(SHARED, KL, 'en');
     close(hit.lngLat, near, 1);
     expect(named.calls[0].near).toEqual(KL);
-    // Without a page to read (the web, with a long link): the name is searched, as before.
+    // The web (no browser page to ask), with a long link: the same.
     const web = new SmartSearch(() => engine({ 'Suria KLCC, Kuala Lumpur City Centre, 50088 Kuala Lumpur': [found('Suria KLCC', near)] }).base);
     close((await web.search(SHARED, null, 'en'))[0].lngLat, near, 1);
-    // Only an id, and no page: it says the link does not say where.
+    // Only an id, and nothing to ask: it says the link does not say where.
     expect((await web.search('https://www.google.com/maps/place/data=!4m2!3m1!1s0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9', null, 'en'))[0].kind).toBe('note');
   });
 });

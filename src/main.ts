@@ -54,7 +54,7 @@ import type { PlaceCategory } from './places/placesIndex';
 import { ARTIFACT, googleKey, isNight, lastPosition, loadSettings, overpassList, rememberPosition, saveSettings, setSunPlace, tomtomKey, type Settings } from './state/settings';
 import { setThemeId, themeFor, THEMES } from './theme/palette';
 import { Banner } from './ui/banner';
-import { escapeHtml, h, toast } from './ui/dom';
+import { escapeHtml, h, hideToast, toast } from './ui/dom';
 import { JunctionPanel } from './ui/junctionPanel';
 import { JvPreview } from './ui/jvPreview';
 import { openSettings } from './ui/settingsDialog';
@@ -372,7 +372,7 @@ class App {
    */
   private smart = new SmartSearch(() => this.search, {
     resolveLink: NATIVE ? (u) => import('./native/links').then((m) => m.resolveMapsLink(u)) : null,
-    openPage: NATIVE ? (u) => import('./native/links').then((m) => m.mapsPage(u)) : null,
+    findPlace: NATIVE ? (u, t) => import('./native/links').then((m) => m.findPlace(u, t)) : null,
     area: (street, postcode, town) => (this.placesSvc.available ? this.placesSvc.client.area(street, postcode, town) : Promise.resolve([])),
   });
   /** Stable engine handed to search boxes. */
@@ -2408,12 +2408,21 @@ class App {
     box.value = (link ?? text).replace(/\s+/g, ' ').trim();
     this.el.qClear.hidden = false;
     let found: Place[];
+    // Google Maps takes a few seconds to find a named place: say so while it does.
+    let asking = false;
+    const slow = link ? window.setTimeout(() => ((asking = true), toast(searchTexts(this.L).finding, 25_000)), 700) : 0;
+    const done = () => {
+      clearTimeout(slow);
+      if (asking) hideToast();
+    };
     try {
       found = await this.smart.search(text, this.near(), this.L);
     } catch (e) {
+      done();
       toast((e as Error).message, 5000);
       return;
     }
+    done();
     const places = found.filter((p) => Number.isFinite(p.lngLat[0]));
     if (!places.length) {
       const n = found[0];
