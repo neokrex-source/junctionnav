@@ -116,9 +116,12 @@ export function attachSearch(
     decorate?: (p: Place) => Place;
     /** A last row under the results for what was typed (e.g. searching Google Maps for it). */
     footer?: (q: string) => HTMLElement | null;
+    /** A note to show while a slow search runs (asking Google Maps where a linked place is). */
+    pending?: (q: string) => Place | null;
   },
 ) {
   let timer = 0;
+  let waiting = 0;
   let ctrl: AbortController | null = null;
   const render = (places: Place[], q = '') => {
     list.innerHTML = '';
@@ -157,11 +160,18 @@ export function attachSearch(
     timer = window.setTimeout(async () => {
       ctrl?.abort();
       ctrl = new AbortController();
+      const mine = ctrl;
+      clearTimeout(waiting);
+      const note = opts.pending?.(q);
+      if (note) waiting = window.setTimeout(() => mine === ctrl && render([note]), 600);
       try {
         const found = await opts.engine.search(q, opts.near(), opts.lang(), ctrl.signal);
+        if (mine !== ctrl) return;
+        clearTimeout(waiting);
         render(opts.decorate ? found.map(opts.decorate) : found, q);
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') render([{ name: 'Search is unavailable', sub: (e as Error).message, lngLat: [NaN, NaN] }], q);
+        if (mine === ctrl) clearTimeout(waiting);
+        if ((e as Error).name !== 'AbortError' && mine === ctrl) render([{ name: 'Search is unavailable', sub: (e as Error).message, lngLat: [NaN, NaN] }], q);
       }
     }, 280);
   });

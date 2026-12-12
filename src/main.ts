@@ -1082,6 +1082,7 @@ class App {
       extra: () => this.savedSuggestions(),
       decorate: (p) => this.withDistance(p),
       footer: (q) => this.googleRow(q),
+      pending: (q) => this.linkPending(q),
       onInput: (v) => (e.qClear.hidden = !v),
       onPick: (p) => {
         if (!Number.isFinite(p.lngLat[0])) return;
@@ -2396,6 +2397,11 @@ class App {
     }
   }
 
+  /** While a Google Maps link is being looked up (Google Maps can take a few seconds): a note saying so. */
+  private linkPending(q: string): Place | null {
+    return findLink(q) ? { name: searchTexts(this.L).finding, sub: '', lngLat: [NaN, NaN] } : null;
+  }
+
   /**
    * A place shared into the app (a Google Maps link, coordinates, an address): found as the search
    * box would find it (a short link followed, a named place's coordinates from its Google Maps
@@ -2410,7 +2416,7 @@ class App {
     let found: Place[];
     // Google Maps takes a few seconds to find a named place: say so while it does.
     let asking = false;
-    const slow = link ? window.setTimeout(() => ((asking = true), toast(searchTexts(this.L).finding, 25_000)), 700) : 0;
+    const slow = link ? window.setTimeout(() => ((asking = true), toast(searchTexts(this.L).finding, 35_000)), 700) : 0;
     const done = () => {
       clearTimeout(slow);
       if (asking) hideToast();
@@ -2633,6 +2639,7 @@ class App {
         lang: () => this.L,
         decorate: (p) => this.withDistance(p),
         extra: () => (id === 'from' ? [{ name: this.tr('myLocation'), sub: 'GPS', lngLat: [NaN, 0] as LngLat }, ...this.savedSuggestions()] : this.savedSuggestions()),
+        pending: (q) => this.linkPending(q),
         onPick: (p) => onPick(Number.isFinite(p.lngLat[0]) ? p : null),
       });
       fields.append(row, list);

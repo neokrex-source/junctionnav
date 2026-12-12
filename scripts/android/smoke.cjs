@@ -341,7 +341,7 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
         if (id) {
           out.shared = `https://maps.google.com/?q=Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur&ftid=${id[1]}&entry=gps&g_st=iw`;
           const t0 = performance.now();
-          out.moved = await a.smart.o.findPlace(out.shared, 20000).catch((e) => `failed: ${String(e?.message ?? e)}`);
+          out.moved = await a.smart.o.findPlace(out.shared, 30000).catch((e) => `failed: ${String(e?.message ?? e)}`);
           out.findMs = Math.round(performance.now() - t0);
           const r = await a.smart.search(out.shared, null, 'en');
           out.sharedResult = r.slice(0, 2).map((x) => ({ name: x.name, sub: x.sub, at: x.lngLat, kind: x.kind }));

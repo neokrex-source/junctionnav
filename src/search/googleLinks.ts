@@ -175,9 +175,12 @@ export interface LinkFetch {
   find?: ((url: string, timeout: number) => Promise<string>) | null;
 }
 
-/** How long Google Maps gets to find a place by its id (a share link), and by a name alone (ms). */
-export const FIND_BY_ID = 20_000;
-export const FIND_BY_NAME = 10_000;
+/**
+ * How long Google Maps gets to find a place by its id (a share link), and by a name alone, which
+ * may give a list rather than one place (ms). On the emulator's software drawing it took 18.5 s.
+ */
+export const FIND_BY_ID = 30_000;
+export const FIND_BY_NAME = 12_000;
 
 export interface LinkPoint {
   /** The long Google Maps link the text came to (a short link followed). */

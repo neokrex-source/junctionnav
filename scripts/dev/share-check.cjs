@@ -106,8 +106,8 @@ const placeCard = (page) =>
     await page.screenshot({ path: join(OUT, '1-shared-place.png') });
     check('a shared short link of a named place opens its card at the coordinates Google Maps found', card.view === 'place' && card.name === 'Suria KLCC' && Math.abs(card.at[0] - AT[0]) < 1e-6 && Math.abs(card.at[1] - AT[1]) < 1e-6, card);
     check(
-      'with its address under the name; the link followed, then Google Maps asked once, with 20 s for it',
-      /^From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur/.test(card.sub ?? '') && card.calls.resolve.length === 1 && card.calls.find.length === 1 && card.calls.find[0][0] === LONG && card.calls.find[0][1] === 20000,
+      'with its address under the name; the link followed, then Google Maps asked once, with 30 s for it',
+      /^From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur/.test(card.sub ?? '') && card.calls.resolve.length === 1 && card.calls.find.length === 1 && card.calls.find[0][0] === LONG && card.calls.find[0][1] === 30000,
       card,
     );
     const toastNow = await page.evaluate(() => document.querySelector('.toast')?.classList.contains('is-on') ?? false);
@@ -129,6 +129,28 @@ const placeCard = (page) =>
       return window.__calls.search === before;
     }));
     check('no page errors (shared)', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- pasted into the search box */
+  {
+    const { ctx, page, errors } = await open(browser);
+    await asAndroid(page);
+    await page.fill('#q', SHORT);
+    // While Google Maps looks (1.5 s here): a note saying so.
+    await page.waitForFunction(() => /Asking Google Maps/.test(document.querySelector('.suggest')?.innerText ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const waitingNote = await page.evaluate(() => document.querySelector('.suggest')?.innerText ?? '');
+    await page.screenshot({ path: join(OUT, '0-search-asking.png') });
+    await page.waitForFunction(() => /Suria KLCC/.test(document.querySelector('.suggest')?.innerText ?? ''), null, { timeout: 8000 }).catch(() => {});
+    const result = await page.evaluate(() => document.querySelector('.suggest')?.innerText.replace(/\s+/g, ' ') ?? '');
+    check('a link pasted into search says "Asking Google Maps where the place is…" while it looks', /Asking Google Maps where the place is…/.test(waitingNote), waitingNote);
+    check('then lists the place', /Suria KLCC From the Google Maps link · Kuala Lumpur City Centre/.test(result) && !/Asking Google Maps/.test(result), result);
+    // A name typed straight after does not wait for the link (nor get its result).
+    await page.fill('#q', 'Jalan Ampang');
+    await sleep(2500);
+    const after = await page.evaluate(() => document.querySelector('.suggest')?.innerText ?? '');
+    check('typing something else meanwhile is not overwritten by the link’s result', !/Suria KLCC|Asking Google Maps/.test(after), after);
+    check('no page errors (search box)', errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 
