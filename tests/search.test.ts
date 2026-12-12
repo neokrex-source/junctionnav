@@ -588,6 +588,11 @@ describe('Settings: where Google Maps links open (the Android app)', () => {
     // Another app holds one: named, so the user knows whose setting to turn off.
     const held = st(each('selected' as const), { ...each('self' as const), 'maps.app.goo.gl': 'other' }, { apps: { 'maps.app.goo.gl': { package: 'com.example.links', name: 'Example Links' } } });
     expect(mapsLinksSummary(held).text).toBe('Open in JunctionNav: maps.google.com, www.google.com, google.com, goo.gl. Still elsewhere: maps.app.goo.gl (Example Links).');
+    // Share links held by Google Play services, which opens the google.com/maps link they lead to: done.
+    const play = st(each('selected' as const), { ...each('self' as const), 'maps.app.goo.gl': 'other' }, { apps: { 'maps.app.goo.gl': { package: 'com.google.android.gms', name: 'Google Play services' } } });
+    expect(mapsLinksSummary(play)).toEqual({ text: 'Google Maps links open in JunctionNav (share links by way of Google Play services).', done: true });
+    // But not while the long links they lead to still open elsewhere.
+    expect(mapsLinksSummary({ ...play, opens: { ...play.opens, 'www.google.com': 'googleMaps' } }).done).toBe(false);
   });
 
   it('chosen for JunctionNav while Google Maps still holds them: says what to turn off', () => {

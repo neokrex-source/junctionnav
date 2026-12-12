@@ -462,7 +462,7 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     const long = ['maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
     check(
       'with Google Maps let go and JunctionNav chosen, Google Maps links open in JunctionNav, and Settings says so',
-      long.every((x) => steps.after.state.opens?.[x] === 'self') && /open in JunctionNav/i.test(steps.after.shown),
+      long.every((x) => steps.after.state.opens?.[x] === 'self') && /^✓ Google Maps links open in JunctionNav/.test(steps.after.shown),
       { shown: steps.after.shown, opens: steps.after.state.opens, apps: steps.after.state.apps },
     );
     // A Google Maps link tapped elsewhere (no app named): Android opens it here.

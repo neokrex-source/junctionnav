@@ -7,6 +7,9 @@
 import type { MapsLinksState } from '../native/links';
 import { h } from './dom';
 
+/** Google Play services, which opens maps.app.goo.gl share links on the way to the long link. */
+export const PLAY_SERVICES = 'com.google.android.gms';
+
 /** The link addresses Google Maps links come with: share links, and the long ones. */
 export const MAPS_LINK_HOSTS = ['maps.app.goo.gl', 'maps.google.com', 'www.google.com', 'google.com', 'goo.gl'];
 
@@ -20,10 +23,14 @@ export function mapsLinksSummary(st: MapsLinksState): { text: string; done: bool
   const chosen = declared.filter((x) => st.hosts[x] === 'selected' || st.hosts[x] === 'verified');
   if (chosen.length && st.allowed === false) return { text: 'JunctionNav has links chosen but may not open them: turn on Open supported links in its link settings.', done: false };
   const opens = st.opens ?? Object.fromEntries(declared.map((x) => [x, chosen.includes(x) ? 'self' : st.googleMaps ? 'googleMaps' : 'other']));
+  // Share links (maps.app.goo.gl) are Google Play services' to open (its link service for every
+  // *.app.goo.gl): it looks one up and opens the google.com/maps link it leads to, which comes here
+  // once that is JunctionNav's (seen on Android 15).
+  const viaPlay = opens['maps.app.goo.gl'] === 'other' && st.apps?.['maps.app.goo.gl']?.package === PLAY_SERVICES && opens['www.google.com'] === 'self' && opens['maps.google.com'] === 'self';
   const here = MAPS_LINK_HOSTS.filter((x) => opens[x] === 'self');
   const gmaps = MAPS_LINK_HOSTS.filter((x) => opens[x] === 'googleMaps');
-  const rest = MAPS_LINK_HOSTS.filter((x) => x in opens && opens[x] !== 'self');
-  if (!rest.length && here.length) return { text: 'Google Maps links open in JunctionNav.', done: true };
+  const rest = MAPS_LINK_HOSTS.filter((x) => x in opens && opens[x] !== 'self' && !(x === 'maps.app.goo.gl' && viaPlay));
+  if (!rest.length && here.length) return { text: `Google Maps links open in JunctionNav${viaPlay ? ' (share links by way of Google Play services)' : ''}.`, done: true };
   // Chosen for JunctionNav, but Google Maps has not let go of them.
   if (gmaps.some((x) => chosen.includes(x))) return { text: 'JunctionNav has the links chosen, but Google Maps still opens them: turn off Open supported links in Google Maps’ link settings.', done: false };
   // Elsewhere, with the app's name where Android said it.
