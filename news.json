@@ -1,0 +1,106 @@
+{
+ "updated": "2026-12-19T19:35:56.312Z",
+ "items": [
+  {
+   "title": "Wilayah Lam Dong merancang untuk membuka semula Lebuhraya Kebangsaan 28 kepada lalu lintas selepas tanah runtuh berlaku semasa cuti Tahun Baru.",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPYkVZN3Via2hJdmFid0ozWEhGU3Iwd0lNekR1OG9pUmNlRkJxSHROa1FBanc4T0JRcGNTMDVSVXY0Wi1hdWpQWDNTY2pZdkU0T1ZmdEIxa01YbDVPVFZMd0xSNEtUMGUxOWNMVXhvWEM3STZPZ1lkaTRXTzRWYmxsalMxb3Y5VEU5Mk53Q2E0RFdjcnFlWG9JMDVyQm81eW5SNEE?oc=5",
+   "source": "Vietnam.vn",
+   "published": "2026-12-19T13:50:41.000Z",
+   "roads": [],
+   "kind": "flood"
+  },
+  {
+   "title": "Parts of Shah Alam, Klang flooded after heavy rain",
+   "link": "https://www.freemalaysiatoday.com/category/nation/2026/12/19/parts-of-shah-alam-klang-flooded-after-heavy-rain",
+   "source": "Free Malaysia Today",
+   "published": "2026-12-19T12:30:00.000Z",
+   "roads": [
+    "KESAS"
+   ],
+   "kind": "flood"
+  },
+  {
+   "title": "Shah Alam, Klang flash floods: i-City, KESAS, Bandar Botanic among areas hit",
+   "link": "https://www.malaymail.com/news/malaysia/2026/12/19/shah-alam-klang-flash-floods-i-city-kesas-bandar-botanic-among-areas-hit/247832",
+   "source": "Malay Mail",
+   "published": "2026-12-19T11:35:00.000Z",
+   "roads": [
+    "KESAS"
+   ],
+   "kind": "flood"
+  },
+  {
+   "title": "Membina jalan raya dan jejambat sementara untuk menangani tanah runtuh di Lebuhraya Kebangsaan 28.",
+   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPSzhFWmpGSU11Tk93VjBBa3VWNGwxbHBfY0g1dEJuem5XUXo3VDZPS05YZXpocnBvanhiTmhVSURIbV9EeG81NDN4aUdPNEdyU00yTUJXUWwwVm1YX0pkM3RmQ3Q4aUpBYjd6MVphbFFEZ2NOR0s3eVd5XzJ1LVROY0FiZVUwUQ?oc=5",
+   "source": "Vietnam.vn",
+   "published": "2026-12-19T11:19:26.000Z",
+   "roads": [],
+   "kind": "flood"
+  }
+ ],
+ "sources": [
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(traffic%20OR%20jam%20OR%20congestion%20OR%20accident%20OR%20crash%20OR%20closure%20OR%20closed%20OR%20flood)%20(highway%20OR%20expressway%20OR%20road%20OR%20toll)%20Malaysia%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 23,
+   "traffic": 0
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(jam%20OR%20congestion%20OR%20crash%20OR%20accident%20OR%20closed%20OR%20closure%20OR%20flood%20OR%20landslide)%20(PLUS%20OR%20NKVE%20OR%20ELITE%20OR%20DUKE%20OR%20LDP%20OR%20MEX%20OR%20SPRINT%20OR%20KESAS%20OR%20NPE%20OR%20SKVE%20OR%20%22Federal%20Highway%22%20OR%20Karak%20OR%20LPT%20OR%20MRR2%20OR%20Causeway%20OR%20%22Second%20Link%22%20OR%20%22Penang%20Bridge%22)%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 100,
+   "traffic": 0
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(kesesakan%20OR%20kemalangan%20OR%20ditutup%20OR%20penutupan%20OR%20banjir%20OR%20lencongan%20OR%20%22tanah%20runtuh%22)%20(lebuhraya%20OR%20jalan%20OR%20tol)%20when%3A1d&hl=ms&gl=MY&ceid=MY:ms",
+   "ok": true,
+   "items": 40,
+   "traffic": 2
+  },
+  {
+   "name": "Malay Mail",
+   "url": "https://www.malaymail.com/feed/rss/malaysia",
+   "ok": true,
+   "items": 50,
+   "traffic": 1
+  },
+  {
+   "name": "Free Malaysia Today",
+   "url": "https://www.freemalaysiatoday.com/category/nation/feed/",
+   "ok": true,
+   "items": 50,
+   "traffic": 1
+  },
+  {
+   "name": "New Straits Times",
+   "url": "https://www.nst.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Berita Harian",
+   "url": "https://www.bharian.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Harian Metro",
+   "url": "https://www.hmetro.com.my/feed",
+   "ok": true,
+   "items": 51,
+   "traffic": 0
+  },
+  {
+   "name": "Bernama",
+   "url": "https://www.bernama.com/en/rssfeed.php",
+   "ok": true,
+   "items": 10,
+   "traffic": 0
+  }
+ ]
+}
