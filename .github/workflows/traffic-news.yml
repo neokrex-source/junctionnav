@@ -1,6 +1,8 @@
 # Collects traffic headlines from Malaysian news feeds every 20 minutes into news.json on this
 # repository's traffic-news branch, which the app reads (no key needed). One commit, replaced each
-# run. It runs where the site is published: in the public site repository (the source's
+# run. Once an hour it also reads the Malaysian Highway Authority's own updates (LLM Info Trafik)
+# from its X account, when the X_BEARER_TOKEN secret is set (X's API is paid per post read;
+# scripts/traffic/llm.mjs). The account is the LLM_X_USERNAME variable (default llminfotrafik). It runs where the site is published: in the public site repository (the source's
 # repository variable SITE_REPO, where Actions minutes are free; "Site repository" copies this
 # workflow and the collector there from the app's source), or in the source while SITE_REPO is
 # not set.
@@ -38,8 +40,15 @@ jobs:
           node-version: 22
       - name: Test the collector
         run: node --experimental-strip-types --test scripts/traffic/news.test.mjs
+      - name: The last run's file (LLM's posts and where their reading got to)
+        run: |
+          mkdir -p last
+          if git fetch -q --depth 1 origin traffic-news 2>/dev/null; then git show FETCH_HEAD:news.json > last/news.json || true; fi
       - name: Collect
-        run: node --experimental-strip-types scripts/traffic/news.mjs out/news.json
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          LLM_X_USERNAME: ${{ vars.LLM_X_USERNAME }}
+        run: node --experimental-strip-types scripts/traffic/news.mjs out/news.json last/news.json
       - name: Publish to the traffic-news branch
         env:
           GITHUB_TOKEN: ${{ github.token }}

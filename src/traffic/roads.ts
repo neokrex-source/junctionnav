@@ -4,19 +4,22 @@
  * and the news collector (scripts/traffic/news.mjs, run on GitHub Actions), so it must not import
  * anything.
  *
- * `abbr` are matched as whole words in capitals only ("DUKE", not "duke"); `names` as whole words
- * in any case; `refs` are the route numbers on the map (OSM `ref`, e.g. E33, FT2) and in text.
+ * `abbr` are matched as whole words in capitals only ("DUKE", not "duke"), and the first is the
+ * road's short name; `codes` likewise but never shown (the highway authority's "KLK"); `names` as
+ * whole words in any case; `refs` are the route numbers on the map (OSM `ref`, e.g. E33, FT2) and
+ * in text.
  */
 
 export interface Highway {
   key: string;
   abbr?: string[];
+  codes?: string[];
   names: string[];
   refs?: string[];
 }
 
 export const HIGHWAYS: Highway[] = [
-  { key: 'PLUS', abbr: ['PLUS', 'NSE'], names: ['North-South Expressway', 'Lebuhraya Utara-Selatan'], refs: ['E1', 'E2'] },
+  { key: 'PLUS', abbr: ['PLUS', 'NSE', 'LUS'], names: ['North-South Expressway', 'Lebuhraya Utara-Selatan'], refs: ['E1', 'E2'] },
   { key: 'NKVE', abbr: ['NKVE'], names: ['New Klang Valley Expressway', 'Lebuhraya Baru Lembah Klang'], refs: ['E1'] },
   { key: 'ELITE', abbr: ['ELITE'], names: ['North-South Expressway Central Link', 'Lebuhraya Utara-Selatan Hubungan Tengah'], refs: ['E6'] },
   { key: 'KESAS', abbr: ['KESAS'], names: ['Shah Alam Expressway', 'Lebuhraya Shah Alam'], refs: ['E5'] },
@@ -33,8 +36,8 @@ export const HIGHWAYS: Highway[] = [
   { key: 'SUKE', abbr: ['SUKE'], names: ['Sungai Besi-Ulu Kelang Elevated Expressway', 'Lebuhraya Sungai Besi-Ulu Kelang'], refs: ['E19'] },
   { key: 'DASH', abbr: ['DASH'], names: ['Damansara-Shah Alam Elevated Expressway', 'Lebuhraya Damansara-Shah Alam'], refs: ['E31'] },
   { key: 'BESRAYA', abbr: ['BESRAYA'], names: ['Sungai Besi Expressway', 'Lebuhraya Sungai Besi'], refs: ['E9'] },
-  { key: 'KARAK', names: ['Karak Highway', 'KL-Karak Expressway', 'Kuala Lumpur-Karak Expressway', 'Lebuhraya KL-Karak', 'Lebuhraya Karak'], refs: ['E8'] },
-  { key: 'LPT', abbr: ['LPT', 'ECE'], names: ['East Coast Expressway', 'Lebuhraya Pantai Timur'], refs: ['E8'] },
+  { key: 'KARAK', codes: ['KLK'], names: ['Karak Highway', 'KL-Karak', 'Kuala Lumpur-Karak', 'Lebuhraya Karak'], refs: ['E8'] },
+  { key: 'LPT', abbr: ['LPT', 'LPT1', 'LPT2', 'ECE'], names: ['East Coast Expressway', 'Lebuhraya Pantai Timur'], refs: ['E8'] },
   { key: 'FEDERAL', names: ['Federal Highway', 'Lebuhraya Persekutuan'], refs: ['FT2'] },
   { key: 'MRR2', abbr: ['MRR2'], names: ['Middle Ring Road 2', 'Jalan Lingkaran Tengah 2'], refs: ['FT28'] },
   { key: 'MRR1', abbr: ['MRR1'], names: ['Middle Ring Road 1', 'Jalan Lingkaran Tengah 1'] },
@@ -73,7 +76,7 @@ interface Matcher {
 const MATCHERS: Matcher[] = HIGHWAYS.map((hw) => ({
   key: hw.key,
   names: hw.names.length ? new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${hw.names.map(loose).join('|')})(?![\\p{L}\\p{N}])`, 'iu') : null,
-  caps: hw.abbr?.length || hw.refs?.length ? new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${[...(hw.abbr ?? []), ...(hw.refs ?? [])].map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'u') : null,
+  caps: hw.abbr?.length || hw.codes?.length || hw.refs?.length ? new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${[...(hw.abbr ?? []), ...(hw.codes ?? []), ...(hw.refs ?? [])].map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'u') : null,
   refs: new Set(hw.refs ?? []),
 }));
 

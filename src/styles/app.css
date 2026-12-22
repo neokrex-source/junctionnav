@@ -1667,6 +1667,8 @@ button { cursor: pointer; }
 .tl-news { display: grid; gap: 3px; padding: 8px 10px; border-radius: 12px; color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .tl-news strong { font-weight: 600; font-size: 14px; line-height: 1.3; }
 .tl-news.is-route { background: color-mix(in srgb, var(--warn) 12%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
+/* The highway authority's own update (LLM Info Trafik). */
+.tl-official { display: inline-block; margin-right: 6px; font: 700 10.5px/1 var(--font-cond); padding: 3px 5px; border-radius: 5px; background: #1d4ed8; color: #fff; letter-spacing: 0.05em; vertical-align: 1px; }
 .tl-road { font: 700 11px/1 var(--font-cond); padding: 3px 6px; border-radius: 6px; background: var(--sign); color: var(--sign-ink); letter-spacing: 0.04em; }
 .tl-source { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .tl-source a { color: inherit; }

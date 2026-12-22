@@ -1,14 +1,18 @@
 // Collects traffic headlines from Malaysian news feeds into one small JSON file the app reads
-// (no key needed). Run every 20 minutes by .github/workflows/traffic-news.yml:
+// (no key needed), with the Malaysian Highway Authority's own updates (LLM Info Trafik, from its X
+// account, once an hour, with an X token: llm.mjs). Run every 20 minutes by
+// .github/workflows/traffic-news.yml:
 //
-//   node --experimental-strip-types scripts/traffic/news.mjs out/news.json
+//   node --experimental-strip-types scripts/traffic/news.mjs out/news.json [last/news.json]
 //
 // Keeps items from the last 12 hours that are about traffic (jams, accidents, closures, floods,
 // roadworks) on a road, and tags each with the roads it names, so the app can flag the ones on
-// the driver's route. Feeds that fail are skipped; the file lists which answered.
-import { mkdir, writeFile } from 'node:fs/promises';
+// the driver's route. Feeds that fail are skipped; the file lists which answered. The last run's
+// file, when given, carries LLM's posts and where their reading got to.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { roadsInText } from '../../src/traffic/roads.ts';
+import { llmPosts } from './llm.mjs';
 
 const MAX_AGE_H = 12;
 const MAX_ITEMS = 40;
@@ -156,8 +160,18 @@ async function fetchFeed(f) {
   }
 }
 
+async function lastRun(path) {
+  if (!path) return {};
+  try {
+    return JSON.parse(await readFile(path, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 async function main() {
   const out = process.argv[2] ?? 'news.json';
+  const last = await lastRun(process.argv[3]);
   const now = Date.now();
   const results = await Promise.all(
     FEEDS.map(async (f) => {
@@ -169,13 +183,19 @@ async function main() {
       }
     }),
   );
-  const items = collect(results.map((r) => r.items), now);
-  const sources = results.map((r) => ({ name: r.f.name, url: r.f.url, ok: r.ok, items: r.items.length, traffic: r.items.filter((i) => trafficItem(i, now)).length, ...(r.error ? { error: r.error } : {}) }));
-  for (const s of sources) console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${s.name.padEnd(20)} ${String(s.items).padStart(3)} items, ${String(s.traffic).padStart(2)} traffic${s.error ? `  (${s.error})` : ''}`);
+  const news = collect(results.map((r) => r.items), now);
+  const llm = await llmPosts({ token: process.env.X_BEARER_TOKEN, username: process.env.LLM_X_USERNAME, prev: last.llm, prevItems: last.items, classify, now });
+  // The highway authority's own updates first among the same minute; newest first.
+  const items = [...llm.items, ...news].sort((a, b) => Date.parse(b.published) - Date.parse(a.published) || (b.official ? 1 : 0) - (a.official ? 1 : 0));
+  const sources = [
+    ...results.map((r) => ({ name: r.f.name, url: r.f.url, ok: r.ok, items: r.items.length, traffic: r.items.filter((i) => trafficItem(i, now)).length, ...(r.error ? { error: r.error } : {}) })),
+    llm.source,
+  ];
+  for (const s of sources) console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${s.name.padEnd(20)} ${String(s.items).padStart(3)} items, ${String(s.traffic).padStart(2)} traffic${s.error ? `  (${s.error})` : ''}${s.skipped ? `  (${s.skipped})` : ''}`);
   console.log(`\n${items.length} traffic items:`);
   for (const it of items) console.log(`  ${it.published.slice(5, 16)} [${it.kind}] ${it.roads.length ? `{${it.roads.join(',')}} ` : ''}${it.title} (${it.source})`);
   await mkdir(dirname(out), { recursive: true });
-  await writeFile(out, JSON.stringify({ updated: new Date(now).toISOString(), items, sources }, null, 1));
+  await writeFile(out, JSON.stringify({ updated: new Date(now).toISOString(), items, sources, llm: llm.state }, null, 1));
   if (!sources.some((s) => s.ok)) process.exitCode = 1;
 }
 

@@ -387,3 +387,22 @@ describe('traffic service', () => {
 });
 
 const INC_WAIT = 4 * 60_000;
+
+describe('the highway authority’s own updates', () => {
+  it('keep their mark through the feed, and LLM’s short names find their roads', async () => {
+    const { roadsInText, roadName } = await import('../src/traffic/roads');
+    const feed = parseNews({
+      updated: '2026-12-23T02:00:00Z',
+      items: [
+        { title: '6.24pm KL- KARAK@E8: Trafik perlahan dari Bukit Tinggi ke Gombak arah Barat', link: 'https://x.com/llminfotrafik/status/1', source: 'LLM Info Trafik', published: '2026-12-23T01:50:00Z', roads: ['KARAK', 'LPT'], kind: 'jam', official: true, id: '1' },
+        { title: 'Crash on DUKE', link: 'https://a.example/1', source: 'Bernama', published: '2026-12-23T01:40:00Z', roads: ['DUKE'], kind: 'accident', official: 'yes' },
+      ],
+    });
+    expect(feed.items[0].official).toBe(true);
+    expect(feed.items[1].official).toBeUndefined();
+    expect(roadsInText('KLK@E8 arah Timur')).toEqual(['KARAK', 'LPT']);
+    expect(roadsInText('LUS@E1 arah Utara')).toEqual(['PLUS', 'NKVE']);
+    expect(roadsInText('LPT2 arah Kuala Terengganu')).toEqual(['LPT']);
+    expect(roadName('KARAK')).toBe('Karak Highway');
+  });
+});

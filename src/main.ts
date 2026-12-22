@@ -5557,8 +5557,8 @@ class App {
     const age = mins < 60 ? `${mins} min` : `${Math.round(mins / 60)} h`;
     return h(
       'a',
-      { class: `tl-news${onRoute ? ' is-route' : ''}`, href: n.link, target: '_blank', rel: 'noopener noreferrer' },
-      h('strong', {}, n.title),
+      { class: `tl-news${onRoute ? ' is-route' : ''}${n.official ? ' is-official' : ''}`, href: n.link, target: '_blank', rel: 'noopener noreferrer' },
+      h('strong', {}, n.official ? h('span', { class: 'tl-official' }, 'LLM') : null, n.title),
       h(
         'span',
         { class: 'tl-meta' },

@@ -52,6 +52,8 @@ export interface NewsItem {
   /** Roads it names (keys of HIGHWAYS in roads.ts). */
   roads: string[];
   kind: NewsKind;
+  /** From the highway authority itself (LLM Info Trafik), not a news story. */
+  official?: boolean;
 }
 
 export interface NewsFeed {

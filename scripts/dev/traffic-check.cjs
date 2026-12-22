@@ -88,6 +88,8 @@ const NEWS = {
     { title: 'Lorry breaks down on DUKE, 3km crawl towards Sentul', link: 'https://news.test/a', source: 'The Star', published: new Date(now - 25 * 60_000).toISOString(), roads: ['DUKE'], kind: 'jam' },
     { title: 'Kemalangan di Lebuhraya Persekutuan, dua lorong ditutup', link: 'https://news.test/b', source: 'Berita Harian', published: new Date(now - 70 * 60_000).toISOString(), roads: ['FEDERAL'], kind: 'accident' },
     { title: 'Flash floods hit Jalan Klang Lama after heavy rain', link: 'https://news.test/c', source: 'Malay Mail', published: new Date(now - 140 * 60_000).toISOString(), roads: ['JALAN-KLANG-LAMA'], kind: 'flood' },
+    // The highway authority's own update (LLM Info Trafik, read from X by the collector).
+    { title: '9.30am KLK@E8: Trafik perlahan dari Bukit Tinggi ke Gombak arah Barat', link: 'https://x.com/llminfotrafik/status/1870000000000000001', source: 'LLM Info Trafik', published: new Date(now - 160 * 60_000).toISOString(), roads: ['KARAK', 'LPT'], kind: 'jam', official: true, id: '1870000000000000001' },
   ],
 };
 
@@ -203,11 +205,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(([c]) => window.__app.map.map.jumpTo({ center: c, zoom: 13 }), [P(1000, 3000)]);
   await page.click('#btn-traffic');
   await page.waitForFunction(() => document.querySelectorAll('.traffic-list .tl-row').length >= 3, null, { timeout: 15_000 }).catch(() => {});
-  await page.waitForFunction(() => document.querySelectorAll('.traffic-list .tl-news').length >= 3, null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('.traffic-list .tl-news').length >= 4, null, { timeout: 10_000 }).catch(() => {});
   await sleep(1500);
   const browse = await page.evaluate(() => ({
     rows: [...document.querySelectorAll('.traffic-list .tl-row strong')].map((e) => e.textContent),
     news: document.querySelectorAll('.traffic-list .tl-news').length,
+    llm: [...document.querySelectorAll('.traffic-list .tl-news.is-official')].map((a) => ({ badge: a.querySelector('.tl-official')?.textContent, text: a.querySelector('strong')?.textContent, href: a.getAttribute('href'), meta: a.querySelector('.tl-meta')?.textContent })),
     layers: ['traffic-flow', 'traffic-lines', 'traffic-closed', 'traffic-route', 'traffic-icons'].filter((id) => window.__app.map.map.getLayer(id)),
     icons: window.__app.map.map.querySourceFeatures('traffic-pts').length,
     attribution: document.querySelector('.maplibregl-ctrl-attrib')?.textContent ?? '',
@@ -216,7 +219,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }));
   await shot('1-browse-traffic');
   check('traffic sheet lists the incidents in view', browse.rows.length >= 3, browse.rows);
-  check('traffic sheet lists the news', browse.news === 3, browse.news);
+  check('traffic sheet lists the news', browse.news === 4, browse.news);
+  check(
+    'LLM Info Trafik updates are marked LLM, name their roads and open the post',
+    browse.llm.length === 1 && browse.llm[0].badge === 'LLM' && /KLK@E8: Trafik perlahan/.test(browse.llm[0].text ?? '') && browse.llm[0].href === 'https://x.com/llminfotrafik/status/1870000000000000001' && /LLM Info Trafik/.test(browse.llm[0].meta ?? '') && /Karak Highway/.test(browse.llm[0].meta ?? ''),
+    browse.llm,
+  );
   check('traffic layers on the map', browse.layers.length === 5, browse.layers);
   check('congestion tiles asked for', calls.flow > 0, calls);
   check('TomTom credited on the map', /TomTom/.test(browse.attribution), browse.attribution);

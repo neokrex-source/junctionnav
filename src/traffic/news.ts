@@ -1,6 +1,7 @@
 /**
  * Traffic headlines from Malaysian news feeds, collected every 20 minutes by a GitHub job
- * (scripts/traffic/news.mjs) into one small JSON file. No key needed.
+ * (scripts/traffic/news.mjs) into one small JSON file, with the highway authority's own updates
+ * (LLM Info Trafik, read hourly from its X account). No key needed in the app.
  */
 import type { NewsFeed, NewsItem, NewsKind } from './types';
 
@@ -21,6 +22,7 @@ export function parseNews(raw: unknown): NewsFeed {
       published: new Date(String(r.published)).toISOString(),
       roads: Array.isArray(r.roads) ? r.roads.filter((x): x is string => typeof x === 'string') : [],
       kind: KINDS.includes(r.kind as NewsKind) ? (r.kind as NewsKind) : 'other',
+      ...(r.official === true ? { official: true } : {}),
     });
   }
   return { updated: typeof o.updated === 'string' ? o.updated : '', items };
