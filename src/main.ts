@@ -49,9 +49,11 @@ import { PlaceStore } from './state/places';
 import { DiscoverService, radiusFor } from './discover/service';
 import { discoverWords, type DiscoverCat, type DiscoverPlace } from './discover/types';
 import { fetchPhotoCredit } from './discover/wiki';
-import { CAT_COLOR, CAT_ICON, discoverSources, discoverToPlace, discoverTop, isSaved, LIB_ICON, lookUpRow, newLibState, renderLibrary, savedNotes, savePanel } from './ui/library';
+import { bookRow, CAT_COLOR, CAT_ICON, discoverSources, discoverToPlace, discoverTop, isSaved, LIB_ICON, lookUpRow, newLibState, renderLibrary, savedNotes, savePanel } from './ui/library';
+import { bookKindOf } from './discover/booking';
 import type { PlaceCategory } from './places/placesIndex';
-import { ARTIFACT, googleKey, isNight, lastPosition, loadSettings, overpassList, rememberPosition, saveSettings, setSunPlace, tomtomKey, type Settings } from './state/settings';
+import { ARTIFACT, googleKey, isNight, lastPosition, loadSettings, overpassList, rememberPosition, saveSettings, setSunPlace, tomtomKey, tripadvisorKey, type Settings } from './state/settings';
+import { getJson } from './native/http';
 import { setThemeId, themeFor, THEMES } from './theme/palette';
 import { Banner } from './ui/banner';
 import { escapeHtml, h, hideToast, toast } from './ui/dom';
@@ -279,6 +281,12 @@ class App {
     overpass: () => overpassList(this.settings),
     online: () => navigator.onLine !== false,
     local: (cat, center, radius, lang) => this.localDiscover(cat, center, radius, lang),
+    tripadvisor: () => {
+      const key = tripadvisorKey(this.settings);
+      // In the app the request comes from the phone, so it names the site a key may be limited to.
+      const headers: Record<string, string> = NATIVE && WEB_APP_URL ? { Referer: WEB_APP_URL } : {};
+      return key && !this.demo ? { key, get: (url, signal) => getJson(url, headers, signal) } : null;
+    },
   });
   private discoverCtrl: AbortController | null = null;
   /** The place page was opened from the Places tab (its back button goes back there). */
@@ -1429,6 +1437,7 @@ class App {
       s.append(...discoverTop(disc, this.L));
       this.photoCredit(disc, p);
     }
+    const bookKind = p.kind === 'coords' ? null : bookKindOf(disc?.cat, p.info?.group);
     const notes = saved ? savedNotes(saved, this.L) : null;
     if (notes) s.append(notes);
     const details = this.placeDetails(p.info, !!p.shared);
@@ -1501,6 +1510,8 @@ class App {
       ),
       ...[
         this.saveOpen ? savePanel({ ...p, ...(disc && !p.discover ? { discover: disc } : {}) }, this.places, this.L, () => this.renderSheet(), (m) => toast(m, 2200)) : null,
+        // A hotel's rooms or an attraction's tickets, on the travel sites.
+        bookKind ? bookRow(bookKind, p.name, disc?.area, this.L) : null,
         // What people post about it: TikTok, Instagram, Facebook, Google Maps.
         disc || (p.info && p.kind !== 'coords') || p.shared ? lookUpRow(p.name, disc?.area, p.lngLat, this.L) : null,
         disc ? discoverSources(disc, this.L) : null,
@@ -1639,7 +1650,7 @@ class App {
 
   /** Without internet: the places of that kind on this phone (no photos). */
   private async localDiscover(cat: DiscoverCat, center: LngLat, radius: number, lang: string): Promise<DiscoverPlace[]> {
-    const map: Record<DiscoverCat, PlaceCategory> = { attractions: 'attraction', food: 'food', resorts: 'resort', themeparks: 'themepark', malls: 'mall' };
+    const map: Record<DiscoverCat, PlaceCategory> = { attractions: 'attraction', hotels: 'hotel', food: 'food', resorts: 'resort', themeparks: 'themepark', malls: 'mall' };
     const hits = await this.placesSvc.client.near([center], radius, map[cat], 60);
     return hits.map((hit) => {
       const info = hitInfo(hit, lang);

@@ -152,6 +152,18 @@ textarea.lib-input { resize: vertical; min-height: 44px; }
 .lookup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lu-label { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 2px; }
 .lu-link { text-decoration: none; }
+/* Where to book: the travel sites, a little more prominent than "look it up". */
+.lookup.book { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--sign) 8%, var(--surface)); }
+.lookup.book .lu-label { color: var(--fg); }
+/* Travellers' rating: the site's own bubbles, the number of reviews, and its name; a link to its page. */
+.rating { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; text-decoration: none; color: var(--muted); font-size: 12.5px; }
+.rating .rt-img { height: 14px; width: auto; display: block; }
+.rating .rt-val { font-weight: 700; color: #00aa6c; }
+.rating .rt-from { font-weight: 600; color: #00aa6c; }
+.place-rating { font-size: 13.5px; }
+.place-rating .rt-img { height: 18px; }
+.place-rating .rt-rank { color: var(--fg); }
+.dc-rating { margin-top: 1px; }
 .place-sources { display: grid; gap: 6px; }
 .src-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .src-link {

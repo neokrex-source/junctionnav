@@ -118,6 +118,11 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_AUTH_REQUIRED: ${{ vars.VITE_AUTH_REQUIRED }}
           VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
+          VITE_TRIPADVISOR_KEY: ${{ vars.VITE_TRIPADVISOR_KEY }}
+          VITE_BOOKING_AID: ${{ vars.VITE_BOOKING_AID }}
+          VITE_KLOOK_AID: ${{ vars.VITE_KLOOK_AID }}
+          VITE_GYG_PARTNER_ID: ${{ vars.VITE_GYG_PARTNER_ID }}
+          VITE_VIATOR_PID: ${{ vars.VITE_VIATOR_PID }}
         run: npm run build:android
       - name: Build the APKs
         working-directory: android

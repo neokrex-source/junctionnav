@@ -99,6 +99,8 @@ export interface Settings {
   tomtomKey: string;
   /** A Google Cloud key for Google Maps places in search ('' = the one built into the site, if any). */
   googleKey: string;
+  /** Your Tripadvisor Content API key: ratings for Discover's hotels and attractions. */
+  tripadvisorKey: string;
   /**
    * Routing, alternatives, place search and the category buttons: TomTom first (with the usual
    * services taking over whenever TomTom cannot answer), or the OpenStreetMap services only.
@@ -180,6 +182,7 @@ export const DEFAULTS: Settings = {
   appMode: 'built-in',
   tomtomKey: '',
   googleKey: '',
+  tripadvisorKey: '',
   services: 'tomtom',
   trafficMap: true,
   trafficAlerts: true,
@@ -203,6 +206,13 @@ export const BUILT_IN_GOOGLE_KEY: string = env.VITE_GOOGLE_MAPS_KEY || '';
 
 export function googleKey(s: Settings): string {
   return (s.googleKey ?? '').trim() || BUILT_IN_GOOGLE_KEY;
+}
+
+/** A Tripadvisor key for everyone, set by the site's build (optional); a key in Settings takes its place. */
+export const BUILT_IN_TRIPADVISOR_KEY: string = env.VITE_TRIPADVISOR_KEY || '';
+
+export function tripadvisorKey(s: Settings): string {
+  return (s.tripadvisorKey ?? '').trim() || BUILT_IN_TRIPADVISOR_KEY;
 }
 
 /** How often the refresh melody can play on highways (minutes; 0 is off). */

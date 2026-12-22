@@ -1,16 +1,32 @@
 /**
- * Interesting places to discover around the map: attractions and landmarks, foods, resorts,
- * theme parks and shopping malls, gathered on demand from free, open sources (OpenStreetMap,
- * Wikivoyage, Wikipedia, Wikidata and Wikimedia Commons), each with the links it came from.
+ * Interesting places to discover around the map: attractions and landmarks, hotels, foods,
+ * resorts, theme parks and shopping malls, gathered on demand from free, open sources
+ * (OpenStreetMap, Wikivoyage, Wikipedia, Wikidata and Wikimedia Commons) and, with a key,
+ * Tripadvisor's ratings, each with the links it came from.
  */
 import type { LngLat } from '../geo/geo';
 import type { LangCode } from '../routing/instructions';
 
-export type DiscoverCat = 'attractions' | 'food' | 'resorts' | 'themeparks' | 'malls';
-export const DISCOVER_CATS: DiscoverCat[] = ['attractions', 'food', 'resorts', 'themeparks', 'malls'];
+export type DiscoverCat = 'attractions' | 'hotels' | 'food' | 'resorts' | 'themeparks' | 'malls';
+export const DISCOVER_CATS: DiscoverCat[] = ['attractions', 'hotels', 'food', 'resorts', 'themeparks', 'malls'];
 
 /** Where a piece of a place came from. */
-export type SourceKind = 'osm' | 'wikivoyage' | 'wikipedia' | 'wikidata' | 'commons' | 'website' | 'facebook' | 'instagram' | 'tiktok' | 'local';
+export type SourceKind = 'osm' | 'wikivoyage' | 'wikipedia' | 'wikidata' | 'commons' | 'website' | 'facebook' | 'instagram' | 'tiktok' | 'tripadvisor' | 'local';
+
+/** Travellers' rating of a place (Tripadvisor's, shown with its bubbles and a link to its page). */
+export interface PlaceRating {
+  /** Out of 5. */
+  value: number;
+  /** How many reviews. */
+  count: number;
+  /** The place's page there. */
+  url: string;
+  /** The rating drawn as the site draws it (Tripadvisor's bubbles). */
+  image?: string;
+  /** "#3 of 120 hotels in Kuala Lumpur". */
+  rank?: string;
+  from: 'tripadvisor';
+}
 
 export interface SourceLink {
   kind: SourceKind;
@@ -51,6 +67,10 @@ export interface DiscoverPlace {
   price?: string;
   /** The town or district, for looking it up elsewhere. */
   area?: string;
+  /** A hotel's class (stars), from OpenStreetMap or Tripadvisor. */
+  stars?: number;
+  /** Travellers' rating, when a rating source is set up. */
+  rating?: PlaceRating;
   wikidata?: string;
   /** Recommended by travellers (a Wikivoyage listing). */
   pick?: boolean;
@@ -74,6 +94,8 @@ export interface DiscoverResult {
   /** Which sources answered, and which could not be reached. */
   used: SourceKind[];
   failed: SourceKind[];
+  /** Why a source said no, where it said (a Tripadvisor key that was not accepted). */
+  errors?: Partial<Record<SourceKind, string>>;
 }
 
 type Words = {
@@ -95,9 +117,17 @@ type Words = {
   pickBadge: string;
   sources: string;
   lookUp: string;
+  /** "Book a stay" on hotels and resorts. */
+  book: string;
+  /** "Tickets & tours" on attractions and theme parks. */
+  tickets: string;
+  reviews: (n: number) => string;
+  stars: (n: number) => string;
+  ratingOf: (v: string) => string;
   photoFrom: string;
   aboutFrom: (src: string) => string;
   credits: string;
+  taCredits: string;
   partial: (names: string) => string;
   home: string;
   work: string;
@@ -141,7 +171,7 @@ const EN: Words = {
   hereSaved: 'Saved places stay on this phone with your account.',
   saved: 'Saved',
   discover: 'Discover',
-  cats: { attractions: 'Attractions', food: 'Foods', resorts: 'Resorts', themeparks: 'Theme parks', malls: 'Shopping malls' },
+  cats: { attractions: 'Attractions', hotels: 'Hotels', food: 'Foods', resorts: 'Resorts', themeparks: 'Theme parks', malls: 'Shopping malls' },
   around: (km) => `Around the map centre, within ${km}`,
   updated: (ago) => `Updated ${ago}`,
   refresh: 'Refresh',
@@ -151,9 +181,15 @@ const EN: Words = {
   pickBadge: 'Traveller pick',
   sources: 'Sources',
   lookUp: 'Look it up',
+  book: 'Book a stay',
+  tickets: 'Tickets & tours',
+  reviews: (n) => `${n.toLocaleString('en')} review${n === 1 ? '' : 's'}`,
+  stars: (n) => `${n % 1 ? n.toFixed(1) : n}-star`,
+  ratingOf: (v) => `Rated ${v} of 5`,
   photoFrom: 'Photo',
   aboutFrom: (src) => `From ${src}`,
   credits: 'Places from OpenStreetMap contributors (ODbL), Wikivoyage and Wikipedia (CC BY-SA), photos from Wikimedia Commons. Social pages as listed on OpenStreetMap.',
+  taCredits: 'Ratings and reviews from Tripadvisor.',
   partial: (names) => `${names} could not be reached; showing the rest.`,
   home: 'Home',
   work: 'Work',
@@ -197,7 +233,7 @@ const MS: Words = {
   hereSaved: 'Tempat yang disimpan kekal di telefon ini bersama akaun anda.',
   saved: 'Disimpan',
   discover: 'Teroka',
-  cats: { attractions: 'Tarikan', food: 'Makanan', resorts: 'Resort', themeparks: 'Taman tema', malls: 'Pusat beli-belah' },
+  cats: { attractions: 'Tarikan', hotels: 'Hotel', food: 'Makanan', resorts: 'Resort', themeparks: 'Taman tema', malls: 'Pusat beli-belah' },
   around: (km) => `Sekitar tengah peta, dalam ${km}`,
   updated: (ago) => `Dikemas kini ${ago}`,
   refresh: 'Muat semula',
@@ -207,9 +243,15 @@ const MS: Words = {
   pickBadge: 'Pilihan pengembara',
   sources: 'Sumber',
   lookUp: 'Cari di',
+  book: 'Tempah penginapan',
+  tickets: 'Tiket & lawatan',
+  reviews: (n) => `${n.toLocaleString('ms')} ulasan`,
+  stars: (n) => `${n % 1 ? n.toFixed(1) : n} bintang`,
+  ratingOf: (v) => `Penilaian ${v} daripada 5`,
   photoFrom: 'Foto',
   aboutFrom: (src) => `Daripada ${src}`,
   credits: 'Tempat daripada penyumbang OpenStreetMap (ODbL), Wikivoyage dan Wikipedia (CC BY-SA), foto daripada Wikimedia Commons. Halaman media sosial seperti tersenarai di OpenStreetMap.',
+  taCredits: 'Penilaian dan ulasan daripada Tripadvisor.',
   partial: (names) => `${names} tidak dapat dihubungi; yang lain dipaparkan.`,
   home: 'Rumah',
   work: 'Tempat kerja',
@@ -253,7 +295,7 @@ const JA: Words = {
   hereSaved: '保存したスポットはアカウントとともにこの端末に保存されます。',
   saved: '保存済み',
   discover: '発見',
-  cats: { attractions: '観光スポット', food: 'グルメ', resorts: 'リゾート', themeparks: 'テーマパーク', malls: 'ショッピングモール' },
+  cats: { attractions: '観光スポット', hotels: 'ホテル', food: 'グルメ', resorts: 'リゾート', themeparks: 'テーマパーク', malls: 'ショッピングモール' },
   around: (km) => `地図の中心から${km}以内`,
   updated: (ago) => `${ago}に更新`,
   refresh: '更新',
@@ -263,9 +305,15 @@ const JA: Words = {
   pickBadge: '旅行者のおすすめ',
   sources: '出典',
   lookUp: '調べる',
+  book: '宿を予約',
+  tickets: 'チケット・ツアー',
+  reviews: (n) => `口コミ${n.toLocaleString('ja')}件`,
+  stars: (n) => `${n % 1 ? n.toFixed(1) : n}つ星`,
+  ratingOf: (v) => `評価 ${v} / 5`,
   photoFrom: '写真',
   aboutFrom: (src) => `出典: ${src}`,
   credits: 'スポット情報: OpenStreetMap 貢献者 (ODbL)、Wikivoyage と Wikipedia (CC BY-SA)、写真: Wikimedia Commons。SNS ページは OpenStreetMap の登録情報です。',
+  taCredits: '評価と口コミ: Tripadvisor。',
   partial: (names) => `${names}に接続できませんでした。ほかの結果を表示しています。`,
   home: '自宅',
   work: '職場',
@@ -315,5 +363,6 @@ export const SOURCE_NAMES: Record<SourceKind, string> = {
   facebook: 'Facebook',
   instagram: 'Instagram',
   tiktok: 'TikTok',
+  tripadvisor: 'Tripadvisor',
   local: 'Places on this phone',
 };

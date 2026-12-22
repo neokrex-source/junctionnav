@@ -2,7 +2,7 @@ import { SIGN_THEMES } from '../junction/signs';
 import { STYLES } from '../map/styles';
 import { TomTomMap } from '../map/tomtomMap';
 import type { OfflineStore } from '../offline/store';
-import { BUILT_IN_GOOGLE_KEY, BUILT_IN_TOMTOM_KEY, DEFAULTS, REFRESH_MINUTES, type Settings } from '../state/settings';
+import { BUILT_IN_GOOGLE_KEY, BUILT_IN_TOMTOM_KEY, BUILT_IN_TRIPADVISOR_KEY, DEFAULTS, REFRESH_MINUTES, type Settings } from '../state/settings';
 import { TomTomTraffic } from '../traffic/tomtom';
 import { TomTomRouter } from '../tomtom/routing';
 import { TomTomPlaceSearch } from '../tomtom/search';
@@ -790,6 +790,27 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
             'With a key, search offers “Search Google Maps” under the results: Google’s own list and place card, shown as Google provides them, with Directions planned by JunctionNav. Every place card also has a Google Maps button (no key needed) to compare a place with Google’s. The key needs the Maps JavaScript API and the Places UI Kit turned on in Google Cloud, which asks for a billing account; the first 10,000 searches a month are free. Restrict the key to this site. For Google\u2019s natural voices (Drive tab), also turn on the Cloud Text-to-Speech API for it.',
           ),
         );
+    const taKeyInput = h('input', {
+      id: 'tripadvisorKey',
+      type: 'text',
+      value: current.tripadvisorKey ?? '',
+      placeholder: BUILT_IN_TRIPADVISOR_KEY ? 'Built-in key in use; paste your own to use it instead' : 'Optional: your Tripadvisor Content API key',
+      autocomplete: 'off',
+      spellcheck: 'false',
+    }) as HTMLInputElement;
+    const travelGrp = opts.preview
+      ? null
+      : h(
+          'div',
+          { class: 'grp', id: 'travel-sites' },
+          h('label', { for: 'tripadvisorKey' }, 'Travel sites'),
+          taKeyInput,
+          h(
+            'div',
+            { class: 'hint' },
+            'Hotels and attractions in the Places tab have Book a stay or Tickets & tours buttons that open Booking.com, Agoda, Expedia, Trip.com, Klook, GetYourGuide, Viator and Tripadvisor at that place (no key needed; you book on their site). With a Tripadvisor key, Discover adds Tripadvisor\u2019s nearby hotels and attractions with their rating and number of reviews. Get a key at tripadvisor.com/developers: the first 5,000 calls a month are free (about 450 searches; one search is up to 11 calls). The other booking sites open their APIs only to contracted partners.',
+          ),
+        );
     const about = h(
       'div',
       { class: 'grp about' },
@@ -810,6 +831,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           pinsGrp,
           myPlacesGrp,
           googleGrp,
+          travelGrp,
         ],
       },
       { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
@@ -933,6 +955,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           : {}),
         tomtomKey: tomtomKey.value.trim(),
         googleKey: googleKeyInput.value.trim(),
+        tripadvisorKey: taKeyInput.value.trim(),
         services: services.value as Settings['services'],
         trafficMap: trafficMap.checked,
         trafficAlerts: trafficAlerts.checked,

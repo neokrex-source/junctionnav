@@ -68,6 +68,7 @@ const NOT_A_SIGHT =
 const THEME = /theme park|amusement park|water ?park|funfair|テーマパーク|遊園地|taman tema|taman air/i;
 const MALL = /shopping (mall|cent(re|er)|complex)|\bmalls?\b|department store|ショッピング(モール|センター)|百貨店|pusat beli-belah/i;
 const RESORT = /\bresorts?\b|リゾート/i;
+const HOTEL = /\b(hotel|motel|hostel|inn)\b|ホテル|旅館/i;
 const FOOD = /\b(restaurant|hawker|food court|caf[eé]|eatery|bakery|kopitiam)\b|レストラン|食堂|restoran|medan selera/i;
 const SIGHT =
   /museum|mosque|temple|church|cathedral|shrine|tower|monument|memorial|park|garden|palace|fort|castle|cave|waterfall|beach|hill|mountain|lake|island|skyscraper|building|square|gallery|zoo|aquarium|bridge|landmark|heritage|historic|market|aquaria|bird park|botanic|reserve|forest|viewpoint|lighthouse|statue|clock|archway|street art|博物館|美術館|神社|寺|城|公園|タワー|滝|山|湖|橋|庭園|muzium|masjid|kuil|menara|taman|istana|kubu|gua|air terjun|pantai|bukit|tasik|pulau|tugu/i;
@@ -79,6 +80,7 @@ export function wikiCat(p: WikiPage): DiscoverCat | null {
   if (THEME.test(text)) return 'themeparks';
   if (MALL.test(`${p.title} ${p.description ?? ''}`)) return 'malls';
   if (RESORT.test(`${p.title} ${p.description ?? ''}`)) return 'resorts';
+  if (HOTEL.test(`${p.title} ${p.description ?? ''}`)) return 'hotels';
   if (FOOD.test(`${p.title} ${p.description ?? ''}`)) return 'food';
   if (NOT_A_SIGHT.test(`${p.title} ${p.description ?? ''}`)) return null;
   if (p.type === 'landmark' || p.type === 'mountain' || p.type === 'waterbody' || p.type === 'isle' || p.type === 'forest' || SIGHT.test(text)) return 'attractions';

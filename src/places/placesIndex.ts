@@ -85,7 +85,7 @@ export function addressWords(s: string): string {
 }
 
 /** The app's category buttons, in terms of groups and category keys. */
-export type PlaceCategory = 'fuel' | 'ev' | 'parking' | 'food' | 'rest' | 'store' | 'attraction' | 'themepark' | 'resort' | 'mall';
+export type PlaceCategory = 'fuel' | 'ev' | 'parking' | 'food' | 'rest' | 'store' | 'attraction' | 'themepark' | 'resort' | 'hotel' | 'mall';
 
 const THEME_KEY = /theme_park|amusement_park|water_park/;
 
@@ -101,6 +101,8 @@ export function inCategory(cat: PlaceCategory, group: PlaceGroup, key: string): 
       return THEME_KEY.test(key);
     case 'resort':
       return group === 'hotel' && /resort/.test(key);
+    case 'hotel':
+      return group === 'hotel' && !/resort|camp/.test(key);
     default:
       return group === cat;
   }

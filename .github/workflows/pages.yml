@@ -67,6 +67,13 @@ jobs:
           VITE_TOMTOM_KEY: ${{ vars.VITE_TOMTOM_KEY }}
           # Optional: a Google Cloud key for "Search Google Maps" (Places UI Kit; each user can also paste their own).
           VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
+          # Optional: a Tripadvisor Content API key for ratings in Discover (each user can also paste their own),
+          # and affiliate IDs the booking and ticket links carry (plain links without them).
+          VITE_TRIPADVISOR_KEY: ${{ vars.VITE_TRIPADVISOR_KEY }}
+          VITE_BOOKING_AID: ${{ vars.VITE_BOOKING_AID }}
+          VITE_KLOOK_AID: ${{ vars.VITE_KLOOK_AID }}
+          VITE_GYG_PARTNER_ID: ${{ vars.VITE_GYG_PARTNER_ID }}
+          VITE_VIATOR_PID: ${{ vars.VITE_VIATOR_PID }}
 
       # ---- the public site repository: the build onto its app branch, then its Pages deploy
       - name: Hand the build to the site repository

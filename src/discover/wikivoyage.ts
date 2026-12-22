@@ -136,7 +136,7 @@ const RESORT = /\bresorts?\b|\bretreat\b/i;
 const CAFE = /caf[eé]|coffee|kopi|\btea\b|dessert|bakery|kopitiam/i;
 const FOOD = /restaurant|hawker|food court|eatery|stall|cuisine|dishes|kopitiam|nasi|mee |laksa|satay/i;
 
-/** Which kind of place a listing is, for the five buttons (null for none of them). */
+/** Which kind of place a listing is, for the buttons (null for none of them). */
 export function listingCat(l: Listing): DiscoverCat | null {
   const text = `${l.name} ${l.content ?? ''}`;
   switch (l.type) {
@@ -145,7 +145,7 @@ export function listingCat(l: Listing): DiscoverCat | null {
     case 'drink':
       return CAFE.test(text) ? 'food' : null;
     case 'sleep':
-      return RESORT.test(l.name) || RESORT.test(l.content?.slice(0, 120) ?? '') ? 'resorts' : null;
+      return RESORT.test(l.name) || RESORT.test(l.content?.slice(0, 120) ?? '') ? 'resorts' : 'hotels';
     case 'buy':
       return MALL.test(l.name) || MALL.test(l.content?.slice(0, 120) ?? '') ? 'malls' : null;
     case 'see':

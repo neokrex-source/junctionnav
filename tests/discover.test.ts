@@ -113,7 +113,7 @@ describe('Wikivoyage traveller picks', () => {
     expect(plainWiki("[[Bukit Bintang|BB]] and '''bold''' {{tag}}")).toBe('BB and bold');
   });
 
-  it('sorts them into the five kinds', () => {
+  it('sorts them into the kinds (a place to sleep is a hotel, or a resort by its name)', () => {
     const cats = parseListings(GUIDE, 'KL').map((l) => [l.name, listingCat(l)]);
     expect(Object.fromEntries(cats)).toEqual({
       'Petronas Twin Towers': 'attractions',
@@ -123,7 +123,7 @@ describe('Wikivoyage traveller picks', () => {
       VCR: 'food',
       'Pavilion KL': 'malls',
       'Pangkor Laut Resort': 'resorts',
-      'Backpacker Inn': null,
+      'Backpacker Inn': 'hotels',
     });
   });
 });

@@ -1,13 +1,15 @@
 /**
  * Gathers places to discover when a button is tapped: OpenStreetMap for the kind of place,
  * Wikivoyage's traveller picks and Wikipedia's landmarks around the map centre, with photos
- * from Wikidata where a place has none yet. The same place from several sources becomes one,
- * with all their links. Results are kept for a while per area; Refresh asks again.
+ * from Wikidata where a place has none yet, and with a Tripadvisor key its hotels and
+ * attractions with their ratings. The same place from several sources becomes one, with all
+ * their links. Results are kept for a while per area; Refresh asks again.
  */
 import { haversine, type LngLat } from '../geo/geo';
 import type { LangCode } from '../routing/instructions';
 import { addSource } from './links';
 import { fetchOsm } from './osm';
+import { fetchTripadvisor, TaCache, taCategory, type TaSource } from './tripadvisor';
 import type { DiscoverCat, DiscoverPlace, DiscoverResult, SourceKind } from './types';
 import { fetchListings, listingsFor, type Listing } from './wikivoyage';
 import { fetchWikidataPhotos, fetchWikiPages, wikiCat, wikidataPhoto, wikiLangs, wikiPlace, type WikiPage } from './wiki';
@@ -15,6 +17,7 @@ import { fetchWikidataPhotos, fetchWikiPages, wikiCat, wikidataPhoto, wikiLangs,
 /** How far around the map centre each kind is looked for (metres), and the most when zoomed out. */
 export const RADIUS: Record<DiscoverCat, { base: number; max: number }> = {
   attractions: { base: 10_000, max: 25_000 },
+  hotels: { base: 4_000, max: 15_000 },
   food: { base: 5_000, max: 12_000 },
   resorts: { base: 40_000, max: 60_000 },
   themeparks: { base: 40_000, max: 60_000 },
@@ -81,6 +84,8 @@ export function mergePlaces(a: DiscoverPlace, b: DiscoverPlace): DiscoverPlace {
     cuisine: osm.cuisine ?? other.cuisine,
     area: osm.area ?? other.area,
     wikidata: osm.wikidata ?? other.wikidata,
+    stars: osm.stars ?? other.stars,
+    rating: a.rating ?? b.rating,
     pick: !!(a.pick || b.pick),
     social: { ...other.social, ...osm.social },
     sources,
@@ -114,6 +119,8 @@ export interface DiscoverDeps {
   overpass: () => string[];
   local?: LocalDiscover;
   online?: () => boolean;
+  /** Tripadvisor with a key (null without one). */
+  tripadvisor?: () => TaSource | null;
 }
 
 const cell = (p: LngLat) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
@@ -122,6 +129,7 @@ export class DiscoverService {
   private results = new Map<string, DiscoverResult>();
   private listings = new Map<string, { at: number; list: Promise<Listing[]> }>();
   private wiki = new Map<string, { at: number; pages: Promise<WikiPage[]> }>();
+  private ta = new TaCache();
   private fetchFn: typeof fetch;
 
   constructor(private deps: DiscoverDeps) {
@@ -130,8 +138,14 @@ export class DiscoverService {
 
   /** The last answer for this kind of place around here, if it is still fresh. */
   cached(cat: DiscoverCat, center: LngLat, radius: number, lang: LangCode): DiscoverResult | null {
-    const r = this.results.get(`${cat}|${lang}|${cell(center)}|${radius}`);
+    const r = this.results.get(this.key(cat, center, radius, lang));
     return r && Date.now() - r.at < KEEP_FOR ? r : null;
+  }
+
+  /** An answer is kept per kind, language, area and radius, and whether Tripadvisor was asked. */
+  private key(cat: DiscoverCat, center: LngLat, radius: number, lang: LangCode): string {
+    const ta = taCategory(cat) && this.deps.tripadvisor?.() ? '|ta' : '';
+    return `${cat}|${lang}|${cell(center)}|${radius}${ta}`;
   }
 
   private guideListings(center: LngLat, force: boolean, signal?: AbortSignal): Promise<Listing[]> {
@@ -159,23 +173,29 @@ export class DiscoverService {
    * counts), else from the places on this phone. `force` asks again even when an answer is fresh.
    */
   async discover(cat: DiscoverCat, center: LngLat, radius: number, lang: LangCode, force = false, signal?: AbortSignal): Promise<DiscoverResult> {
-    const key = `${cat}|${lang}|${cell(center)}|${radius}`;
+    const key = this.key(cat, center, radius, lang);
     if (!force) {
       const hit = this.cached(cat, center, radius, lang);
       if (hit) return hit;
     }
     const used: SourceKind[] = [];
     const failed: SourceKind[] = [];
+    const errors: Partial<Record<SourceKind, string>> = {};
     const online = this.deps.online?.() ?? true;
     let list: DiscoverPlace[] = [];
     if (online) {
-      const [osm, wv, ...wp] = await Promise.allSettled([
-        fetchOsm(cat, center, radius, lang, this.deps.overpass(), this.fetchFn, signal),
-        this.guideListings(center, force, signal).then((all) => listingsFor(all, cat, center, radius)),
-        ...wikiLangs(lang).map((l) =>
+      // OpenStreetMap first, so a place found there too keeps its position and details.
+      const tasks: [SourceKind, Promise<DiscoverPlace[]>][] = [
+        ['osm', fetchOsm(cat, center, radius, lang, this.deps.overpass(), this.fetchFn, signal)],
+        ['wikivoyage', this.guideListings(center, force, signal).then((all) => listingsFor(all, cat, center, radius))],
+        ...wikiLangs(lang).map((l): [SourceKind, Promise<DiscoverPlace[]>] => [
+          'wikipedia',
           this.wikiPages(l, center, force, signal).then((pages) => pages.flatMap((p) => (wikiCat(p) === cat && haversine(center, p.lngLat) <= radius ? [wikiPlace(p, cat)] : []))),
-        ),
-      ]);
+        ]),
+      ];
+      const ta = taCategory(cat) ? (this.deps.tripadvisor?.() ?? null) : null;
+      if (ta) tasks.push(['tripadvisor', fetchTripadvisor(ta, cat, center, Math.min(radius, 25_000), lang, this.ta, signal)]);
+      const settled = await Promise.allSettled(tasks.map((t) => t[1]));
       const bad = new Set<SourceKind>();
       const take = (r: PromiseSettledResult<DiscoverPlace[]>, kind: SourceKind) => {
         if (r.status === 'fulfilled') {
@@ -184,11 +204,10 @@ export class DiscoverService {
         } else {
           if ((r.reason as Error)?.name === 'AbortError') throw r.reason;
           bad.add(kind);
+          if (kind === 'tripadvisor' && (r.reason as Error)?.message) errors.tripadvisor = (r.reason as Error).message;
         }
       };
-      take(osm, 'osm');
-      take(wv, 'wikivoyage');
-      for (const r of wp) take(r, 'wikipedia');
+      settled.forEach((r, i) => take(r, tasks[i][0]));
       for (const k of bad) if (!used.includes(k)) failed.push(k);
       // Photos for places with a Wikidata item and none yet.
       const need = list.filter((p) => !p.photo && p.wikidata).map((p) => p.wikidata!);
@@ -217,7 +236,7 @@ export class DiscoverService {
       center,
       radius,
     ).slice(0, MAX_PLACES);
-    const result: DiscoverResult = { cat, center, radius, places, at: Date.now(), used, failed: online ? failed : ['osm', 'wikivoyage', 'wikipedia'] };
+    const result: DiscoverResult = { cat, center, radius, places, at: Date.now(), used, failed: online ? failed : ['osm', 'wikivoyage', 'wikipedia'], ...(Object.keys(errors).length ? { errors } : {}) };
     if (used.length && !used.includes('local')) this.results.set(key, result);
     return result;
   }

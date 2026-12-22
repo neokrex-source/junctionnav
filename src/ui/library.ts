@@ -1,15 +1,17 @@
 /**
  * The Places tab: what you saved (Home, Work, your groups, pins, your registered places and
- * recent destinations) and Discover (attractions, foods, resorts, theme parks and shopping malls
- * around the map, with photos and where each comes from). Also the parts of a place page that
- * come from Discover: the photo, the words about it, its source links, "look it up" and Save to.
+ * recent destinations) and Discover (attractions, hotels, foods, resorts, theme parks and
+ * shopping malls around the map, with photos and where each comes from). Also the parts of a place
+ * page that come from Discover: the photo, the rating, the words about it, its source links,
+ * "look it up", where to book and Save to.
  */
 import { haversine, type LngLat } from '../geo/geo';
 import { formatDistance, type LangCode, type Units } from '../routing/instructions';
 import type { Place } from '../search/places';
 import { FAV, samePlace, type PlaceStore, type SavedGroup } from '../state/places';
 import { lookUpLinks } from '../discover/links';
-import { DISCOVER_CATS, discoverWords, SOURCE_NAMES, type DiscoverCat, type DiscoverPlace, type DiscoverResult, type SourceKind, type SourceLink } from '../discover/types';
+import { bookLinks, type BookKind } from '../discover/booking';
+import { DISCOVER_CATS, discoverWords, SOURCE_NAMES, type DiscoverCat, type DiscoverPlace, type DiscoverResult, type PlaceRating, type SourceKind, type SourceLink } from '../discover/types';
 import { h } from './dom';
 
 const svg = (body: string) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
@@ -17,12 +19,13 @@ const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="ro
 
 export const CAT_ICON: Record<DiscoverCat, string> = {
   attractions: svg(`<path ${S} d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18"/>`),
+  hotels: svg(`<path ${S} d="M3 19V6M3 14h18v5M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><circle ${S} cx="7" cy="11" r="1.8"/>`),
   food: svg(`<path ${S} d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-3.5 4-3.5 7.5 0 2 1.5 3 3.5 3"/>`),
   resorts: svg(`<path ${S} d="M12 21v-9M12 12C11 9 8 7 4 8c2 1 3 2 3.5 3.5M12 12c1-3 4-5 8-4-2 1-3 2-3.5 3.5M12 12c-2-2-2-5 0-8 2 3 2 6 0 8M6 21h12"/>`),
   themeparks: svg(`<circle ${S} cx="12" cy="10" r="6"/><path ${S} d="M12 4v12M6 10h12M7.8 5.8l8.4 8.4M16.2 5.8l-8.4 8.4M9 21l3-5 3 5M7 21h10"/>`),
   malls: svg(`<path ${S} d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8zM9 8V6a3 3 0 0 1 6 0v2"/>`),
 };
-export const CAT_COLOR: Record<DiscoverCat, string> = { attractions: '#0d9488', food: '#ea580c', resorts: '#0891b2', themeparks: '#db2777', malls: '#4f46e5' };
+export const CAT_COLOR: Record<DiscoverCat, string> = { attractions: '#0d9488', hotels: '#9333ea', food: '#ea580c', resorts: '#0891b2', themeparks: '#db2777', malls: '#4f46e5' };
 
 export const LIB_ICON = {
   bookmark: svg(`<path ${S} d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/>`),
@@ -178,6 +181,7 @@ function renderDiscover(s: HTMLElement, st: LibState, host: LibraryHost) {
     return;
   }
   const r = st.result;
+  if (r?.used.includes('tripadvisor')) credits.textContent = `${w.credits} ${w.taCredits}`;
   if (!r || r.cat !== st.cat) {
     s.append(h('p', { class: 'muted disc-status', role: 'status' }, st.loading ? w.loading : st.error || w.none), credits);
     return;
@@ -198,7 +202,12 @@ function renderDiscover(s: HTMLElement, st: LibState, host: LibraryHost) {
     ),
   );
   if (r.used.includes('local')) s.append(h('p', { class: 'disc-note' }, w.offline));
-  else if (r.failed.length) s.append(h('p', { class: 'disc-note' }, w.partial(r.failed.map((k) => SOURCE_NAMES[k]).join(', '))));
+  else if (r.failed.length) {
+    const why = r.errors?.tripadvisor;
+    const others = r.failed.filter((k) => !(k === 'tripadvisor' && why));
+    if (others.length) s.append(h('p', { class: 'disc-note' }, w.partial(others.map((k) => SOURCE_NAMES[k]).join(', '))));
+    if (why) s.append(h('p', { class: 'disc-note is-ta' }, why));
+  }
   if (!r.places.length) {
     s.append(h('p', { class: 'muted disc-status' }, w.none), credits);
     return;
@@ -218,7 +227,8 @@ function renderDiscover(s: HTMLElement, st: LibState, host: LibraryHost) {
         'span',
         { class: 'dc-body' },
         h('span', { class: 'dc-name' }, p.name),
-        h('span', { class: 'dc-kind' }, [p.kind, p.area].filter(Boolean).join(' · ')),
+        h('span', { class: 'dc-kind' }, [p.stars ? `${w.stars(p.stars)} ${p.kind ? p.kind.toLowerCase() : ''}`.trim() : p.kind, p.area].filter(Boolean).join(' · ')),
+        p.rating ? ratingLine(p.rating, host.L, 'dc-rating') : null,
         p.about ? h('span', { class: 'dc-about' }, p.about.length > 150 ? `${p.about.slice(0, 147).trim()}…` : p.about) : null,
         badges.childNodes.length ? badges : null,
       ),
@@ -466,6 +476,7 @@ export function discoverTop(p: DiscoverPlace, lang: LangCode): HTMLElement[] {
     out.push(h('figure', { class: 'place-photo' }, h('img', { src: p.photo.url, alt: p.name, decoding: 'async', referrerpolicy: 'no-referrer' }), h('figcaption', {}, credit)));
   }
   if (p.pick) out.push(h('p', { class: 'place-badges' }, h('span', { class: 'dc-badge is-pick' }, w.pickBadge)));
+  if (p.rating) out.push(ratingLine(p.rating, lang, 'place-rating'));
   if (p.about) {
     const from = p.aboutFrom ? p.sources.find((x) => x.kind === p.aboutFrom) : undefined;
     out.push(
@@ -483,6 +494,7 @@ export function discoverTop(p: DiscoverPlace, lang: LangCode): HTMLElement[] {
   if (p.address) r(LIB_ICON.pin, p.address);
   if (p.phone) r(LIB_ICON.phone, h('a', { href: `tel:${p.phone.replace(/[^\d+]/g, '')}` }, p.phone));
   if (p.website) r(LIB_ICON.globe, h('a', { href: p.website, target: '_blank', rel: 'noopener noreferrer' }, p.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 48)));
+  if (p.stars) r(CAT_ICON.hotels, `${w.stars(p.stars)}${p.kind ? ` ${p.kind.toLowerCase()}` : ''}`);
   if (p.cuisine) r(CAT_ICON.food, p.cuisine);
   if (p.price) r(LIB_ICON.tag, p.price);
   if (rows.length) out.push(h('div', { class: 'place-details' }, ...rows));
@@ -493,6 +505,37 @@ export function discoverTop(p: DiscoverPlace, lang: LangCode): HTMLElement[] {
 export function discoverSources(p: DiscoverPlace, lang: LangCode): HTMLElement {
   const w = discoverWords(lang);
   return h('section', { class: 'place-sources' }, h('h3', {}, w.sources), h('ul', { class: 'src-list' }, ...p.sources.map(linkRow)));
+}
+
+/**
+ * Travellers' rating as the site draws it (Tripadvisor's bubbles), with the number of reviews,
+ * its rank there, and a link to the place's page.
+ */
+export function ratingLine(r: PlaceRating, lang: LangCode, cls: string): HTMLElement {
+  const w = discoverWords(lang);
+  const v = r.value.toFixed(1).replace(/\.0$/, '');
+  const label = `${w.ratingOf(v)}, ${w.reviews(r.count)}, ${SOURCE_NAMES[r.from]}`;
+  // In a list card (itself a button) it is plain text; on the place page a link to the site's page.
+  const link = cls === 'place-rating';
+  return h(
+    link ? 'a' : 'span',
+    link ? { class: `rating ${cls}`, href: r.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': label } : { class: `rating ${cls}`, 'aria-label': label },
+    r.image ? h('img', { class: 'rt-img', src: r.image, alt: w.ratingOf(v), decoding: 'async', referrerpolicy: 'no-referrer' }) : h('span', { class: 'rt-val' }, `${v}/5`),
+    h('span', { class: 'rt-count' }, w.reviews(r.count)),
+    link && r.rank ? h('span', { class: 'rt-rank' }, r.rank) : null,
+    h('span', { class: 'rt-from' }, SOURCE_NAMES[r.from]),
+  );
+}
+
+/** Where to book a stay (hotels, resorts) or tickets and tours (attractions, theme parks). */
+export function bookRow(kind: BookKind, name: string, area: string | undefined, lang: LangCode): HTMLElement {
+  const w = discoverWords(lang);
+  return h(
+    'div',
+    { class: 'lookup book', 'data-book': kind },
+    h('span', { class: 'lu-label' }, kind === 'stay' ? w.book : w.tickets),
+    ...bookLinks(kind, name, area).map((l) => h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', class: 'pill lu-link bk-link', 'data-site': l.id }, l.site)),
+  );
 }
 
 /** Searches for the place on TikTok, Instagram, Facebook and Google Maps. */

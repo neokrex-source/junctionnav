@@ -1,7 +1,8 @@
 /**
- * Browser check of the Places tab: Discover (attractions, foods, resorts, theme parks, shopping
- * malls from OpenStreetMap, Wikivoyage, Wikipedia and Wikidata, with photos and source links)
- * and Saved (groups: save to, new group, note and link, show on map, move, rename, delete).
+ * Browser check of the Places tab: Discover (attractions, hotels, foods, resorts, theme parks,
+ * shopping malls from OpenStreetMap, Wikivoyage, Wikipedia and Wikidata, with photos and source
+ * links; with a Tripadvisor key its ratings; booking and ticket links on the place page) and
+ * Saved (groups: save to, new group, note and link, show on map, move, rename, delete).
  * Every outside source answers with the check's own data.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
@@ -36,6 +37,25 @@ const GUIDE = `
 * {{buy | name=Pavilion KL | lat=3.1490 | long=101.7133 | content=Big shopping mall on Bukit Bintang. }}
 `;
 
+/** Tripadvisor's details for the check's two hotels near the centre. */
+const TA = {
+  301: {
+    location_id: '301',
+    name: 'Hotel Stripes Kuala Lumpur, Autograph Collection',
+    web_url: 'https://www.tripadvisor.com/Hotel_Review-g298570-d301-Reviews-Hotel_Stripes.html',
+    latitude: '3.1612',
+    longitude: '101.6987',
+    rating: '4.5',
+    num_reviews: '2345',
+    rating_image_url: 'https://www.tripadvisor.com/img/cdsi/img2/ratings/traveler/4.5-12345-5.svg',
+    hotel_class: '5.0',
+    ranking_data: { ranking_string: '#12 of 820 hotels in Kuala Lumpur' },
+    address_obj: { city: 'Kuala Lumpur', address_string: '25 Jalan Kamunting, Kuala Lumpur' },
+    subcategory: [{ name: 'hotel', localized_name: 'Hotel' }],
+  },
+  302: { location_id: '302', name: 'Sky Loft Suites', web_url: 'https://www.tripadvisor.com/Hotel_Review-d302', latitude: '3.1500', longitude: '101.7050', rating: '4.0', num_reviews: '310', subcategory: [{ localized_name: 'Hotel' }], address_obj: { city: 'Kuala Lumpur' } },
+};
+
 /** Every outside request answers from here. */
 async function route(ctx, state) {
   await ctx.route('**/*', async (r) => {
@@ -49,9 +69,24 @@ async function route(ctx, state) {
       state.images++;
       return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: PNG });
     }
+    if (host === 'api.content.tripadvisor.com') {
+      state.ta.push(url);
+      const u = new URL(url);
+      if (u.searchParams.get('key') !== 'TA-KEY') return json({ error: { message: 'Unauthorized' } }, 401);
+      if (u.pathname.endsWith('/nearby_search')) return json({ data: Object.values(TA).map((d) => ({ location_id: d.location_id, name: d.name })) });
+      return json(TA[u.pathname.split('/')[4]] ?? {}, TA[u.pathname.split('/')[4]] ? 200 : 404);
+    }
+    if (/tripadvisor\.com\/img/.test(url)) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="16"><circle cx="8" cy="8" r="7" fill="#00aa6c"/></svg>' });
     if (/overpass/.test(host)) {
       const q = decodeURIComponent((r.request().postData() ?? '').replace(/^data=/, ''));
       state.overpass.push(q);
+      if (/guest_house/.test(q))
+        return json({
+          elements: [
+            { type: 'node', id: 21, lat: 3.1611, lon: 101.6988, tags: { tourism: 'hotel', name: 'Hotel Stripes', stars: '5', brand: 'Autograph Collection', 'addr:city': 'Kuala Lumpur' } },
+            { type: 'node', id: 22, lat: 3.1468, lon: 101.7101, tags: { tourism: 'guest_house', name: 'Bintang Guest House', 'addr:city': 'Kuala Lumpur' } },
+          ],
+        });
       if (/restaurant\|cafe/.test(q))
         return json({
           elements: [
@@ -101,17 +136,17 @@ async function route(ctx, state) {
   });
 }
 
-async function open(browser, state, { reloadKeep = false } = {}) {
+async function open(browser, state, { reloadKeep = false, settings = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1 });
   await route(ctx, state);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.addInitScript(() => {
+  await page.addInitScript((extra) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', voice: false }));
-  });
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', voice: false, ...extra }));
+  }, settings);
   await page.goto(BASE);
   const guest = page.getByText('Continue without an account');
   if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
@@ -122,7 +157,7 @@ async function open(browser, state, { reloadKeep = false } = {}) {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const state = { named: true, overpass: [], wikivoyage: 0, wikipedia: 0, wikidata: 0, credits: 0, images: 0, wikipediaDown: false };
+  const state = { named: true, overpass: [], wikivoyage: 0, wikipedia: 0, wikidata: 0, credits: 0, images: 0, wikipediaDown: false, ta: [] };
   const { ctx, page, errors } = await open(browser, state);
 
   /* ---------------------------------------------------------------- the tab */
@@ -133,7 +168,7 @@ async function open(browser, state, { reloadKeep = false } = {}) {
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.lib-tab')].map((t) => [t.textContent, t.getAttribute('aria-selected')]));
   check('the tab has Discover (open) and Saved', JSON.stringify(tabs) === JSON.stringify([['Discover', 'true'], ['Saved', 'false']]), tabs);
   const cats = await page.$$eval('.disc-cat', (b) => b.map((x) => x.textContent));
-  check('Discover offers Attractions, Foods, Resorts, Theme parks and Shopping malls', JSON.stringify(cats) === JSON.stringify(['Attractions', 'Foods', 'Resorts', 'Theme parks', 'Shopping malls']), cats);
+  check('Discover offers Attractions, Hotels, Foods, Resorts, Theme parks and Shopping malls', JSON.stringify(cats) === JSON.stringify(['Attractions', 'Hotels', 'Foods', 'Resorts', 'Theme parks', 'Shopping malls']), cats);
 
   /* ---------------------------------------------------------------- Foods */
   await page.click('.disc-cat[data-cat="food"]');
@@ -185,7 +220,7 @@ async function open(browser, state, { reloadKeep = false } = {}) {
     credit: document.querySelector('.place-photo figcaption')?.textContent,
     about: document.querySelector('.place-about')?.textContent,
     sources: [...document.querySelectorAll('.src-link')].map((a) => [a.querySelector('.sl-kind')?.textContent, a.getAttribute('href')]),
-    lookup: [...document.querySelectorAll('.lu-link')].map((a) => [a.textContent, a.getAttribute('href')]),
+    lookup: [...document.querySelectorAll('.lookup:not(.book) .lu-link')].map((a) => [a.textContent, a.getAttribute('href')]),
     hours: document.querySelector('.place-details')?.textContent ?? '',
   }));
   check('the place page shows the photo with its credit from Commons', !!pg.photo && /Photo: Jane Doe, CC BY-SA 4\.0/.test(pg.credit ?? ''), pg);
@@ -194,6 +229,13 @@ async function open(browser, state, { reloadKeep = false } = {}) {
   check('the source links: OpenStreetMap, Wikipedia, Wikidata, Wikivoyage and the website', ['OpenStreetMap', 'Wikipedia', 'Wikidata', 'Wikivoyage', 'Website'].every((k) => kinds.includes(k)) && pg.sources.some((s) => s[1] === 'https://www.openstreetmap.org/way/1') && pg.sources.some((s) => s[1] === 'https://en.wikivoyage.org/wiki/Kuala_Lumpur/City_Centre'), pg.sources);
   check('Look it up on TikTok, Instagram, Facebook and Google Maps', JSON.stringify(pg.lookup.map((l) => l[0])) === JSON.stringify(['TikTok', 'Instagram', 'Facebook', 'Google Maps']) && /tiktok\.com\/search\?q=Petronas/.test(pg.lookup[0][1]), pg.lookup);
   check('its opening hours and details', /Tu-Su 09:00-21:00/.test(pg.hours), pg.hours);
+  const tickets = await page.evaluate(() => ({ label: document.querySelector('.lookup.book .lu-label')?.textContent, kind: document.querySelector('.lookup.book')?.dataset.book, links: [...document.querySelectorAll('.lookup.book a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')]) }));
+  check(
+    'an attraction has Tickets & tours: Klook, GetYourGuide, Viator, Trip.com and Tripadvisor at that place, opening outside the app',
+    tickets.label === 'Tickets & tours' && tickets.kind === 'tickets' && JSON.stringify(tickets.links.map((l) => l[0])) === JSON.stringify(['Klook', 'GetYourGuide', 'Viator', 'Trip.com', 'Tripadvisor']) && /klook\.com\/search\/result\/\?query=Petronas/.test(tickets.links[0][1]) && tickets.links.every((l) => l[2] === '_blank'),
+    tickets,
+  );
+  check('without a Tripadvisor key nothing is asked of it', state.ta.length === 0, state.ta);
   await page.screenshot({ path: join(OUT, '02-place.png') });
 
   /* ---------------------------------------------------------------- Save to */
@@ -284,11 +326,74 @@ async function open(browser, state, { reloadKeep = false } = {}) {
     window.__app.openLibrary('discover');
   });
   const ms = await page.evaluate(() => ({ chip: document.querySelector('#btn-places')?.textContent, cats: [...document.querySelectorAll('.disc-cat')].map((b) => b.textContent) }));
-  check('in Malay: Tempat, Tarikan, Makanan, Resort, Taman tema, Pusat beli-belah', ms.chip === 'Tempat' && JSON.stringify(ms.cats) === JSON.stringify(['Tarikan', 'Makanan', 'Resort', 'Taman tema', 'Pusat beli-belah']), ms);
+  check('in Malay: Tempat, Tarikan, Hotel, Makanan, Resort, Taman tema, Pusat beli-belah', ms.chip === 'Tempat' && JSON.stringify(ms.cats) === JSON.stringify(['Tarikan', 'Hotel', 'Makanan', 'Resort', 'Taman tema', 'Pusat beli-belah']), ms);
 
   check('the app names itself to the Wikimedia APIs (Api-User-Agent)', state.named && state.wikivoyage > 0);
   check('no page errors', errors.length === 0, errors.slice(0, 3));
   await ctx.close();
+
+  /* ---------------------------------------------------------------- Hotels, with a Tripadvisor key */
+  const st2 = { named: true, overpass: [], wikivoyage: 0, wikipedia: 0, wikidata: 0, credits: 0, images: 0, wikipediaDown: false, ta: [] };
+  const two = await open(browser, st2, { settings: { tripadvisorKey: 'TA-KEY' } });
+  const p2 = two.page;
+  await p2.click('#btn-places');
+  await p2.waitForSelector('.disc-cat[data-cat="hotels"]');
+  await p2.click('.disc-cat[data-cat="hotels"]');
+  await p2.waitForSelector('.disc-card', { timeout: 15_000 }).catch(() => {});
+  await sleep(400);
+  const hotels = await p2.evaluate(() =>
+    [...document.querySelectorAll('.disc-card')].map((c) => ({
+      name: c.querySelector('.dc-name')?.textContent,
+      kind: c.querySelector('.dc-kind')?.textContent,
+      rating: c.querySelector('.dc-rating')?.textContent ?? null,
+      bubbles: c.querySelector('.dc-rating img')?.getAttribute('src') ?? null,
+      link: !!c.querySelector('a'),
+    })),
+  );
+  const nearby = st2.ta.find((u) => /nearby_search/.test(u)) ?? '';
+  check('Hotels asks OpenStreetMap for places to stay, and Tripadvisor for its nearest hotels', st2.overpass.some((q) => /hotel\|motel\|guest_house\|hostel\|apartment/.test(q) && /around:\d+,3\.15300,101\.70000/.test(q)) && /category=hotels/.test(nearby) && /latLong=3\.15300%2C101\.70000/.test(nearby) && st2.ta.filter((u) => /\/details/.test(u)).length === 2, { q: st2.overpass.slice(-1), ta: st2.ta });
+  const stripes = hotels.filter((x) => /Hotel Stripes/.test(x.name ?? ''));
+  check('the same hotel from OpenStreetMap and Tripadvisor is one card: its stars, its Tripadvisor bubbles and reviews', stripes.length === 1 && /^5-star hotel/.test(stripes[0].kind ?? '') && /2,345 reviews/.test(stripes[0].rating ?? '') && /Tripadvisor/.test(stripes[0].rating ?? '') && /ratings\/traveler\/4\.5/.test(stripes[0].bubbles ?? '') && !stripes[0].link, hotels);
+  check('a hotel Tripadvisor lists and OpenStreetMap does not is added; a guest house from OpenStreetMap is in', hotels.some((x) => x.name === 'Sky Loft Suites' && /310 reviews/.test(x.rating ?? '')) && hotels.some((x) => x.name === 'Bintang Guest House' && /Guest house/.test(x.kind ?? '')), hotels);
+  check('the better reviewed, higher class hotel comes first', /Hotel Stripes/.test(hotels[0]?.name ?? ''), hotels.map((x) => x.name));
+  await p2.screenshot({ path: join(OUT, '06-hotels.png') });
+  await p2.locator('.disc-card', { hasText: 'Hotel Stripes' }).first().click();
+  await p2.waitForSelector('.place-rating', { timeout: 8000 }).catch(() => {});
+  const hp = await p2.evaluate(() => ({
+    rating: document.querySelector('.place-rating')?.textContent,
+    href: document.querySelector('.place-rating')?.getAttribute('href'),
+    stars: [...document.querySelectorAll('.place-details .pd-text')].map((x) => x.textContent),
+    book: { label: document.querySelector('.lookup.book .lu-label')?.textContent, links: [...document.querySelectorAll('.lookup.book a')].map((a) => [a.textContent, a.getAttribute('href')]) },
+    sources: [...document.querySelectorAll('.src-link')].map((a) => [a.querySelector('.sl-kind')?.textContent, a.getAttribute('href')]),
+  }));
+  check('the hotel page shows the rating with its rank, linked to its Tripadvisor page', /#12 of 820 hotels in Kuala Lumpur/.test(hp.rating ?? '') && /2,345 reviews/.test(hp.rating ?? '') && hp.href === 'https://www.tripadvisor.com/Hotel_Review-g298570-d301-Reviews-Hotel_Stripes.html' && hp.stars.some((x) => /^5-star hotel/.test(x ?? '')), hp);
+  check(
+    'Book a stay: Booking.com, Agoda, Expedia, Trip.com and Tripadvisor at that hotel',
+    hp.book.label === 'Book a stay' && JSON.stringify(hp.book.links.map((l) => l[0])) === JSON.stringify(['Booking.com', 'Agoda', 'Expedia', 'Trip.com', 'Tripadvisor']) && hp.book.links[0][1] === 'https://www.booking.com/searchresults.html?ss=Hotel%20Stripes%2C%20Kuala%20Lumpur' && /google\.com\/search\?q=Hotel%20Stripes.*site%3Aagoda\.com/.test(hp.book.links[1][1]),
+    hp.book,
+  );
+  check('Tripadvisor is among the sources', hp.sources.some((x) => x[0] === 'Tripadvisor' && /tripadvisor\.com\/Hotel_Review/.test(x[1] ?? '')), hp.sources);
+  await p2.screenshot({ path: join(OUT, '07-hotel-page.png'), fullPage: false });
+  // A food place has no booking row.
+  await p2.click('.sheet-head .mini');
+  await p2.waitForSelector('.disc-cat[data-cat="food"]');
+  const taBefore = st2.ta.length;
+  await p2.click('.disc-cat[data-cat="food"]');
+  await p2.waitForSelector('.disc-card', { timeout: 15_000 }).catch(() => {});
+  await p2.locator('.disc-card', { hasText: 'Yut Kee' }).first().click();
+  await p2.waitForSelector('.place-sources', { timeout: 8000 }).catch(() => {});
+  check('a food place has no booking row, and Foods spend no Tripadvisor calls', (await p2.evaluate(() => document.querySelectorAll('.lookup.book').length)) === 0 && st2.ta.length === taBefore, { ta: st2.ta.length - taBefore });
+  // A key Tripadvisor does not accept: the rest, and why.
+  await p2.evaluate(() => {
+    window.__app.settings.tripadvisorKey = 'WRONG';
+    window.__app.openLibrary('discover');
+  });
+  await p2.click('.disc-cat[data-cat="attractions"]');
+  await p2.waitForFunction(() => document.querySelector('.disc-note.is-ta'), null, { timeout: 15_000 }).catch(() => {});
+  const why = await p2.evaluate(() => ({ note: document.querySelector('.disc-note.is-ta')?.textContent ?? '', cards: document.querySelectorAll('.disc-card').length }));
+  check('a key Tripadvisor does not accept: the other sources still answer, and the note says why', /Tripadvisor: the key was not accepted/.test(why.note) && why.cards > 0, why);
+  check('no page errors with Tripadvisor', two.errors.length === 0, two.errors.slice(0, 3));
+  await two.ctx.close();
   writeFileSync(join(OUT, 'results.json'), JSON.stringify({ results }, null, 2));
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed}/${results.length} passed`);

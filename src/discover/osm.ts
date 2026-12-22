@@ -1,6 +1,6 @@
 /**
- * Discover places from OpenStreetMap (Overpass): attractions and landmarks, eateries that are
- * known (with a Wikipedia article, photo, website or their own Facebook, Instagram or TikTok
+ * Discover places from OpenStreetMap (Overpass): attractions and landmarks, hotels, eateries that
+ * are known (with a Wikipedia article, photo, website or their own Facebook, Instagram or TikTok
  * page), resorts, theme parks and water parks, shopping malls.
  */
 import type { LngLat } from '../geo/geo';
@@ -22,6 +22,7 @@ export const OSM_FILTERS: Record<DiscoverCat, string[]> = {
     '["man_made"~"^(tower|lighthouse|bridge)$"]["name"]["wikidata"]',
     '["building"]["name"]["wikidata"]["height"]',
   ],
+  hotels: ['["tourism"~"^(hotel|motel|guest_house|hostel|apartment)$"]["name"]'],
   food: [`["amenity"~"^(restaurant|cafe|food_court|ice_cream|fast_food)$"]["name"][~"${KNOWN}"~"."]`],
   resorts: ['["leisure"="resort"]["name"]', '["tourism"~"^(hotel|chalet|guest_house|camp_site|apartment)$"]["name"~"[Rr]esort|[Rr]etreat|RESORT|リゾート"]'],
   themeparks: ['["tourism"="theme_park"]["name"]', '["leisure"="water_park"]["name"]'],
@@ -80,6 +81,20 @@ const KIND: Record<string, Label> = {
 };
 const KIND_KEYS = ['tourism', 'leisure', 'shop', 'amenity', 'historic', 'natural', 'man_made'];
 
+/** Places to stay, named as such in Hotels (in Resorts a hotel is a resort hotel). */
+const STAY_KIND: Record<string, Label> = {
+  hotel: { en: 'Hotel', ms: 'Hotel', ja: 'ホテル' },
+  motel: { en: 'Motel', ms: 'Motel', ja: 'モーテル' },
+  guest_house: { en: 'Guest house', ms: 'Rumah tumpangan', ja: 'ゲストハウス' },
+  hostel: { en: 'Hostel', ms: 'Asrama', ja: 'ホステル' },
+  apartment: { en: 'Serviced apartment', ms: 'Pangsapuri servis', ja: 'サービスアパート' },
+};
+/** A hotel's class from OSM's stars tag ("4", "4S", "3.5"), or undefined. */
+export function osmStars(v: string | undefined): number | undefined {
+  const n = Number.parseFloat((v ?? '').replace(',', '.'));
+  return n >= 1 && n <= 7 ? Math.round(n * 2) / 2 : undefined;
+}
+
 /** "Museum", "Malaysian restaurant", "Water park": the kind of place in words. */
 export function osmKind(tags: Record<string, string>, lang: LangCode): string {
   for (const k of KIND_KEYS) {
@@ -126,6 +141,10 @@ export function osmScore(cat: DiscoverCat, t: Record<string, string>, photo: boo
     if (t.brand || t['brand:wikidata']) s -= 25;
   }
   if (cat === 'resorts' && t.leisure === 'resort') s += 8;
+  if (cat === 'hotels') {
+    s += (osmStars(t.stars) ?? 0) * 4;
+    if (t.tourism === 'hotel') s += 4;
+  }
   if (cat === 'themeparks' && t.tourism === 'theme_park') s += 8;
   if (cat === 'malls' && t.shop === 'mall') s += 6;
   return s;
@@ -164,12 +183,14 @@ export function osmPlace(e: OsmElement, cat: DiscoverCat, lang: LangCode): Disco
   if (t.wikidata) addSource(sources, { kind: 'wikidata', url: `https://www.wikidata.org/wiki/${t.wikidata}`, label: `Wikidata ${t.wikidata}` });
   const social = [fb, ig, tt].filter(Boolean).length;
   const cuisine = t.cuisine ? t.cuisine.split(';').map((c) => c.trim().replace(/_/g, ' ')).filter(Boolean).join(', ') : undefined;
+  const stay = cat === 'hotels' ? STAY_KIND[t.tourism ?? ''] : undefined;
+  const stars = cat === 'hotels' || cat === 'resorts' ? osmStars(t.stars) : undefined;
   return {
     id: `osm:${e.type}/${e.id}`,
     name,
     lngLat: [lon, lat],
     cat,
-    kind: osmKind(t, lang),
+    kind: stay ? (stay[lang] ?? stay.en) : osmKind(t, lang),
     ...(photo ? { photo } : {}),
     ...(t.description ? { about: t.description, aboutFrom: 'osm' as const } : {}),
     address: address(t),
@@ -179,10 +200,12 @@ export function osmPlace(e: OsmElement, cat: DiscoverCat, lang: LangCode): Disco
     cuisine,
     area: t['addr:city'] ?? t['addr:suburb'] ?? t['addr:district'] ?? t['addr:place'],
     wikidata: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : undefined,
+    ...(stars ? { stars } : {}),
     social: { ...(fb ? { facebook: fb } : {}), ...(ig ? { instagram: ig } : {}), ...(tt ? { tiktok: tt } : {}) },
     sources,
     score: osmScore(cat, t, !!photo, social),
-    ...(t.brand || t['brand:wikidata'] ? { chain: true } : {}),
+    // A hotel of a known brand is as good a pick as any; elsewhere chains come after local places.
+    ...((t.brand || t['brand:wikidata']) && cat !== 'hotels' && cat !== 'resorts' ? { chain: true } : {}),
   };
 }
 
