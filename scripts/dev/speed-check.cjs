@@ -262,7 +262,7 @@ const state = (page) =>
       return { skin: document.documentElement.dataset.skin, theme: a.settings.theme, stored: JSON.parse(localStorage.getItem('junctionnav.settings.v1')).theme, land: m.getPaintProperty(m.getStyle().layers[0].id, 'background-color'), dial: !!a.el.speed.querySelector('.spd-dial') };
     });
     check('Save changes the page, the map and the speed instrument, and is remembered', saved.skin === 'casual' && saved.theme === 'casual' && saved.stored === 'casual' && saved.land === looks['casual-day'].land && saved.dial, saved);
-    await page.click('#set-tab-drive').catch(() => {});
+    await page.click('#set-tab-voice').catch(() => {});
     await ctx.close();
   }
 

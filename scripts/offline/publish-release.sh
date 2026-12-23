@@ -17,7 +17,7 @@ NAME=$(node -p "require('$(realpath "$DIR")/manifest.json').name")
 
 if ! gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
   gh release create "$TAG" -R "$REPO" --title "Offline maps: $NAME" --prerelease --latest=false \
-    --notes "Offline maps for $NAME, for the JunctionNav app (Settings → Downloads → Offline maps). Built from OpenStreetMap data (© OpenStreetMap contributors) and Protomaps tiles; rebuilt every month."
+    --notes "Offline maps for $NAME, for the JunctionNav app (Settings → Offline → Offline maps by country). Built from OpenStreetMap data (© OpenStreetMap contributors) and Protomaps tiles; rebuilt every month."
 fi
 
 UP="$DIR/.upload"

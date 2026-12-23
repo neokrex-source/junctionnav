@@ -48,7 +48,7 @@ export class OfflineRouter implements Router {
       throw new Error(
         this.client.covers([req.origin]) || this.client.covers([req.destination])
           ? 'This trip goes beyond the offline maps on this device: an offline route stays within one downloaded country or region.'
-          : 'There are no offline maps on this device for this trip. Download the country (or region) in Settings → Downloads.',
+          : 'There are no offline maps on this device for this trip. Download the country (or region) in Settings → Offline.',
       );
     const res = await this.client.route({ coords, bearings, avoid: { tolls: req.avoid?.tolls, motorways: req.avoid?.motorways } });
     if (res.code !== 'Ok') throw new Error(res.message ?? 'No route found in the offline data.');

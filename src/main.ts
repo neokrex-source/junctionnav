@@ -907,7 +907,7 @@ class App {
       card.hidden = true;
       this.answerAuto(pack.id, 'yes');
       void this.offline.download(pack.id);
-      toast(`Downloading the offline map for ${name}. Progress is in Settings → Downloads.`, 4500);
+      toast(`Downloading the offline map for ${name}. Progress is in Settings → Offline.`, 4500);
     });
     later.addEventListener('click', () => {
       card.hidden = true;

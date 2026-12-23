@@ -61,10 +61,10 @@ const check = (name, ok, detail) => {
   let spoken = await page.evaluate(() => window.__spoken.at(-1));
   check('by default the prompts use a female voice', spoken?.voice === 'Google UK English Female' && spoken.pitch === 1, spoken);
 
-  // Settings → Drive: the voice choice.
+  // Settings → Voice: the voice choice.
   void page.evaluate(() => window.__app.editSettings());
-  await page.waitForSelector('#set-tab-drive');
-  await page.click('#set-tab-drive');
+  await page.waitForSelector('#set-tab-voice');
+  await page.click('#set-tab-voice');
   await page.waitForSelector('#voiceGender');
   await sleep(300);
   const opts = await page.$$eval('#voiceId option', (o) => o.map((x) => x.textContent));
@@ -78,7 +78,7 @@ const check = (name, ok, detail) => {
   // Bahasa Melayu: Osman is the man's voice.
   await page.click('#set-tab-app');
   await page.selectOption('#lang', 'ms');
-  await page.click('#set-tab-drive');
+  await page.click('#set-tab-voice');
   const msOpts = await page.$$eval('#voiceId option', (o) => o.map((x) => x.textContent));
   await page.click('text=Test voice');
   spoken = await page.evaluate(() => window.__spoken.at(-1));
@@ -87,7 +87,7 @@ const check = (name, ok, detail) => {
   // Japanese: no man's voice in this browser: says so, and the usual voice speaks lower.
   await page.click('#set-tab-app');
   await page.selectOption('#lang', 'ja');
-  await page.click('#set-tab-drive');
+  await page.click('#set-tab-voice');
   const note = await page.$eval('.voice-pick .hint[role="status"]', (e) => e.textContent);
   await page.click('text=Test voice');
   spoken = await page.evaluate(() => window.__spoken.at(-1));
@@ -96,7 +96,7 @@ const check = (name, ok, detail) => {
   // Back to English, a male voice, saved.
   await page.click('#set-tab-app');
   await page.selectOption('#lang', 'en');
-  await page.click('#set-tab-drive');
+  await page.click('#set-tab-voice');
   await page.selectOption('#voiceGender', 'male');
   await page.click('button[value="save"]');
   await sleep(300);

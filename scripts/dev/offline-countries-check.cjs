@@ -1,5 +1,5 @@
 /**
- * Browser check of offline maps by country: Settings → Downloads lists the countries and regions
+ * Browser check of offline maps by country: Settings → Offline lists the countries and regions
  * of Asia by part of the continent, two packs download one after the other (from the check's own
  * catalog: small packs made of the demo network), both are used at once (routing in the pack
  * where the trip is, all tiles as one map), packs on GitHub's release servers say they download
@@ -143,8 +143,8 @@ const CATALOG = {
 
   const openDownloads = async () => {
     void page.evaluate(() => window.__app.editSettings()).catch(() => {});
-    await page.waitForSelector('#set-tab-downloads');
-    await page.click('#set-tab-downloads');
+    await page.waitForSelector('#set-tab-offline');
+    await page.click('#set-tab-offline');
     await page.waitForSelector('.off-row', { timeout: 15_000 });
   };
   await openDownloads();

@@ -46,7 +46,7 @@ export async function openRecordings(deps: ReplayDeps): Promise<void> {
     if (!r) return;
     head.textContent = `Kept: ${formatSpan(r.storedMs)} of ${formatSpan(KEEP_MS)} \u00b7 ${formatBytes(r.stored)}`;
     list.replaceChildren();
-    if (!r.drives.length) list.append(h('p', { class: 'dc-empty' }, 'No recordings yet. Turn the drive camera on in Settings → Drive → Drive camera, or tap the camera button while driving.'));
+    if (!r.drives.length) list.append(h('p', { class: 'dc-empty' }, 'No recordings yet. Turn the drive camera on in Settings → Camera, or tap the camera button while driving.'));
     for (const d of r.drives) {
       const play = h('button', { type: 'button', class: 'btn', 'data-act': 'play' }, 'Play') as HTMLButtonElement;
       const save = h('button', { type: 'button', class: 'btn btn-ghost', 'data-act': 'save' }, 'Save to phone') as HTMLButtonElement;

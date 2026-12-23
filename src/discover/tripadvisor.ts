@@ -1,6 +1,6 @@
 /**
  * Tripadvisor's ratings for Discover's hotels and attractions, with your own key for its Content
- * API (Settings → Map → Travel sites, or the site's VITE_TRIPADVISOR_KEY).
+ * API (Settings → Places → Travel sites, or the site's VITE_TRIPADVISOR_KEY).
  *
  * Tripadvisor is the one big travel site with a self-serve API: sign up at
  * https://www.tripadvisor.com/developers, and the first 5,000 calls a month are free (it asks for

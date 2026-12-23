@@ -122,7 +122,7 @@ export class DriveCamController {
       this.userStopped = true;
       this.resumeWanted = false;
       await this.api.stop().catch(() => null);
-      this.host.note('Drive camera stopped. The recording is in Settings → Drive → Drive camera.', 5000);
+      this.host.note('Drive camera stopped. The recording is in Settings → Camera → Recordings.', 5000);
       return;
     }
     this.userStopped = false;
@@ -161,7 +161,7 @@ export class DriveCamController {
         const s = err.space;
         const need = s ? s.reserve + s.slack : needBytes(quality);
         this.host.note(
-          `Not enough space to record: 3 hours at ${QUALITY_LABEL[quality]} need ${formatBytes(need)} free${s ? `, and ${formatBytes(s.free)} is` : ''}. Free up space, or choose a lower quality in Settings → Drive → Drive camera.`,
+          `Not enough space to record: 3 hours at ${QUALITY_LABEL[quality]} need ${formatBytes(need)} free${s ? `, and ${formatBytes(s.free)} is` : ''}. Free up space, or choose a lower quality in Settings → Camera.`,
           9000,
         );
       } else if (err.code === 'NO_CAMERA') {

@@ -482,8 +482,8 @@ const GOOGLE_JS = `(() => {
   await mapReady();
   await page.click('.searchbar .mini');
   await page.waitForSelector('dialog.settings[open]');
-  const mapTab = page.locator('.set-tab', { hasText: 'Map' });
-  if (await mapTab.count()) await mapTab.click();
+  const placesTab = page.locator('.set-tab', { hasText: 'Places' });
+  if (await placesTab.count()) await placesTab.click();
   const settingsText = await page.evaluate(() => document.querySelector('dialog.settings').innerText);
   check('Settings shows your places and where they are kept', /My places/.test(settingsText) && /2 places/.test(settingsText) && (LOCAL ? /Kept in this browser/.test(settingsText) : /every device/.test(settingsText)), settingsText.match(/My places[^\n]*\n[^\n]*/)?.[0]);
   check('Settings has the Google Maps places key', /Google Maps places/.test(settingsText) && !!(await page.$('#googleKey')));

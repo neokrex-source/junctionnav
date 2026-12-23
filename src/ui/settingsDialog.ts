@@ -16,6 +16,7 @@ import { DEVELOPER, INSTITUTION } from '../credit';
 import { h } from './dom';
 import { voicesFor, type VoiceChoice, type VoiceInfo } from '../nav/sources';
 import { GEMINI_VOICES } from '../voice/gemini';
+import { closeTips, foldHints } from './tips';
 import { LANGUAGES, isLang } from '../i18n/langs';
 import { LANGS } from '../routing/instructions';
 import { offlinePanel } from './offlinePanel';
@@ -524,7 +525,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ['tomtom', 'TomTom first, OpenStreetMap when TomTom cannot answer'],
       ['open', 'OpenStreetMap only (OpenFreeMap, OSRM, Photon, Overpass)'],
     ]);
-    const traffic = opts.preview
+    const trafficKeyGrp = opts.preview
       ? null
       : h(
           'div',
@@ -537,20 +538,32 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           h(
             'div',
             { class: 'hint' },
-            'TomTom first: the map (in the JunctionNav look, with the JunctionNav map style), routes and alternatives with live traffic in the times, rerouting, place search and the petrol, EV, parking, food, rest area and store buttons come from TomTom whenever the key works. When TomTom cannot answer (no key, key refused, the day\u2019s free allowance used up, no answer), OpenStreetMap takes over on its own (OpenFreeMap for the map, the services below for the rest), and the offline maps when there is no internet. The junction views\u2019 road detail always comes from OpenStreetMap.',
+            'TomTom needs a free key (no card): sign up at ',
+            h('a', { href: 'https://developer.tomtom.com/user/register', target: '_blank', rel: 'noopener' }, 'developer.tomtom.com'),
+            ', open your dashboard and copy the API key here. The free allowance covers hours of driving every day.',
           ),
-          h('label', { class: 'toggle' }, trafficMap, 'Show live traffic on the map and your route'),
-          h('label', { class: 'toggle' }, trafficAlerts, 'Voice guide for traffic: warnings ahead, clearing traffic, arrival time changes, faster routes and news'),
-          h('label', { for: 'fasterSwitch', class: 'sub-label' }, 'When a faster route opens up'),
-          fasterSwitch,
-          h('div', { class: 'hint' }, 'The offer counts down on its Switch button and takes the faster route when it runs out, unless you tap Stay. Tap Switch to take it straight away.'),
-          TRAFFIC_NEWS_URL ? h('label', { class: 'toggle' }, trafficNews, 'Traffic news from Malaysian news sites') : null,
           h(
             'div',
             { class: 'hint' },
-            'Live traffic colours slow roads on the map, marks accidents, closures, roadworks and floods, warns you before the ones on your route, gives arrival times with traffic and offers a faster route when one opens up (with either choice above). TomTom needs a free key (no card): sign up at ',
-            h('a', { href: 'https://developer.tomtom.com/user/register', target: '_blank', rel: 'noopener' }, 'developer.tomtom.com'),
-            ', open your dashboard and copy the API key here. The free allowance covers hours of driving every day.' +
+            'TomTom first: the map, routes and alternatives with live traffic, rerouting, place search and the category buttons come from TomTom whenever the key works. When TomTom cannot answer (no key, key refused, the day\u2019s allowance used up), OpenStreetMap takes over on its own, and the offline maps when there is no internet. The junction views\u2019 road detail always comes from OpenStreetMap.',
+          ),
+        );
+    const trafficGrp = opts.preview
+      ? null
+      : h(
+          'div',
+          { class: 'grp' },
+          h('label', { for: 'trafficMap' }, 'Live traffic'),
+          h('label', { class: 'toggle' }, trafficMap, 'Show live traffic on the map and your route'),
+          h('label', { class: 'toggle' }, trafficAlerts, 'Voice guide for traffic: warnings ahead, clearing traffic, arrival time changes, faster routes and news'),
+          TRAFFIC_NEWS_URL ? h('label', { class: 'toggle' }, trafficNews, 'Traffic news from Malaysian news sites') : null,
+          h('label', { for: 'fasterSwitch', class: 'sub-label' }, 'When a faster route opens up'),
+          fasterSwitch,
+          h('div', { class: 'hint' }, 'The offer counts down on its Switch button and takes the faster route when it runs out, unless you tap Stay. Tap Switch to take it straight away.'),
+          h(
+            'div',
+            { class: 'hint' },
+            'Live traffic colours slow roads on the map, marks accidents, closures, roadworks and floods, warns you before the ones on your route, gives arrival times with traffic and offers a faster route when one opens up.' +
               (TRAFFIC_NEWS_URL ? ' Traffic news needs no key: headlines are collected every 20 minutes, and the ones naming roads on your route are flagged.' : ''),
           ),
         );
@@ -607,8 +620,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       'div',
       { class: 'grp' },
       h('label', { for: 'closeUp' }, 'Close-up at splits'),
-      h('label', { class: 'toggle' }, closeUp, 'Zoom the map in to 20 m at turns, forks, dividers, ramps, exits, entrances and junctions'),
-      h('div', { class: 'hint' }, 'The route line gets thinner so the road shows. Through every junction the route is orange from 300 m before the split (as in the junction view) and dark orange for the 100 m either side of the split itself; the other roads at the split are grey, so only the orange line is your way. Works at every map scale; between turns the automatic scale shows 100 m.'),
+      h('label', { class: 'toggle' }, closeUp, 'Zoom in to 20 m at turns and junctions'),
+      h('div', { class: 'hint' }, 'At turns, forks, dividers, ramps, exits, entrances and junctions. The route line gets thinner so the road shows. Through every junction the route is orange from 300 m before the split (as in the junction view) and dark orange for the 100 m either side of the split itself; the other roads at the split are grey, so only the orange line is your way. Works at every map scale; between turns the automatic scale shows 100 m.'),
     );
     const phoneRows = h(
       'div',
@@ -632,7 +645,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       h(
         'div',
         { class: 'hint' },
-        'Google\u2019s most human voices (Chirp 3 HD where your language has them). Uses the key under Google Maps places (Map tab); the Cloud Text-to-Speech API has to be enabled for it in Google Cloud, with billing on (a monthly free allowance covers a lot of driving). Each prompt is fetched once and kept on the phone; without internet, or when Google is slow, the phone\u2019s voice speaks instead.',
+        'Google\u2019s most human voices (Chirp 3 HD where your language has them). Uses the key under Google Maps places (Places tab); the Cloud Text-to-Speech API has to be enabled for it in Google Cloud, with billing on (a monthly free allowance covers a lot of driving). Each prompt is fetched once and kept on the phone; without internet, or when Google is slow, the phone\u2019s voice speaks instead.',
       ),
     );
     const geminiRows = h(
@@ -657,26 +670,26 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       voiceStyle,
       h('label', { for: 'addressAs', class: 'sub-label' }, 'Call me'),
       addressAs,
-      opts.voices
-        ? h(
-            'div',
-            { class: 'voice-pick' },
-            h('label', { for: 'voiceGender', class: 'sub-label' }, 'Voice'),
-            h('div', { class: 'key-row' }, voiceGender, voiceTest),
-            h('label', { for: 'voiceEngine', class: 'sub-label' }, 'Voices from'),
-            voiceEngine,
-            phoneRows,
-            cloudRows,
-            geminiRows,
-            voiceNote,
-          )
-        : null,
       h(
         'div',
         { class: 'hint' },
         'The polite assistant speaks calmly and naturally, like a personal butler: "We\u2019re coming up to the speed limit of 110, sir." "We have arrived, sir. Your destination is on your left." Turn instructions keep the same short wording so they are quick to take in.',
       ),
     );
+    const voicePickGrp = opts.voices
+      ? h(
+          'div',
+          { class: 'grp voice-pick' },
+          h('label', { for: 'voiceGender' }, 'Voice'),
+          h('div', { class: 'key-row' }, voiceGender, voiceTest),
+          h('label', { for: 'voiceEngine', class: 'sub-label' }, 'Voices from'),
+          voiceEngine,
+          phoneRows,
+          cloudRows,
+          geminiRows,
+          voiceNote,
+        )
+      : null;
     syncVoiceRows();
     const laneGrp = grp('Lane guide', laneAlerts, 'Shows on the instruction board which lanes to be in before exits, entrances, junctions and turns. The GPS check marks the board when your position clearly puts you outside those lanes; phone GPS is accurate to a few metres, so it stays cautious. The voice says only the turn and how far ("In 500 metres, keep left"), never the lanes.');
     const offlineGrp = opts.pack
@@ -685,8 +698,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           { class: 'grp' },
           h('label', { for: 'offlineRoutes' }, 'When TomTom is out of reach'),
           h('label', { class: 'toggle' }, offlineRoutes, 'Plan routes with the offline maps on this device, where they cover the trip'),
-          h('label', { class: 'toggle' }, offlineAuto, 'Get the offline map for where I am by itself (on Wi-Fi in the Android app; it asks first on mobile data)'),
-          h('div', { class: 'hint' }, 'Routes then come from TomTom with live traffic, then from the offline maps, then from OpenStreetMap online. Offline routes have no live traffic.'),
+          h('label', { class: 'toggle' }, offlineAuto, 'Get the offline map for where I am by itself'),
+          h('div', { class: 'hint' }, 'The offline map for where you are downloads on Wi-Fi in the Android app; on mobile data it asks first. Routes then come from TomTom with live traffic, then from the offline maps, then from OpenStreetMap online. Offline routes have no live traffic.'),
         )
       : null;
     const tunnelGrp = h(
@@ -723,29 +736,54 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         'The limit shows beside your speed: from TomTom and OpenStreetMap, and 110 km/h on Malaysian expressways where neither has one. Near the limit your speed turns amber with one tone and "Approaching the speed limit"; over it, red with three beeps and "Slow down", again every 30 seconds while it lasts. Turn the guide off for highways or for other roads to drop the sign and its warnings there. Speed cameras are announced 800 m ahead on expressways (300 m in town), and average speed checks when they start and end, on any road.',
       ),
     );
-    const alertGrp = h(
+    const breakGrp = h(
       'div',
       { class: 'grp' },
-      h('label', { for: 'focusLimit' }, 'Stay alert'),
-      h('label', { for: 'focusLimit', class: 'sub-label' }, 'Remind me to take a break'),
+      h('label', { for: 'focusLimit' }, 'Break reminder'),
       focusLimit,
       h('label', { for: 'focusRoads', class: 'sub-label' }, 'Count the driving on'),
       focusRoads,
-      h('label', { for: 'talkMode', class: 'sub-label' }, 'Talk to keep me awake'),
-      talkMode,
-      h('div', { class: 'talk-topics', role: 'group', 'aria-label': 'Topics' }, ...topicBoxes.map((b, i) => h('label', { class: 'toggle' }, b, TOPIC_LABEL[TALK_TOPICS[i]]))),
-      opts.talk ? h('div', { class: 'off-actions' }, talkTest) : null,
-      h('label', { for: 'refreshMelody', class: 'sub-label' }, 'Refresh melody on highways'),
-      refreshMelody,
-      opts.melody ? h('div', { class: 'off-actions' }, melodyTest) : null,
-      h('label', { class: 'toggle' }, drowsyDetect, 'Watch my driving for signs of tiredness'),
-      h('label', { class: 'toggle' }, pretripCheck, 'Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car (guidance starts once it has been said; Start now skips it)'),
-      h('label', { class: 'toggle' }, restGuide, 'R&R guide: say "In 2 km, there is an R&R" and again 1 km before it, show what it has, and take me in with Stop here'),
       h(
         'div',
         { class: 'hint' },
-        'The driving clock runs while navigating, on highways only or on all roads as you choose (with highways only, the reminders wait for the highway too). A stop of 5 minutes or more at an R&R, a petrol station, a car park or a restaurant counts as a break, and 15 minutes anywhere else. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now). On highways, a short melody plays every 15 minutes of driving, or as often as you choose, to keep you fresh: in a quiet moment between the guidance, a different tune each time; a break or 5 minutes off the highway starts its count again. The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
+        'The driving clock runs while navigating, on highways only or on all roads as you choose (with highways only, the reminders wait for the highway too). A stop of 5 minutes or more at an R&R, a petrol station, a car park or a restaurant counts as a break, and 15 minutes anywhere else. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time.',
       ),
+    );
+    const talkGrp = h(
+      'div',
+      { class: 'grp' },
+      h('label', { for: 'talkMode' }, 'Talk to keep me awake'),
+      talkMode,
+      h('div', { class: 'talk-topics', role: 'group', 'aria-label': 'Topics' }, ...topicBoxes.map((b, i) => h('label', { class: 'toggle' }, b, TOPIC_LABEL[TALK_TOPICS[i]]))),
+      opts.talk ? h('div', { class: 'off-actions' }, talkTest) : null,
+      h('div', { class: 'hint' }, 'Jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now).'),
+    );
+    const melodyGrp = h(
+      'div',
+      { class: 'grp' },
+      h('label', { for: 'refreshMelody' }, 'Refresh melody on highways'),
+      refreshMelody,
+      opts.melody ? h('div', { class: 'off-actions' }, melodyTest) : null,
+      h('div', { class: 'hint' }, 'A short tune to keep you fresh on long highway stretches, in a quiet moment between the guidance, a different one each time. A break or 5 minutes off the highway starts its count again.'),
+    );
+    const tiredGrp = h(
+      'div',
+      { class: 'grp' },
+      h('label', { for: 'drowsyDetect' }, 'Tiredness and checks'),
+      h('label', { class: 'toggle' }, drowsyDetect, 'Watch my driving for signs of tiredness'),
+      h('label', { class: 'toggle' }, pretripCheck, 'Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car'),
+      h(
+        'div',
+        { class: 'hint' },
+        'The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired. The check before a long drive is said before guidance starts; Start now skips it.',
+      ),
+    );
+    const rrGrp = h(
+      'div',
+      { class: 'grp' },
+      h('label', { for: 'restGuide' }, 'R&R guide'),
+      h('label', { class: 'toggle' }, restGuide, 'Tell me about R&Rs ahead, and take me in with Stop here'),
+      h('div', { class: 'hint' }, 'Says "In 2 km, there is an R&R" and again 1 km before it. The card shows its name, which side it is on and what it has (petrol, EV charging, food, toilets, a prayer room).'),
     );
     // The drive camera: when it records, its quality (and so the space three hours take), the recordings.
     const driveCam = select('driveCam', current.driveCam, DRIVE_CAM_MODES);
@@ -786,7 +824,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       opts.driveCam ? h('div', { class: 'off-actions' }, camRecordings) : null,
       h(
         'div',
-        { class: 'hint' },
+        { class: 'hint', ...(opts.driveCam ? {} : { 'data-keep': '' }) },
         opts.driveCam
           ? 'Films the road through the back camera while you drive, with your position on the map at every moment, so a replay shows the video beside the map with the car where it was. Ask: a question as each drive starts, and during a break of 2 minutes or more, before you drive on (recording pauses for breaks). Automatically: it records from the start of each drive and carries on after breaks by itself. The camera button on the driving screen starts or stops it any time. Up to 3 hours are kept, the oldest going first; before it records, the space for 3 hours at the chosen quality is set aside, and it does not start without it. No sound is recorded.'
           : 'The drive camera works in the Android app.',
@@ -821,8 +859,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ? null
       : h(
           'div',
-          { class: 'grp' },
-          h('label', {}, 'Servers'),
+          { class: 'servers' },
           grp('Routing server (OSRM)', routerUrl, 'Public demo servers are for light use. Run your own for real driving (see README).'),
           grp('Junction detail (Overpass API)', overpassUrls, 'Comma separated. Tried in order.'),
           grp('Search (Photon)', photonUrl),
@@ -894,7 +931,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           h(
             'div',
             { class: 'hint' },
-            'With a key, search offers “Search Google Maps” under the results: Google’s own list and place card, shown as Google provides them, with Directions planned by JunctionNav. Every place card also has a Google Maps button (no key needed) to compare a place with Google’s. The key needs the Maps JavaScript API and the Places UI Kit turned on in Google Cloud, which asks for a billing account; the first 10,000 searches a month are free. Restrict the key to this site. For Google\u2019s natural voices (Drive tab), also turn on the Cloud Text-to-Speech API for it.',
+            'With a key, search offers “Search Google Maps” under the results: Google’s own list and place card, shown as Google provides them, with Directions planned by JunctionNav. Every place card also has a Google Maps button (no key needed) to compare a place with Google’s. The key needs the Maps JavaScript API and the Places UI Kit turned on in Google Cloud, which asks for a billing account; the first 10,000 searches a month are free. Restrict the key to this site. For Google\u2019s natural voices (Voice tab), also turn on the Cloud Text-to-Speech API for it.',
           ),
         );
     const taKeyInput = h('input', {
@@ -925,26 +962,42 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       h('div', { class: 'about-name' }, 'JunctionNav', h('span', { class: 'about-ver' }, APP_VERSION === 'dev' ? 'development build' : `version ${APP_VERSION}`)),
       h('div', { class: 'about-credit' }, 'Developed by ', h('strong', {}, DEVELOPER), h('br'), INSTITUTION),
     );
+    /** Rarely needed fields, folded away under a title. */
+    const advanced = (title: string, ...items: (HTMLElement | null)[]) =>
+      h('details', { class: 'grp adv' }, h('summary', {}, title), ...items.filter((x): x is HTMLElement => !!x));
+    const styleGrp = opts.preview
+      ? null
+      : h(
+          'div',
+          { class: 'grp' },
+          h('label', { for: 'mapStyle' }, 'Map style'),
+          style,
+          h('div', { class: 'hint' }, 'JunctionNav draws the TomTom map in the app\u2019s own look, and an OpenStreetMap map when TomTom cannot answer; the other styles are OpenStreetMap maps. The MapTiler styles need a MapTiler key, and Custom style URL takes any MapLibre style: both under Advanced below.'),
+        );
+    const themeGrp = h(
+      'div',
+      { class: 'grp' },
+      h('label', { for: 'theme-junction' }, 'Theme'),
+      themeCards,
+      h('div', { class: 'row' }, grp('Appearance', appearance), grp('Signboards', signTheme)),
+      h('div', { class: 'hint' }, 'Each theme has a bright day look and a dark night look; Appearance picks between them. Signboards picks the style of the signs in the junction view (by country with Auto).'),
+    );
+    const langGrp = h('div', { class: 'grp' }, h('label', { for: 'lang' }, 'Language and units'), h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)));
+    const jvSizeGrp = grp('Junction view size', jvSize, 'How much of the screen the 3D junction view takes as you come up to a junction.');
     const tabs = [
       {
         id: 'map',
         label: 'Map',
-        items: [
-          opts.preview ? null : grp('Map style', style),
-          opts.preview ? null : grp('Custom style URL', customStyleUrl),
-          opts.preview ? null : grp('MapTiler key', maptilerKey),
-          h('div', { class: 'grp' }, h('label', { for: 'theme-junction' }, 'Theme'), themeCards, h('div', { class: 'hint' }, 'Each theme has a bright day look and a dark night look; Appearance picks between them.')),
-          h('div', { class: 'row' }, grp('Appearance', appearance), grp('Signboards', signTheme)),
-          pinsGrp,
-          myPlacesGrp,
-          googleGrp,
-          travelGrp,
-        ],
+        items: [styleGrp, themeGrp, opts.preview ? null : advanced('Advanced: custom map style', grp('Custom style URL', customStyleUrl), grp('MapTiler key', maptilerKey))],
       },
-      { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, camGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
-      { id: 'traffic', label: 'Traffic', items: [traffic] },
-      { id: 'downloads', label: 'Downloads', items: [offlineGrp, places?.el, pack?.el] },
-      { id: 'app', label: 'App', items: [accountEl, h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)), appVersion, mapsLinksGrp, androidApp, servers, about] },
+      { id: 'voice', label: 'Voice', items: [voiceGrp, voicePickGrp] },
+      { id: 'guidance', label: 'Guidance', items: [laneGrp, closeUpGrp, jvSizeGrp, surroundGrp, elevationGrp, tunnelGrp, tollGrp] },
+      { id: 'alerts', label: 'Alerts', items: [speedGrp, breakGrp, talkGrp, melodyGrp, tiredGrp, rrGrp] },
+      { id: 'camera', label: 'Camera', items: [camGrp] },
+      { id: 'traffic', label: 'Traffic', items: [trafficKeyGrp, trafficGrp] },
+      { id: 'places', label: 'Places', items: [pinsGrp, myPlacesGrp, googleGrp, travelGrp] },
+      { id: 'offline', label: 'Offline', items: [offlineGrp, places?.el, pack?.el] },
+      { id: 'app', label: 'App', items: [accountEl, langGrp, appVersion, mapsLinksGrp, androidApp, servers ? advanced('Advanced: servers', servers) : null, about] },
     ]
       .map((t) => ({ ...t, items: t.items.filter((x): x is HTMLElement => !!x) }))
       .filter((t) => t.items.length);
@@ -957,7 +1010,10 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         b.setAttribute('aria-selected', String(k === i));
         b.tabIndex = k === i ? 0 : -1;
       });
-      panels.forEach((p, k) => (p.hidden = k !== i));
+      panels.forEach((p, k) => {
+        closeTips(p);
+        p.hidden = k !== i;
+      });
       panels[i].scrollTop = 0;
       if (focus) buttons[i].focus();
       buttons[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -989,10 +1045,22 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ...panels,
       h('menu', {}, h('button', { value: 'cancel', class: 'btn btn-ghost' }, 'Cancel'), h('button', { value: 'save', class: 'btn btn-primary', style: 'flex:0' }, 'Save')),
     );
+    // The explanations behind each title's "i".
+    foldHints(form);
+    // More tabs than fit: the strip fades at the side there are more.
+    const edges = () => {
+      tabList.classList.toggle('more-l', tabList.scrollLeft > 4);
+      tabList.classList.toggle('more-r', tabList.scrollLeft + tabList.clientWidth < tabList.scrollWidth - 4);
+    };
+    tabList.addEventListener('scroll', edges, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(edges).observe(tabList);
     let first: string | undefined = opts.tab;
     if (!first) {
       try {
         first = localStorage.getItem(TAB_KEY) ?? undefined;
+        // The tabs before they were split up.
+        if (first === 'drive') first = 'voice';
+        if (first === 'downloads') first = 'offline';
       } catch {
         first = undefined;
       }

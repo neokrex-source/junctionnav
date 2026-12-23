@@ -3,7 +3,7 @@
  * the Peninsular Malaysia download on a card with its size (the browser always asks), downloads it
  * on Download, and then plans routes there on the phone with TomTom out of reach and no routing
  * server answering. Once it is on the device the card stays away; "Not now" keeps it away too.
- * Settings → Downloads has both switches. With a cold GPS (the quick lookup at start timing out)
+ * Settings → Offline has both switches. With a cold GPS (the quick lookup at start timing out)
  * the app keeps listening, and the late fix still brings the offer without moving the map. With
  * no internet at first (the list of maps not reachable) it tries again by itself.
  *
@@ -230,11 +230,11 @@ const cardShown = (page, ms) => page.waitForSelector('.offline-ask:not([hidden])
 
   /* ---------------------------------------------------------------- Settings */
   void a.page.evaluate(() => window.__app.editSettings()).catch(() => {});
-  await a.page.waitForSelector('#set-tab-downloads');
-  await a.page.click('#set-tab-downloads');
+  await a.page.waitForSelector('#set-tab-offline');
+  await a.page.click('#set-tab-offline');
   await a.page.waitForSelector('#offlineRoutes', { timeout: 10_000 }).catch(() => {});
   const sw = await a.page.evaluate(() => ({ routes: document.querySelector('#offlineRoutes')?.checked, auto: document.querySelector('#offlineAuto')?.checked, text: document.querySelector('#offlineRoutes')?.closest('.grp')?.textContent }));
-  check('Settings → Downloads has both switches, on by default', sw.routes === true && sw.auto === true && /When TomTom is out of reach/.test(sw.text ?? ''), sw);
+  check('Settings → Offline has both switches, on by default', sw.routes === true && sw.auto === true && /When TomTom is out of reach/.test(sw.text ?? ''), sw);
   await a.page.screenshot({ path: join(OUT, '03-settings.png') });
   check('no page errors (download)', a.errors.length === 0, a.errors);
   await a.ctx.close();

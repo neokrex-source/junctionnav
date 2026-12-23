@@ -2,7 +2,7 @@
  * Browser check of the voice's manner, the check before a long drive, arrival at the
  * destination and Google's natural voices, on the demo drive (Google's answers are the check's own).
  *
- *  - Settings → Drive: Speaking style, Call me, Voices from, Google voice, the pre-trip toggle;
+ *  - Settings → Voice: Speaking style, Call me, Voices from, Google voice, the pre-trip toggle;
  *    Test voice with Google's voice says which voice spoke.
  *  - The polite assistant greets ("Good morning, sir. Heading to ...") and addresses the driver.
  *  - A drive of more than 30 minutes: the reminder to check the Touch n Go balance, fuel and the
@@ -129,7 +129,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     const { ctx, page, errors, google } = await open(browser, { googleKey: 'test-key' }, { demo: false });
     await page.click('.searchbar .mini');
     await page.waitForSelector('dialog.settings[open]');
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Voice' }).click();
     const ui = await page.evaluate(() => {
       const d = document.querySelector('dialog.settings');
       const opts = (id) => [...(d.querySelector(`#${id}`)?.options ?? [])].map((o) => o.textContent);
@@ -149,7 +149,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     check('Voices from: the phone (default), Google natural voices or Google Gemini voices', ui.engineValue === 'phone' && ui.engine.length === 3 && /Google natural/.test(ui.engine[1]) && /^Google Gemini voices \(Gemini key, internet\)$/.test(ui.engine[2]), ui.engine);
     check('the pre-trip reminder is on by default', ui.pretrip === true && /Touch n Go/.test(ui.pretripLabel), ui);
     const elevUi = await page.evaluate(() => ({ elevation: document.querySelector('#jvElevation')?.checked, hills: document.querySelector('#jvHills')?.checked, label: document.querySelector('#jvElevation')?.closest('.grp')?.querySelector('label')?.textContent }));
-    check('Settings → Drive → Elevation: the height strip and the hills, both on by default', elevUi.elevation === true && elevUi.hills === true && elevUi.label === 'Elevation', elevUi);
+    check('Settings → Guidance → Elevation: the height strip and the hills, both on by default', elevUi.elevation === true && elevUi.hills === true && elevUi.label === 'Elevation', elevUi);
     await page.evaluate(() => document.querySelector('#jvElevation')?.closest('.grp')?.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: join(OUT, '02-elevation.png'), fullPage: false });
 
@@ -345,7 +345,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     const { ctx, page, errors, gemini } = await open(browser, {}, { demo: false });
     await page.click('.searchbar .mini');
     await page.waitForSelector('dialog.settings[open]');
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Voice' }).click();
     await page.selectOption('#voiceEngine', 'gemini');
     await sleep(200);
     const ui = await page.evaluate(() => ({
@@ -353,14 +353,14 @@ const waitSaid = (page, re, ms = 20_000) =>
       voices: [...document.querySelector('#geminiVoice').options].map((o) => o.textContent),
       keyType: document.querySelector('#geminiKey').type,
       note: document.querySelector('.voice-pick .hint[role="status"]')?.textContent ?? '',
-      hint: document.querySelector('#geminiKey').closest('.voice-rows').querySelector('.hint').textContent,
+      hint: document.querySelector('#geminiKey').closest('.voice-rows').querySelector('.tip-pop').textContent,
     }));
     check(
       'Gemini voices: their own rows, the women’s voices with Sulafat (warm) first, and a key field kept hidden',
       JSON.stringify(ui.rows) === JSON.stringify([false, false, true]) && ui.voices[0] === 'Best for directions: Sulafat (warm)' && ui.voices.length === 15 && ui.voices.includes('Erinome (clear)') && !ui.voices.some((v) => /Charon/.test(v)) && ui.keyType === 'password',
       ui,
     );
-    check('without a key it says to paste one; the hint says where to get one and that it is not the Maps voice itself', /Paste a Gemini API key/.test(ui.note) && /aistudio\.google\.com/.test(ui.hint) && /not the Google Maps voice itself/.test(ui.hint), ui);
+    check('without a key it says to paste one; its "i" says where to get one and that it is not the Maps voice itself', /Paste a Gemini API key/.test(ui.note) && /aistudio\.google\.com/.test(ui.hint) && /not the Google Maps voice itself/.test(ui.hint), ui);
     await page.selectOption('#voiceGender', 'male');
     const male = await page.evaluate(() => [...document.querySelector('#geminiVoice').options].map((o) => o.textContent));
     check('a man’s voice: Charon (informative) first', male[0] === 'Best for directions: Charon (informative)' && male.length === 17, male.slice(0, 3));

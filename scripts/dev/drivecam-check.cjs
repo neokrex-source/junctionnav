@@ -1,7 +1,7 @@
 /**
  * Browser check of the drive camera's screens, with a stand-in for the phone's recorder
  * (window.__driveCamFake): the question before a drive, the REC chip and its two-tap stop, the
- * camera button, the note when 3 hours do not fit, Settings → Drive → Drive camera, the
+ * camera button, the note when 3 hours do not fit, Settings → Camera, the
  * recordings list (play, save, delete) and the replay (two video segments one after the other,
  * the car on its track on the map, the time bar, a tap on the track). Also that the voice says
  * only the turn and how far, never the lanes. The recorder itself is checked on the Android
@@ -202,17 +202,17 @@ async function open(browser, settings) {
   await sleep(300);
   check('ending the drive stops recording', (await calls()).at(-1) === 'stop', await calls());
 
-  /* ------------------------------------------------ Settings → Drive → Drive camera */
+  /* ------------------------------------------------ Settings → Camera → Drive camera */
   await page.evaluate(() => void window.__app.editSettings());
   await page.waitForSelector('dialog.settings[open]');
-  await page.click('.set-tab[data-tab="drive"]');
+  await page.click('.set-tab[data-tab="camera"]');
   await page.waitForFunction(() => /Kept now/.test(document.querySelector('#drivecam-space')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
   const set = await page.evaluate(() => ({
     mode: document.querySelector('#driveCam')?.value,
     modes: [...document.querySelectorAll('#driveCam option')].map((o) => o.textContent),
     qualities: [...document.querySelectorAll('#driveCamQuality option')].map((o) => o.textContent),
     space: document.querySelector('#drivecam-space')?.textContent,
-    lane: [...document.querySelectorAll('.grp > label')].map((l) => l.textContent).find((t) => /Lane/.test(t)),
+    lane: [...document.querySelectorAll('.grp > label, .grp > .tip-head > label')].map((l) => l.textContent).find((t) => /Lane/.test(t)),
   }));
   check(
     'Settings: Off / Ask before each drive / Record every drive automatically, and the quality with its 3-hour size',

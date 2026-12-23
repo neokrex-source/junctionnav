@@ -2,7 +2,7 @@
  * Browser check of staying alert on long drives, the speed guide's highway and other-road
  * switches, and the toll voice reminder, on the demo drive (nothing is fetched).
  *
- *  - Settings → Drive: Stay alert (break reminder, talk, topics, tiredness), the speed guide
+ *  - Settings → Alerts: the break reminder, talk, topics, tiredness, the speed guide
  *    switches, the toll voice reminder; "Say one now" speaks a joke, fact or riddle.
  *  - At the focus limit: a tone, "You have been driving for 2 hours. Time for a break", the
  *    break chip with the driving time and Find R&R (which lists rest areas along the route).
@@ -77,7 +77,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     const { ctx, page, errors } = await open(browser, {}, { demo: false });
     await page.click('.searchbar .mini');
     await page.waitForSelector('dialog.settings[open]');
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Alerts' }).click();
     const ui = await page.evaluate(() => {
       const d = document.querySelector('dialog.settings');
       const opts = (id) => [...d.querySelector(`#${id}`).options].map((o) => o.textContent);
@@ -95,7 +95,8 @@ const waitSaid = (page, re, ms = 20_000) =>
         tollValue: d.querySelector('#tollVoice').value,
         melody: opts('refreshMelody'),
         melodyValue: d.querySelector('#refreshMelody').value,
-        text: d.innerText,
+        // Everything, the explanations behind the "i" buttons too.
+        text: d.textContent,
       };
     });
     check('Settings has Stay alert: a break reminder after 2 hours by default', ui.focusValue === '120' && ui.focus.includes('After 2 hours (recommended)') && ui.focus.includes('Off'), ui.focus);
@@ -109,6 +110,15 @@ const waitSaid = (page, re, ms = 20_000) =>
       ui.melodyValue === '15' && JSON.stringify(ui.melody) === JSON.stringify(['Every 10 minutes', 'Every 15 minutes', 'Every 20 minutes', 'Every 30 minutes', 'Every 45 minutes', 'Every hour', 'Off']) && /Refresh melody on highways/.test(ui.text),
       ui.melody,
     );
+    // The explanation of the break reminder behind its "i", one bubble open at a time.
+    const tipBtn = (title) => page.locator('#set-panel-alerts .tip-head', { hasText: title }).locator('.tip-btn');
+    await tipBtn('Break reminder').click();
+    const tip1 = await page.evaluate(() => [...document.querySelectorAll('#set-panel-alerts .tip-pop')].filter((p) => !p.hidden).map((p) => p.textContent));
+    await tipBtn('Talk to keep me awake').click();
+    const tip2 = await page.evaluate(() => [...document.querySelectorAll('#set-panel-alerts .tip-pop')].filter((p) => !p.hidden).map((p) => p.textContent));
+    await tipBtn('Talk to keep me awake').click();
+    const tip3 = await page.evaluate(() => [...document.querySelectorAll('#set-panel-alerts .tip-pop')].filter((p) => !p.hidden).length);
+    check('Alerts tab: each explanation opens from the "i" by its title, one at a time, and closes again', tip1.length === 1 && /A stop of 5 minutes or more/.test(tip1[0]) && tip2.length === 1 && /Jokes, riddles and facts/.test(tip2[0]) && tip3 === 0, { tip1, tip2, tip3 });
     await page.click('text=Play it');
     await sleep(200);
     const played = await page.evaluate(() => window.__melodies.length);
@@ -123,7 +133,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     // In Malay.
     await page.locator('.set-tab', { hasText: 'App' }).click();
     await page.selectOption('#lang', 'ms');
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Alerts' }).click();
     const n0 = (await spoken(page)).length;
     await page.click('text=Say one now');
     await sleep(300);
@@ -134,7 +144,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     for (const b of await page.$$('.talk-topics input')) if ((await b.getAttribute('value')) !== 'riddles') await b.uncheck();
     await page.locator('.set-tab', { hasText: 'App' }).click();
     await page.selectOption('#lang', 'en');
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Alerts' }).click();
     const before = (await spoken(page)).length;
     await page.click('text=Say one now');
     await sleep(300);

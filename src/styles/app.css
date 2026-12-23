@@ -2007,3 +2007,58 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
   .dc-map { grid-column: 2; grid-row: 2 / span 3; }
   .dc-video { max-height: 70vh; }
 }
+
+/* ---- Settings: short tabs, each group a quiet card, explanations behind an "i". */
+.set-panel { gap: 12px; }
+.set-panel > .grp,
+.set-panel > details.adv { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.set-panel > .grp > label:first-child,
+.set-panel > .grp > .tip-head:first-child > label { font-size: 15px; font-weight: 700; color: var(--ink); }
+.tip-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tip-head > label { margin: 0; }
+.settings .tip-head > .sub-label { margin-top: 0; }
+.settings .tip-head.is-sub { margin-top: 10px; }
+.tip-btn {
+  flex: none;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent);
+  background: none;
+  color: var(--muted);
+  font: italic 700 13px/1 Georgia, 'Times New Roman', serif;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+/* A finger-sized target around the small circle. */
+.tip-btn::after { content: ''; position: absolute; inset: -11px; }
+.tip-btn:hover { color: var(--ink); border-color: var(--ink); }
+.tip-btn[aria-expanded="true"] { background: var(--route); border-color: var(--route); color: #fff; }
+.tip-btn:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+.tip-pop {
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--route) 9%, var(--surface-2));
+  border-left: 3px solid var(--route);
+  border-radius: 4px 10px 10px 4px;
+  padding: 8px 11px;
+}
+.tip-pop p { margin: 0; }
+.tip-pop p + p { margin-top: 6px; }
+.tip-pop a { color: var(--route); }
+details.adv > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--muted); list-style-position: inside; }
+details.adv[open] > summary { color: var(--ink); margin-bottom: 4px; }
+details.adv { display: grid; gap: 10px; }
+.settings .servers { display: grid; gap: 10px; }
+.set-tabs.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.set-tabs.more-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.set-tabs.more-l.more-r {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+.set-tab { flex: 0 0 auto; padding: 9px 11px 10px; }

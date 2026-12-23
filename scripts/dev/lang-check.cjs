@@ -84,7 +84,7 @@ async function open(browser, settings, { demo = true } = {}) {
 
     await page.selectOption('dialog.settings #lang', 'ko');
     // Test voice speaks the chosen language.
-    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.locator('.set-tab', { hasText: 'Voice' }).click();
     await page.evaluate(() => (window.__spoken = []));
     await page.locator('dialog.settings button', { hasText: 'Test voice' }).click();
     await page.waitForFunction(() => window.__spoken.length > 0, null, { timeout: 8000 }).catch(() => {});
