@@ -44,6 +44,15 @@ describe('the track beside the video', () => {
     expect(sampleAt([], T0)).toBeNull();
   });
 
+  it('a fix without a speed (from the network) gets one from the distance over the time', () => {
+    // 0.0001° of longitude at 3° N is about 11.1 m, a second apart.
+    const net = parseTrack([0, 1, 2].map((i) => JSON.stringify({ t: T0 + i * 1000, lat: 3, lng: 101.6 + i * 0.0001 })).join('\n'));
+    expect(sampleAt(net, T0 + 500)!.speed).toBeCloseTo(11.1, 0);
+    // Fixes far apart (a tunnel): no guess.
+    const gap = parseTrack([JSON.stringify({ t: T0, lat: 3, lng: 101.6 }), JSON.stringify({ t: T0 + 60_000, lat: 3, lng: 101.61 })].join('\n'));
+    expect(sampleAt(gap, T0 + 30_000)!.speed).toBeNull();
+  });
+
   it('a moment of the video is a moment on the phone’s clock, segment after segment, and back', () => {
     const tl = new Timeline([
       { url: '/a', start: T0, durationMs: 300_000, bytes: 1 },

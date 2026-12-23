@@ -72,7 +72,10 @@ export function sampleAt(track: TrackPoint[], t: number): TrackSample | null {
   const f = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
   const lngLat: LngLat = [a.lngLat[0] + (b.lngLat[0] - a.lngLat[0]) * f, a.lngLat[1] + (b.lngLat[1] - a.lngLat[1]) * f];
   const moved = haversine(a.lngLat, b.lngLat) > 2;
-  const speed = a.speed != null && b.speed != null ? a.speed + (b.speed - a.speed) * f : (a.speed ?? b.speed ?? null);
+  // Fixes without a speed (from the network rather than GPS): the distance between the two over the time.
+  const gap = (b.t - a.t) / 1000;
+  const speed =
+    a.speed != null && b.speed != null ? a.speed + (b.speed - a.speed) * f : (a.speed ?? b.speed ?? (gap > 0 && gap <= 20 ? haversine(a.lngLat, b.lngLat) / gap : null));
   return { lngLat, heading: moved ? bearing(a.lngLat, b.lngLat) : headingAt(track, lo), speed, stale: b.t - a.t > 20_000 };
 }
 
