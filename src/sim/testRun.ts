@@ -32,7 +32,7 @@ export const CHECKS: Record<CheckId, { title: string; how: string }> = {
   route: { title: 'Route planned', how: 'With the online router, or the offline maps without internet.' },
   junction: { title: 'Junction view appears', how: 'About 1 km before each exit, entrance or split on expressways.' },
   exitNumber: { title: 'Exit number on the sign', how: 'The exit tab on the junction view sign.' },
-  lanes: { title: 'Lane advice', how: 'Voice and banner say which lanes to use before the exit or split. Needs lane alerts on in Settings.' },
+  lanes: { title: 'Lane guide', how: 'The banner shows which lanes to use before the exit or split (the voice says only the turn and how far). Needs the lane guide on in Settings.' },
   flyover: { title: 'Ramp climbs onto a flyover', how: 'The height pill on the junction view shows the climb.' },
   descend: { title: 'Ramp drops to street level', how: 'The height pill shows the drop from the elevated road.' },
   underpass: { title: 'Road dips into an underpass', how: 'The height pill shows the drop below the crossing road.' },
@@ -112,6 +112,8 @@ export class TestRun {
 
   /** Every position update with the prompts it produced; `tunnelCard` when tunnel signs are on. */
   progress(p: Progress, prompts: Prompt[], tunnelCard = true) {
+    // The banner's lane cue: which lanes to be in for the exit or split ahead.
+    if (p.lane) this.mark('lanes', laneText(p.lane));
     for (const pr of prompts) {
       if (pr.lane && (pr.kind === 'laneEarly' || (pr.kind === 'maneuver' && pr.lane.status !== 'ok'))) this.mark('lanes', laneText(pr.lane));
     }

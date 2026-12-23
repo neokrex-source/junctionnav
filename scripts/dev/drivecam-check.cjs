@@ -1,0 +1,334 @@
+/**
+ * Browser check of the drive camera's screens, with a stand-in for the phone's recorder
+ * (window.__driveCamFake): the question before a drive, the REC chip and its two-tap stop, the
+ * camera button, the note when 3 hours do not fit, Settings → Drive → Drive camera, the
+ * recordings list (play, save, delete) and the replay (two video segments one after the other,
+ * the car on its track on the map, the time bar, a tap on the track). Also that the voice says
+ * only the turn and how far, never the lanes. The recorder itself is checked on the Android
+ * emulator (scripts/android/smoke.cjs).
+ *
+ *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert && npx vite preview --outDir dist-alert --port 4184
+ *   node scripts/dev/drivecam-check.cjs http://localhost:4184/ <shots dir> <dir with seg-001.webm, seg-002.webm>
+ */
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const { join } = require('node:path');
+
+const BASE = process.argv[2] ?? 'http://localhost:4184/';
+const OUT = process.argv[3] ?? 'drivecam-shots';
+const MEDIA = process.argv[4] ?? 'drivecam-media';
+fs.mkdirSync(OUT, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail) => {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : `  ${JSON.stringify(detail)?.slice(0, 600)}`}`);
+};
+
+const ID = '20261224-060000';
+const T0 = Date.UTC(2026, 11, 24, 6, 0, 0);
+const START = [101.6869, 3.1478];
+// 12 seconds east along a road at about 15 m/s, one fix a second.
+const TRACK = Array.from({ length: 14 }, (_, i) => JSON.stringify({ t: T0 + i * 1000, lat: START[1], lng: START[0] + i * 0.000135, spd: 15, hdg: 90 })).join('\n');
+
+/** The phone's recorder, played by the page: what the app asks of it is in __driveCamFake.calls. */
+function fakeRecorder([ID, T0]) {
+  const listeners = [];
+  const f = {
+    fake: true,
+    calls: [],
+    fits: true,
+    state: { recording: false },
+    emit() {
+      for (const cb of listeners) cb({ ...f.state });
+    },
+    space: async ({ quality }) => ({ quality, free: f.fits ? 50e9 : 1.2e9, need: 4.2e9, reserve: 4.2e9, slack: 0.2e9, stored: 0.5e9, storedMs: 12_000, fits: f.fits }),
+    start: async ({ quality }) => {
+      f.calls.push(`start ${quality}`);
+      if (!f.fits) throw Object.assign(new Error('Not enough space for 3 hours of recording.'), { code: 'NO_SPACE', data: await f.space({ quality }) });
+      f.state = { recording: true, id: ID, quality, startedAt: Date.now(), elapsedMs: 0 };
+      f.emit();
+      return { ...(await f.space({ quality })), reserved: true };
+    },
+    stop: async () => {
+      f.calls.push('stop');
+      f.state = { recording: false };
+      f.emit();
+    },
+    status: async () => ({ ...f.state }),
+    list: async () => {
+      f.calls.push('list');
+      return {
+        storedMs: 12_000,
+        stored: 453_241,
+        drives: f.removed
+          ? []
+          : [
+              {
+                id: ID,
+                quality: '720p',
+                start: T0,
+                end: T0 + 12_300,
+                durationMs: 12_000,
+                bytes: 453_241,
+                recording: false,
+                segments: [
+                  { url: `/_drivecam_/${ID}/seg-001.webm`, start: T0, durationMs: 6000, bytes: 226_737 },
+                  { url: `/_drivecam_/${ID}/seg-002.webm`, start: T0 + 6300, durationMs: 6000, bytes: 226_504 },
+                ],
+                track: `/_drivecam_/${ID}/track.jsonl`,
+              },
+            ],
+      };
+    },
+    remove: async ({ id }) => {
+      f.calls.push(`remove ${id}`);
+      f.removed = true;
+    },
+    saveToPhone: async ({ id }) => {
+      f.calls.push(`save ${id}`);
+      return { saved: 2 };
+    },
+    onState: (cb) => listeners.push(cb),
+  };
+  window.__driveCamFake = f;
+}
+
+async function open(browser, settings) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2 });
+  const media = { requests: [] };
+  await ctx.route('**/*', async (r) => {
+    const url = r.request().url();
+    const m = url.match(/\/_drivecam_\/(\d{8}-\d{6})\/(seg-\d{3}\.webm|track\.jsonl)$/);
+    if (m) {
+      media.requests.push(m[2]);
+      if (m[2] === 'track.jsonl') return r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: TRACK });
+      // As the app's own server does (DriveCamWebClient): byte ranges, so the player can seek.
+      const body = fs.readFileSync(join(MEDIA, m[2]));
+      const range = /bytes=(\d*)-(\d*)/.exec(r.request().headers().range ?? '');
+      if (!range) return r.fulfill({ status: 200, headers: { 'content-type': 'video/webm', 'accept-ranges': 'bytes' }, body });
+      let from = range[1] === '' ? body.length - Number(range[2]) : Number(range[1]);
+      let to = range[1] === '' || range[2] === '' ? body.length - 1 : Math.min(Number(range[2]), body.length - 1);
+      from = Math.max(0, from);
+      media.ranges = (media.ranges ?? 0) + 1;
+      return r.fulfill({
+        status: 206,
+        headers: { 'content-type': 'video/webm', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${body.length}` },
+        body: body.subarray(from, to + 1),
+      });
+    }
+    return url.startsWith(BASE) ? r.continue() : r.fulfill({ status: 204, body: '' });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(fakeRecorder, [ID, T0]);
+  await page.addInitScript((s) => {
+    window.__spoken = [];
+    window.speechSynthesis.speak = (u) => {
+      window.__spoken.push(u.text);
+      setTimeout(() => u.onend?.(), 30);
+    };
+    window.speechSynthesis.cancel = () => {};
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify(s));
+  }, { services: 'open', trafficNews: false, look: 2, appearance: 'day', pretripCheck: false, restGuide: false, refreshMelody: 0, voice: true, ...settings });
+  await page.goto(BASE + '?demo');
+  const guest = page.getByText('Continue without an account');
+  if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
+  await page.waitForFunction(() => window.__app?.sim && window.__app.engine.route && window.__app.engine.progress, null, { timeout: 30_000 });
+  return { ctx, page, errors, media };
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const { ctx, page, errors, media } = await open(browser, { driveCam: 'ask', driveCamQuality: '720p' });
+  const calls = () => page.evaluate(() => window.__driveCamFake.calls.slice());
+
+  /* ------------------------------------------------ the question as the drive starts, and recording */
+  await page.waitForSelector('dialog.dc-ask[open]', { timeout: 8000 }).catch(() => {});
+  const ask = await page.evaluate(() => {
+    const d = document.querySelector('dialog.dc-ask[open]');
+    return d && { title: d.querySelector('h2')?.textContent, text: d.querySelector('.hint')?.textContent, buttons: [...d.querySelectorAll('button')].map((b) => b.textContent) };
+  });
+  check('ask: "Record this drive?" as the drive starts, with the space set aside for 3 hours', ask?.title === 'Record this drive?' && /4\.2 GB is set aside for 3 hours at HD \(720p\)/.test(ask.text ?? '') && JSON.stringify(ask.buttons) === JSON.stringify(['Not now', 'Record']), ask);
+  await page.screenshot({ path: join(OUT, '1-ask.png') });
+  await page.click('dialog.dc-ask button[value="yes"]');
+  await page.waitForFunction(() => !document.querySelector('.rec-chip').hidden, null, { timeout: 5000 }).catch(() => {});
+  await sleep(1300);
+  const rec = await page.evaluate(() => ({ chip: document.querySelector('.rec-chip')?.textContent, hidden: document.querySelector('.rec-chip')?.hidden, btn: document.querySelector('.dc-btn')?.className, btnHidden: document.querySelector('.dc-btn')?.hidden }));
+  check('Record: the recorder starts at the quality chosen, the REC chip counts, the camera button shows it', JSON.stringify(await calls()) === JSON.stringify(['start 720p']) && !rec.hidden && /^REC 0:0[1-3]$/.test(rec.chip ?? '') && /is-recording/.test(rec.btn ?? '') && !rec.btnHidden, { rec, calls: await calls() });
+  await page.screenshot({ path: join(OUT, '2-recording.png') });
+
+  // Two taps on REC stop it; one is not enough.
+  await page.click('.rec-chip');
+  const armed = await page.evaluate(() => document.querySelector('.rec-chip')?.textContent);
+  await sleep(300);
+  check('one tap on REC asks for a second (no stop yet)', armed === 'Tap again to stop' && !(await calls()).includes('stop'), { armed, calls: await calls() });
+  await page.click('.rec-chip');
+  await sleep(300);
+  const stopped = await page.evaluate(() => ({ hidden: document.querySelector('.rec-chip')?.hidden, btn: document.querySelector('.dc-btn')?.className }));
+  check('the second tap stops it: the chip goes, the button is back', (await calls()).at(-1) === 'stop' && stopped.hidden && !/is-recording/.test(stopped.btn ?? ''), { stopped, calls: await calls() });
+
+  // No room for three hours: no recording, and the note says how much.
+  await page.evaluate(() => (window.__driveCamFake.fits = false));
+  await page.click('.dc-btn');
+  await page.waitForFunction(() => /Not enough space/.test(document.querySelector('.toast')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
+  const note = await page.evaluate(() => document.querySelector('.toast')?.textContent ?? '');
+  check('not enough space for 3 hours: it does not record, and says how much is needed and free', /Not enough space to record: 3 hours at HD \(720p\) need 4\.4 GB free, and 1\.2 GB is\./.test(note) && (await page.evaluate(() => document.querySelector('.rec-chip').hidden)), note);
+  await page.evaluate(() => (window.__driveCamFake.fits = true));
+  await page.click('.dc-btn');
+  await sleep(400);
+  check('the camera button starts it when there is room (no question: the tap is the yes)', (await calls()).at(-1) === 'start 720p' && !(await page.evaluate(() => document.querySelector('.rec-chip').hidden)), await calls());
+
+  /* ------------------------------------------------ the voice: the turn and how far, no lanes */
+  await page.evaluate(() => {
+    window.__spoken.length = 0;
+    const a = window.__app;
+    a.sim.factor = 4;
+    a.sim.paused = false;
+    // Up to the first junction with lanes, from 1.3 km before it.
+    const j = a.engine.junctions[0];
+    a.sim.jumpTo(Math.max(0, j.s - 1300));
+  });
+  await sleep(14_000);
+  const spoken = await page.evaluate(() => window.__spoken.slice());
+  check('the voice says the turn and how far ("In 500 metres, …"), and never the lanes', spoken.some((t) => /^In \d+ metres, /.test(t)) && !spoken.some((t) => /\blanes?\b/i.test(t)), spoken);
+  await page.evaluate(() => (window.__app.sim.paused = true));
+
+  // The end of the drive stops the recording.
+  await page.evaluate(() => window.__app.endNav());
+  await sleep(300);
+  check('ending the drive stops recording', (await calls()).at(-1) === 'stop', await calls());
+
+  /* ------------------------------------------------ Settings → Drive → Drive camera */
+  await page.evaluate(() => void window.__app.editSettings());
+  await page.waitForSelector('dialog.settings[open]');
+  await page.click('.set-tab[data-tab="drive"]');
+  await page.waitForFunction(() => /Kept now/.test(document.querySelector('#drivecam-space')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
+  const set = await page.evaluate(() => ({
+    mode: document.querySelector('#driveCam')?.value,
+    modes: [...document.querySelectorAll('#driveCam option')].map((o) => o.textContent),
+    qualities: [...document.querySelectorAll('#driveCamQuality option')].map((o) => o.textContent),
+    space: document.querySelector('#drivecam-space')?.textContent,
+    lane: [...document.querySelectorAll('.grp > label')].map((l) => l.textContent).find((t) => /Lane/.test(t)),
+  }));
+  check(
+    'Settings: Off / Ask before each drive / Record every drive automatically, and the quality with its 3-hour size',
+    set.mode === 'ask' &&
+      JSON.stringify(set.modes) === JSON.stringify(['Off', 'Ask before each drive', 'Record every drive automatically']) &&
+      JSON.stringify(set.qualities) === JSON.stringify(['Standard (480p): 2.1 GB for 3 hours', 'HD (720p): 4.2 GB for 3 hours', 'Full HD (1080p): 8.3 GB for 3 hours']) &&
+      /^Kept now: 12 s of 3 h \(500 MB\)\. HD \(720p\) sets aside 4\.2 GB more before recording; 50 GB is free\.$/.test(set.space ?? '') &&
+      set.lane === 'Lane guide',
+    set,
+  );
+  await page.evaluate(() => document.querySelector('#drivecam-grp')?.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: join(OUT, '3-settings.png') });
+
+  /* ------------------------------------------------ the recordings and the replay */
+  await page.click('#drivecam-grp .off-actions button');
+  await page.waitForSelector('dialog.dc-dlg[open] .dc-row', { timeout: 5000 }).catch(() => {});
+  const list = await page.evaluate(() => ({ head: document.querySelector('.dc-kept')?.textContent, rows: [...document.querySelectorAll('.dc-row')].map((r) => ({ meta: r.querySelector('.dc-meta')?.textContent, acts: [...r.querySelectorAll('button')].map((b) => b.textContent) })) }));
+  check('the recordings: how much of 3 hours is kept, each drive with its length, size and parts', /^Kept: 12 s of 3 h 00 min · 453 kB$/.test(list.head ?? '') && list.rows.length === 1 && /^12 s · 453 kB · 2 parts · 720p$/.test(list.rows[0].meta ?? '') && JSON.stringify(list.rows[0].acts) === JSON.stringify(['Play', 'Save to phone', 'Delete']), list);
+  await page.screenshot({ path: join(OUT, '4-recordings.png') });
+  await page.click('.dc-row button[data-act="save"]');
+  await sleep(300);
+  check('Save to phone asks the recorder to copy it to the phone\u2019s videos', (await calls()).includes(`save ${ID}`), await calls());
+  await page.click('.dc-row button[data-act="play"]');
+  await page.waitForSelector('.dc-replay', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('.dc-video')?.readyState >= 1, null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForFunction(() => /km/.test(document.querySelector('.dc-dist')?.textContent ?? ''), null, { timeout: 10_000 }).catch(() => {});
+  await sleep(800);
+  const carAt = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('.dc-car');
+      const r = el?.getBoundingClientRect();
+      return r ? [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] : null;
+    });
+  const first = await page.evaluate(() => ({
+    dist: document.querySelector('.dc-dist')?.textContent,
+    src: document.querySelector('.dc-video')?.getAttribute('src'),
+    clock: document.querySelector('.dc-clock')?.textContent,
+    pos: document.querySelector('.dc-pos')?.textContent,
+    speed: document.querySelector('.dc-speed')?.textContent,
+    track: !!document.querySelector('.dc-map canvas'),
+  }));
+  const car0 = await carAt();
+  check('the replay: the first part loads, the track is drawn, the car at its start, 12 s and 0.2 km', /^12 s · 0\.2 km$/.test(first.dist ?? '') && /seg-001\.webm$/.test(first.src ?? '') && /^0:00 \/ 0:12$/.test(first.pos ?? '') && first.speed === '54 km/h' && first.track && car0, { first, car0, media: media.requests });
+  await page.screenshot({ path: join(OUT, '5-replay.png') });
+  await page.click('.dc-play');
+  await sleep(2500);
+  const playing = await page.evaluate(() => ({ t: document.querySelector('.dc-video')?.currentTime, bar: Number(document.querySelector('.dc-bar')?.value), paused: document.querySelector('.dc-video')?.paused }));
+  const car1 = await carAt();
+  check('Play: the video runs, the time bar follows, the car moves along the track (east)', playing.t > 1 && playing.bar > 900 && !playing.paused && car1 && car0 && car1[0] - car0[0] > 3, { playing, car0, car1 });
+  // The time bar into the second part.
+  await page.evaluate(() => {
+    const bar = document.querySelector('.dc-bar');
+    bar.value = '9000';
+    bar.dispatchEvent(new Event('input'));
+    bar.dispatchEvent(new Event('change'));
+  });
+  await page.waitForFunction(() => /seg-002\.webm$/.test(document.querySelector('.dc-video')?.getAttribute('src') ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await sleep(1200);
+  const second = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, clock: document.querySelector('.dc-clock')?.textContent, pos: document.querySelector('.dc-pos')?.textContent }));
+  check('the time bar goes into the second part at the right moment (9 s = 3 s into part 2)', /seg-002\.webm$/.test(second.src ?? '') && second.t >= 3 && second.t < 6 && /^0:(09|1[0-1]) \/ 0:12$/.test(second.pos ?? ''), second);
+  // To the end: part 2 plays out; earlier, part 1 ran on into part 2 by itself.
+  await page.evaluate(() => {
+    const bar = document.querySelector('.dc-bar');
+    bar.value = '4500';
+    bar.dispatchEvent(new Event('input'));
+    bar.dispatchEvent(new Event('change'));
+  });
+  await page.waitForFunction(() => /seg-001\.webm$/.test(document.querySelector('.dc-video')?.getAttribute('src') ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /seg-002\.webm$/.test(document.querySelector('.dc-video')?.getAttribute('src') ?? '') && document.querySelector('.dc-video').currentTime > 0.3, null, { timeout: 8000 }).catch(() => {});
+  const onward = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, paused: document.querySelector('.dc-video')?.paused }));
+  check('at the end of a part the next one plays on by itself', /seg-002\.webm$/.test(onward.src ?? '') && onward.t > 0.3 && !onward.paused, onward);
+  // A tap on the track goes to that moment (the car's spot 2 s in).
+  await page.evaluate(() => document.querySelector('.dc-video').pause());
+  const before = await page.evaluate(() => document.querySelector('.dc-video').currentTime);
+  // The car marker shows where the track is on screen: tap the track 40 px behind the car (about 2 s earlier).
+  const carNow = await carAt();
+  await page.mouse.click(carNow[0] - 40, carNow[1]);
+  await sleep(1200);
+  const tapped = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, pos: document.querySelector('.dc-pos')?.textContent, follow: document.querySelector('.dc-follow-box')?.checked }));
+  check('a tap on the track goes to the moment the car was there (and stops following)', tapped.follow === false && (tapped.src !== undefined) && Math.abs((tapped.t ?? 0) - before) > 0.2, { before, tapped });
+  await page.screenshot({ path: join(OUT, '6-replay-moved.png') });
+  await page.click('.dc-close');
+  await sleep(300);
+  check('closing the replay leaves the app as it was', (await page.evaluate(() => !document.querySelector('.dc-replay'))) && errors.length === 0, errors.slice(0, 3));
+
+  // Delete: two taps.
+  await page.evaluate(() => void window.__app.openRecordings());
+  await page.waitForSelector('dialog.dc-dlg[open] .dc-row', { timeout: 5000 });
+  await page.click('.dc-row button[data-act="delete"]');
+  const armedDel = await page.evaluate(() => document.querySelector('.dc-row button[data-act="delete"]')?.textContent);
+  await page.click('.dc-row button[data-act="delete"]');
+  await page.waitForFunction(() => document.querySelector('.dc-empty'), null, { timeout: 4000 }).catch(() => {});
+  check('Delete takes two taps, then the drive is gone from the list', armedDel === 'Tap again to delete' && (await calls()).includes(`remove ${ID}`) && (await page.evaluate(() => !!document.querySelector('.dc-empty'))), { armedDel, calls: await calls() });
+
+  check('no page errors', errors.length === 0, errors.slice(0, 3));
+  await ctx.close();
+
+  /* ------------------------------------------------ automatic, and off */
+  {
+    const w = await open(browser, { driveCam: 'auto' });
+    await w.page.waitForFunction(() => window.__driveCamFake.calls.length > 0, null, { timeout: 6000 }).catch(() => {});
+    const c = await w.page.evaluate(() => ({ calls: window.__driveCamFake.calls.slice(), asked: !!document.querySelector('dialog.dc-ask'), chip: !document.querySelector('.rec-chip').hidden }));
+    check('automatically: it records from the start of the drive without asking', JSON.stringify(c.calls) === JSON.stringify(['start 720p']) && !c.asked && c.chip, c);
+    await w.ctx.close();
+  }
+  {
+    const w = await open(browser, { driveCam: 'off' });
+    await sleep(2000);
+    const c = await w.page.evaluate(() => ({ calls: window.__driveCamFake.calls.slice(), asked: !!document.querySelector('dialog.dc-ask'), btn: document.querySelector('.dc-btn')?.hidden }));
+    check('off: no question, no recording, no camera button', c.calls.length === 0 && !c.asked && c.btn === true, c);
+    await w.ctx.close();
+  }
+
+  await browser.close();
+  fs.writeFileSync(join(OUT, 'results.json'), JSON.stringify({ results }, null, 1));
+  const failed = results.filter((r) => !r.ok);
+  console.log(`${results.length - failed.length}/${results.length} passed`);
+  process.exit(failed.length ? 1 : 0);
+})();

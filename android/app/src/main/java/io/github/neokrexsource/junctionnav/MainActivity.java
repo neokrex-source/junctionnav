@@ -16,9 +16,12 @@ public class MainActivity extends BridgeActivity {
         // links open in this app (MapsLinksPlugin).
         registerPlugin(MapsPlacePlugin.class);
         registerPlugin(MapsLinksPlugin.class);
+        // The drive camera: recording (DriveCamService), and its recordings served to the page.
+        registerPlugin(DriveCamPlugin.class);
         // Before the bridge starts: it takes the launch link from the intent.
         setIntent(asLink(getIntent()));
         super.onCreate(savedInstanceState);
+        if (bridge != null) bridge.setWebViewClient(new DriveCamWebClient(bridge, this));
     }
 
     @Override

@@ -317,7 +317,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return { said: window.__said, spans: window.__spans };
   });
   check('voice: the second plaza on the exit ramp too', said.some((t) => /Plaza Tol Jalan Kuching|Toll plaza ahead/.test(t) && /Touch n Go/.test(t)), said);
-  check('voice: which lane to move into before the turn', said.some((t) => /turn right onto Jalan Kuching\. Move into the right lane\.$/.test(t)), said);
+  check('voice: the turn and how far, no lane words', said.some((t) => /^In \d+ metres, turn right onto Jalan Kuching\.?$/.test(t)) && !said.some((t) => /lane/i.test(t)), said);
   check('voice: plaza reminders are not repeated', said.filter((t) => /Plaza Tol Jalan Duta in/.test(t)).length === 1, said);
   const spanIn = (a, b) => spans.filter(([x]) => x >= a && x <= b).map(([, v]) => v);
   const between = spanIn(4300, 5500);

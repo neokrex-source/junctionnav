@@ -107,6 +107,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- The drive camera (DriveCamService): records on with the screen off or another app in front. -->
+        <service
+            android:name=".DriveCamService"
+            android:exported="false"
+            android:foregroundServiceType="camera|location" />
     </application>
 
     <!-- Permissions -->
@@ -115,5 +121,12 @@
     <!-- GPS for navigation: the WebView asks for it when the app first needs your position. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- The drive camera: the back camera, recording on in a foreground service with its GPS track. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 </manifest>

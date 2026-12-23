@@ -367,6 +367,7 @@ describe('turn guidance', () => {
     const r = road(2000, [{ m: 1200, type: 'turn', modifier: 'right' }], 12);
     const eng = new NavEngine();
     eng.setRoute(r, []);
+    eng.laneVoice = true;
     const turn = drive(eng, r, 12).filter(({ pr }) => pr.kind === 'maneuver' && pr.step.index === 1);
     expect(turn.map(({ pr }) => [pr.distance, pr.side])).toEqual([
       [500, 'right'],
@@ -414,7 +415,8 @@ describe('turn guidance', () => {
     expect(second[0].s).toBeGreaterThanOrEqual(700);
     expect(second[0].s).toBeLessThan(740);
     expect(second[0].pr.distance).toBeGreaterThan(200);
-    expect(second[0].pr.side).toBe('right');
+    // No lane words in the app's voice: the side comes only with lane speech on.
+    expect(second[0].pr.side).toBeUndefined();
     expect(spokenInstruction(second[0].pr.step, second[0].pr.distance, 'en', 'metric')).toMatch(/^In (200|250) metres, turn right onto Jalan 2$/);
     expect(second[1].pr.distance).toBeNull();
   });

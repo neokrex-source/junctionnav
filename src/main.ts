@@ -66,6 +66,9 @@ import { AUTH_REQUIRED, createAuthProvider, SUPABASE, type AuthProvider, type So
 import { AuthScreen } from './ui/authScreen';
 import { hideSplash, SPLASH_MIN_MS } from './ui/splash';
 import { openDrives } from './ui/drivesDialog';
+import { DriveCamController } from './drivecam/controller';
+import { formatClock, type DriveCamState } from './drivecam/types';
+import { driveCam } from './native/driveCam';
 import { driveQuery, KL_DRIVES, type TestDrive } from './sim/drives';
 import { TestRun, type CheckId } from './sim/testRun';
 import { showTestResult, TestCard, type CheckFix } from './ui/testCard';
@@ -206,6 +209,7 @@ const ICON = {
   volume: svg(`<path fill="currentColor" d="M4 9v6h4l5 4V5L8 9z"/><path ${S} d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>`),
   mute: svg(`<path fill="currentColor" d="M4 9v6h4l5 4V5L8 9z"/><path ${S} d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>`),
   overview: svg(`<path ${S} d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>`),
+  videocam: svg(`<rect ${S} x="2.5" y="6.5" width="13" height="11" rx="2"/><path ${S} d="m15.5 10.5 6-3.5v10l-6-3.5z"/>`),
   recenter: svg(`<circle ${S} cx="12" cy="12" r="7"/><path ${S} d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>`),
   dot: '<span class="dot" aria-hidden="true"></span>',
   traffic: jamSvg(),
@@ -478,6 +482,10 @@ class App {
   /** Which refresh melody plays next (they take turns). */
   private melodyN = 0;
   private navSimulated = false;
+  /** The drive camera (Android app), or null. */
+  camCtl: DriveCamController | null = null;
+  private recArmed = 0;
+  private recTimer = 0;
   private lastSayAt = 0;
   private deckLoad: Promise<TalkDeck> | null = null;
   /** The next rest area found for a reminder (kept a few minutes). */
@@ -578,6 +586,10 @@ class App {
     trafficCard: h('div', { class: 'traffic-card card', hidden: true, role: 'status', 'aria-live': 'polite' }),
     tollChip: h('div', { class: 'toll-chip card', hidden: true, role: 'status' }),
     camChip: h('div', { class: 'cam-chip card', hidden: true, role: 'status' }),
+    /** The drive camera recording: a red REC pill with the time; two taps stop it. */
+    recChip: h('button', { class: 'rec-chip card', type: 'button', hidden: true, 'aria-live': 'polite' }) as HTMLButtonElement,
+    /** The drive camera's button beside the voice button. */
+    dcBtn: h('button', { class: 'icon-btn dc-btn', type: 'button', hidden: true, 'aria-label': 'Start the drive camera' }) as HTMLButtonElement,
     alertChip: h('div', { class: 'alert-chip card', hidden: true, role: 'status' }),
     rrCard: h('div', { class: 'rr-card card', hidden: true, role: 'status' }),
     pretrip: h('div', { class: 'pretrip card', hidden: true, role: 'status' }),
@@ -1008,6 +1020,7 @@ class App {
     this.buildTopbar();
     this.buildNav();
     e.app.append(e.sheet);
+    void this.setUpDriveCam();
     this.applyLang();
     new ResizeObserver(() => {
       document.documentElement.style.setProperty('--topbar-h', `${Math.round(e.topbar.getBoundingClientRect().height)}px`);
@@ -2534,7 +2547,7 @@ class App {
       if (cand && this.panel.visible) this.showJunction(cand, true);
       this.testCard.refresh();
     };
-    if (id === 'lanes' && st.laneAlerts === 'off') return { label: 'Turn on lane alerts', run: () => apply({ laneAlerts: 'gps' }) };
+    if (id === 'lanes' && st.laneAlerts === 'off') return { label: 'Turn on the lane guide', run: () => apply({ laneAlerts: 'gps' }) };
     if ((id === 'tunnelSign' || id === 'dr') && !st.tunnelAlerts) return { label: 'Turn on tunnel alerts', run: () => apply({ tunnelAlerts: true }) };
     return null;
   }
@@ -3102,6 +3115,22 @@ class App {
     find.addEventListener('click', () => this.toggleNavOverlay('search'));
     const end = h('button', { class: 'icon-btn danger', type: 'button', 'aria-label': 'End navigation', html: ICON.close });
     end.addEventListener('click', () => this.endNav());
+    e.dcBtn.innerHTML = ICON.videocam;
+    e.dcBtn.addEventListener('click', () => void this.camCtl?.toggle());
+    e.recChip.addEventListener('click', () => {
+      // Two taps stop it: a stray touch while driving does not.
+      if (!this.recArmed) {
+        this.recArmed = window.setTimeout(() => {
+          this.recArmed = 0;
+          this.paintRec();
+        }, 4000);
+        this.paintRec();
+        return;
+      }
+      window.clearTimeout(this.recArmed);
+      this.recArmed = 0;
+      void this.camCtl?.toggle();
+    });
     e.mute.addEventListener('click', () => {
       this.settings.voice = !this.settings.voice;
       saveSettings(this.settings);
@@ -3118,7 +3147,7 @@ class App {
     e.trafficCard.addEventListener('click', () => this.toggleNavOverlay('traffic'));
     e.foot.append(
       // The simulator bar sits in the same column, so the traffic cards stay clear of it.
-      h('div', { class: 'nav-stack' }, e.pretrip, e.restCard, e.faster, e.trafficCard, e.trafficChip, e.alertChip, e.rrCard, e.camChip, e.tollChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.mute, overview, end))),
+      h('div', { class: 'nav-stack' }, e.pretrip, e.restCard, e.faster, e.trafficCard, e.trafficChip, e.alertChip, e.rrCard, e.camChip, e.tollChip, e.recChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.dcBtn, e.mute, overview, end))),
       e.speed,
     );
     // Recenter: back to the car when the map was moved; when already following, steps the scale
@@ -3217,7 +3246,8 @@ class App {
    * sends the app to the background while navigating (guidance keeps going), else it exits.
    */
   handleBack(): 'handled' | 'minimize' | 'exit' {
-    const dlg = document.querySelector<HTMLDialogElement>('dialog[open]');
+    // The one on top: dialogs opened from a dialog come later in the page.
+    const dlg = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
     if (dlg) {
       dlg.close('cancel');
       return 'handled';
@@ -3435,15 +3465,16 @@ class App {
       case 'arrived':
         return this.persona.butler ? this.persona.arrived(pr.side) : arrivalSpeech(this.L, pr.side);
       default: {
-        // A fork says which one ("take the right fork") and, ahead of it, its lanes from the left.
-        const fork = forkSpeech(pr.step, pr.distance, this.L, units);
+        // The turn and how far: "In 500 metres, take the right fork toward Ipoh". A fork says which
+        // one; the lanes are on the banner, not in the voice (unless lane speech is turned on).
+        const laneVoice = this.engine.laneVoice;
+        const fork = forkSpeech(pr.step, pr.distance, this.L, units, laneVoice);
         const base = fork ?? spokenInstruction(pr.step, pr.distance, this.L, units);
         if (pr.distance == null) return base;
-        if (fork) return this.persona.maneuver(!forkInfo(pr.step)?.lanes && pr.side ? joinSpeech(fork, turnSidePhrase(pr.side, this.L), this.L) : fork, pr.key, false);
-        // The heads-up carries the lane to be in: from the lane data, or the turn's side without it.
+        if (fork) return this.persona.maneuver(laneVoice && !forkInfo(pr.step)?.lanes && pr.side ? joinSpeech(fork, turnSidePhrase(pr.side, this.L), this.L) : fork, pr.key, false);
         let text = base;
-        if (pr.lane && pr.lane.status !== 'ok') text = joinSpeech(base, lanePhrase('hint', pr.lane, this.L, units), this.L);
-        else if (pr.side) text = joinSpeech(base, turnSidePhrase(pr.side, this.L), this.L);
+        if (laneVoice && pr.lane && pr.lane.status !== 'ok') text = joinSpeech(base, lanePhrase('hint', pr.lane, this.L, units), this.L);
+        else if (laneVoice && pr.side) text = joinSpeech(base, turnSidePhrase(pr.side, this.L), this.L);
         return this.persona.maneuver(text, pr.key, false);
       }
     }
@@ -3451,7 +3482,7 @@ class App {
 
   /** A maneuver as said: a fork names which one (and its lanes ahead of it), the rest as the router has it. */
   private instruction(step: Step, distance: number | null): string {
-    return forkSpeech(step, distance, this.L, this.settings.units) ?? spokenInstruction(step, distance, this.L, this.settings.units);
+    return forkSpeech(step, distance, this.L, this.settings.units, this.engine.laneVoice) ?? spokenInstruction(step, distance, this.L, this.settings.units);
   }
 
   /** What to have ready at a plaza: Touch 'n Go in Malaysia (and the demo), ETC in Japan. */
@@ -3665,6 +3696,8 @@ class App {
     this.routeSaid = { text: '', at: null, time: 0 };
     this.navDest = route.geometry[route.geometry.length - 1];
     this.trip.stops = this.trip.stops.filter((p): p is Place => !!p);
+    // The drive camera: asked, or recording, as Settings say (after the drive has started).
+    window.setTimeout(() => void this.camCtl?.driveStarted(simulate), 600);
     // The other routes from planning are the first alternatives; they are refreshed on the way.
     this.traffic.setRoute(route, 0);
     this.setAlts(distinctAlternatives(route, this.routes.filter((_, i) => i !== this.selected)));
@@ -3904,6 +3937,7 @@ class App {
 
   private onRestStart(rest: Resting) {
     this.paintRest(rest);
+    this.camCtl?.restStarted();
     this.el.pretrip.hidden = true;
     if (this.settings.voice) this.say(this.persona.restStart(rest.place?.kind ?? null), false, true);
   }
@@ -3914,6 +3948,7 @@ class App {
    */
   private onRestEnd(duration: number, p: Progress, prompts: Prompt[]) {
     this.paintRest(null);
+    this.camCtl?.restEnded();
     if (duration < 45_000) return;
     const hello = this.persona.resume();
     if (!p.onRoute) {
@@ -4030,8 +4065,76 @@ class App {
     }
   }
 
+  /** The drive camera's recordings, to play beside the map, save or delete. */
+  private async openRecordings() {
+    const c = this.camCtl;
+    if (!c) return;
+    const m = await import('./ui/driveReplay');
+    await m.openRecordings({ api: c.api, style: () => this.map.map.getStyle(), units: () => this.settings.units });
+  }
+
+  /** The drive camera, where the app has one (Android), or the browser checks' stand-in. */
+  private async setUpDriveCam() {
+    const api = await driveCam().catch(() => null);
+    if (!api) return;
+    this.camCtl = new DriveCamController(api, {
+      mode: () => this.settings.driveCam,
+      quality: () => this.settings.driveCamQuality,
+      ask: (q) => this.askDriveCam(q),
+      note: (text, ms) => toast(text, ms ?? 5000),
+      paint: () => this.paintRec(),
+    });
+    this.paintRec();
+  }
+
+  /** The camera button (shown while driving with the drive camera on), and the REC chip while it records. */
+  private paintRec(_s?: DriveCamState) {
+    const e = this.el;
+    const c = this.camCtl;
+    const st = c?.state;
+    const on = !!st?.recording;
+    e.dcBtn.hidden = !c || this.settings.driveCam === 'off';
+    e.dcBtn.classList.toggle('is-recording', on);
+    e.dcBtn.setAttribute('aria-label', on ? 'Stop the drive camera' : 'Start the drive camera');
+    e.recChip.hidden = !on;
+    window.clearInterval(this.recTimer);
+    if (!on) {
+      this.recArmed = 0;
+      return;
+    }
+    const paint = () => {
+      const ms = st?.startedAt ? Date.now() - st.startedAt : (st?.elapsedMs ?? 0);
+      e.recChip.replaceChildren(h('span', { class: 'rec-dot', 'aria-hidden': 'true' }), this.recArmed ? 'Tap again to stop' : `REC ${formatClock(ms)}`);
+      e.recChip.classList.toggle('is-armed', !!this.recArmed);
+      e.recChip.setAttribute('aria-label', this.recArmed ? 'Tap again to stop recording' : `Drive camera recording, ${formatClock(ms)}`);
+    };
+    paint();
+    this.recTimer = window.setInterval(paint, 1000);
+  }
+
+  /** The drive camera's question, while the car stands; unanswered in time counts as no. */
+  private askDriveCam(q: { title: string; text: string; yes: string; no: string; timeoutMs: number }): Promise<boolean | null> {
+    return new Promise((resolve) => {
+      let answer: boolean | null = null;
+      const yes = h('button', { value: 'yes', class: 'btn btn-primary', type: 'submit' }, q.yes);
+      const no = h('button', { value: 'no', class: 'btn btn-ghost', type: 'submit' }, q.no);
+      const form = h('form', { method: 'dialog' }, h('h2', {}, q.title), h('p', { class: 'hint' }, q.text), h('menu', {}, no, yes));
+      const dlg = h('dialog', { class: 'settings dc-ask', 'aria-label': q.title }, form) as HTMLDialogElement;
+      document.body.append(dlg);
+      const timer = window.setTimeout(() => dlg.close(), q.timeoutMs);
+      dlg.addEventListener('close', () => {
+        window.clearTimeout(timer);
+        answer = dlg.returnValue === 'yes' ? true : dlg.returnValue === 'no' ? false : null;
+        dlg.remove();
+        resolve(answer);
+      });
+      dlg.showModal();
+    });
+  }
+
   private endNav() {
     this.pendingSwap = null;
+    this.camCtl?.driveEnded();
     this.predrive = 0;
     this.predriveHeldSim = false;
     this.rest.reset();
@@ -5754,6 +5857,12 @@ class App {
       pins: { count: this.pins.pins.length, clear: () => this.pins.clear() },
       talk: { sample: (topics, lang) => void this.sampleTalk(topics, lang) },
       melody: { play: () => this.sampleMelody() },
+      driveCam: this.camCtl
+        ? {
+            space: (q) => this.camCtl!.api.space({ quality: q }),
+            recordings: () => void this.openRecordings(),
+          }
+        : undefined,
       mapsLinks: NATIVE
         ? {
             state: () => import('./native/links').then((m) => m.mapsLinksState()),
@@ -5792,6 +5901,7 @@ class App {
     if (this.view === 'nav') this.map.setTolls(next.tollAlerts ? this.tolls.plazas.map((p) => p.at) : []);
     const prev = this.settings;
     this.settings = next;
+    this.paintRec();
     saveSettings(next);
     this.syncSpeedSettings();
     this.syncAlertSettings();

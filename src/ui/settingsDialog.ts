@@ -2,6 +2,7 @@ import { SIGN_THEMES } from '../junction/signs';
 import { STYLES } from '../map/styles';
 import { TomTomMap } from '../map/tomtomMap';
 import type { OfflineStore } from '../offline/store';
+import { DRIVE_CAM_MODES, formatBytes, formatSpan, needBytes, QUALITY_LABEL, type DriveCamSpace } from '../drivecam/types';
 import { BUILT_IN_GOOGLE_KEY, BUILT_IN_TOMTOM_KEY, BUILT_IN_TRIPADVISOR_KEY, DEFAULTS, REFRESH_MINUTES, type Settings } from '../state/settings';
 import { TomTomTraffic } from '../traffic/tomtom';
 import { TomTomRouter } from '../tomtom/routing';
@@ -68,6 +69,8 @@ export interface SettingsOptions {
   melody?: { play: () => void };
   /** Android: whether Google Maps links open in this app, and Android's pages to choose that. */
   mapsLinks?: { state: () => Promise<MapsLinksState>; open: (app: 'self' | 'googleMaps') => void };
+  /** The drive camera, in the Android app: the space three hours take, and the recordings. */
+  driveCam?: { space: (q: Settings['driveCamQuality']) => Promise<DriveCamSpace>; recordings: () => void };
   /** The voices this phone or browser can speak with, and a sample in one of them. */
   voices?: {
     list: () => Promise<VoiceInfo[]>;
@@ -278,8 +281,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         .finally(() => (voiceTest.disabled = false));
     });
     const laneAlerts = select('laneAlerts', current.laneAlerts, [
-      ['gps', 'Early lane advice + GPS lane check'],
-      ['advice', 'Early lane advice only'],
+      ['gps', 'Lanes to be in + GPS lane check'],
+      ['advice', 'Lanes to be in only'],
       ['off', 'Off'],
     ]);
     const tunnels = h('input', { id: 'tunnelAlerts', type: 'checkbox' }) as HTMLInputElement;
@@ -618,7 +621,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ),
     );
     syncVoiceRows();
-    const laneGrp = grp('Lane alerts', laneAlerts, 'Says which lane to be in before exits, entrances, junctions and turns ("Move into the right lane" with the first notice of a turn when the map has no lane detail). The GPS check warns again only when your position clearly puts you outside those lanes; phone GPS is accurate to a few metres, so it stays cautious.');
+    const laneGrp = grp('Lane guide', laneAlerts, 'Shows on the instruction board which lanes to be in before exits, entrances, junctions and turns. The GPS check marks the board when your position clearly puts you outside those lanes; phone GPS is accurate to a few metres, so it stays cautious. The voice says only the turn and how far ("In 500 metres, keep left"), never the lanes.');
     const offlineGrp = opts.pack
       ? h(
           'div',
@@ -683,6 +686,51 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         'div',
         { class: 'hint' },
         'The driving clock runs while navigating; a stop of 15 minutes or more counts as a break. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time. With talk on, it tells jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now). On highways, a short melody plays every 15 minutes of driving, or as often as you choose, to keep you fresh: in a quiet moment between the guidance, a different tune each time; a break or 5 minutes off the highway starts its count again. The tiredness check compares each minute of highway driving with your own first minutes on that drive: drifting in the lane, weaving and an unsteady speed. GPS is not a lane sensor, so treat it as an extra, and stop when you feel tired.',
+      ),
+    );
+    // The drive camera: when it records, its quality (and so the space three hours take), the recordings.
+    const driveCam = select('driveCam', current.driveCam, DRIVE_CAM_MODES);
+    const camQuality = select(
+      'driveCamQuality',
+      current.driveCamQuality,
+      (['480p', '720p', '1080p'] as const).map((q) => [q, `${QUALITY_LABEL[q]}: ${formatBytes(needBytes(q))} for 3 hours`] as [string, string]),
+    );
+    const camSpace = h('div', { class: 'hint', id: 'drivecam-space' }, '');
+    const camRecordings = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Recordings') as HTMLButtonElement;
+    if (!opts.driveCam) {
+      driveCam.disabled = true;
+      camQuality.disabled = true;
+    }
+    const paintSpace = () => {
+      if (!opts.driveCam) return;
+      const q = camQuality.value as Settings['driveCamQuality'];
+      opts.driveCam
+        .space(q)
+        .then((sp) => {
+          const need = sp.reserve + sp.slack;
+          camSpace.textContent = `Kept now: ${formatSpan(sp.storedMs)} of 3 h (${formatBytes(sp.stored)}). ${QUALITY_LABEL[q]} sets aside ${formatBytes(sp.reserve)} more before recording; ${formatBytes(sp.free)} is free${sp.fits ? '.' : `: not enough, ${formatBytes(need)} is needed. Free up space or choose a lower quality.`}`;
+          camSpace.classList.toggle('is-warn', !sp.fits);
+        })
+        .catch(() => (camSpace.textContent = ''));
+    };
+    camQuality.addEventListener('change', paintSpace);
+    camRecordings.addEventListener('click', () => opts.driveCam?.recordings());
+    paintSpace();
+    const camGrp = h(
+      'div',
+      { class: 'grp', id: 'drivecam-grp' },
+      h('label', { for: 'driveCam' }, 'Drive camera'),
+      driveCam,
+      h('label', { for: 'driveCamQuality', class: 'sub-label' }, 'Video quality'),
+      camQuality,
+      camSpace,
+      opts.driveCam ? h('div', { class: 'off-actions' }, camRecordings) : null,
+      h(
+        'div',
+        { class: 'hint' },
+        opts.driveCam
+          ? 'Films the road through the back camera while you drive, with your position on the map at every moment, so a replay shows the video beside the map with the car where it was. Ask: a question as each drive starts, and during a break of 2 minutes or more, before you drive on (recording pauses for breaks). Automatically: it records from the start of each drive and carries on after breaks by itself. The camera button on the driving screen starts or stops it any time. Up to 3 hours are kept, the oldest going first; before it records, the space for 3 hours at the chosen quality is set aside, and it does not start without it. No sound is recorded.'
+          : 'The drive camera works in the Android app.',
       ),
     );
     const surroundGrp = h(
@@ -834,7 +882,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
           travelGrp,
         ],
       },
-      { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
+      { id: 'drive', label: 'Drive', items: [voiceGrp, alertGrp, laneGrp, camGrp, speedGrp, tollGrp, closeUpGrp, grp('Junction view size', jvSize), surroundGrp, elevationGrp, tunnelGrp] },
       { id: 'traffic', label: 'Traffic', items: [traffic] },
       { id: 'downloads', label: 'Downloads', items: [offlineGrp, places?.el, pack?.el] },
       { id: 'app', label: 'App', items: [accountEl, h('div', { class: 'row' }, grp('Language', lang), grp('Units', units)), appVersion, mapsLinksGrp, androidApp, servers, about] },
@@ -932,6 +980,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         jvHills: hills.checked,
         jvMapGround: mapGround.checked,
         laneAlerts: laneAlerts.value as Settings['laneAlerts'],
+        driveCam: opts.driveCam ? (driveCam.value as Settings['driveCam']) : current.driveCam,
+        driveCamQuality: opts.driveCam ? (camQuality.value as Settings['driveCamQuality']) : current.driveCamQuality,
         tunnelAlerts: tunnels.checked,
         tollAlerts: tolls.checked,
         tollVoice: tollVoice.value as Settings['tollVoice'],

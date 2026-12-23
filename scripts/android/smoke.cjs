@@ -604,6 +604,119 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     check('website mode', false, String(e?.message ?? e).slice(0, 400));
   }
 
+  // The drive camera, with the emulator's back camera (its virtual scene) and moving GPS fixes:
+  // the space for 3 hours set aside first (really allocated, not a sparse file), recording in a
+  // foreground service, each moment's position in the track, the parts served in byte ranges to
+  // the player, the replay, the back button, and the space given back.
+  try {
+    for (const p of ['CAMERA', 'POST_NOTIFICATIONS']) await device.shell(`pm grant ${PKG} android.permission.${p}`).catch(() => {});
+    await device.shell(`am start -n ${PKG}/.MainActivity`);
+    await sleep(1000);
+    const dc = (fn, arg) =>
+      page.evaluate(
+        ([fn, arg]) =>
+          window.Capacitor.Plugins.DriveCam[fn](arg).then(
+            (r) => ({ ok: true, r }),
+            (e) => ({ ok: false, code: e.code, message: e.message, data: e.data }),
+          ),
+        [fn, arg ?? {}],
+      );
+    const dir = `/sdcard/Android/data/${PKG}/files/drivecam`;
+    const reserve = async () => {
+      const t = (await device.shell(`stat -c %s ${dir}/.reserve 2>/dev/null; du -k ${dir}/.reserve 2>/dev/null`)).toString().trim().split(/\s+/);
+      return t.length >= 2 ? { size: Number(t[0]), allocated: Number(t[1]) * 1024 } : null;
+    };
+    const space = await dc('space', { quality: '480p' });
+    report.info.driveCamSpace = space;
+    check('drive camera: works out the space 3 hours take (480p, about 2.1 GB) and what is free', space.ok && space.r.need > 2.0e9 && space.r.need < 2.2e9 && space.r.free > 0, space.ok ? { need: space.r.need, free: space.r.free, fits: space.r.fits } : space);
+    const started = await dc('start', { quality: '480p' });
+    report.info.driveCamStart = started;
+    await sleep(1500);
+    const held = await reserve();
+    check('drive camera: the space for 3 hours is set aside before recording (allocated on disk)', started.ok && started.r.reserved === true && held && held.allocated > 1.9e9, { started: started.ok ? { reserved: started.r.reserved } : started, held });
+    // About 20 seconds of driving east, a fix a second.
+    for (let i = 0; i < 20; i++) {
+      try {
+        adb('emu', 'geo', 'fix', String(KL[0] + i * 0.00014), String(KL[1]));
+      } catch {
+        /* the next one */
+      }
+      await sleep(1000);
+    }
+    const mid = await dc('status');
+    const svc = (await device.shell(`dumpsys activity services ${PKG}/.DriveCamService`)).toString();
+    report.info.driveCamService = svc.match(/isForeground=\w+.*|foregroundServiceType=\S+/g)?.slice(0, 3);
+    await shot('7-drive-camera-recording');
+    check('drive camera: records in a foreground service (keeps going with the screen off)', mid.ok && mid.r.recording === true && mid.r.elapsedMs > 10_000 && /isForeground=true/.test(svc), { status: mid.ok ? mid.r : mid, service: report.info.driveCamService });
+    await dc('stop');
+    await page.waitForFunction(() => window.Capacitor.Plugins.DriveCam.status().then((s) => !s.recording), null, { timeout: 20_000, polling: 500 }).catch(() => {});
+    await sleep(800);
+    const after = await reserve();
+    check('drive camera: the space set aside is given back when it stops', after === null, after);
+    const list = await dc('list');
+    const drive = list.ok ? list.r.drives[0] : null;
+    report.info.driveCamDrive = drive && { id: drive.id, durationMs: drive.durationMs, bytes: drive.bytes, segments: drive.segments.length, error: mid.r?.error };
+    check('drive camera: the drive is kept, with its length and size', !!drive && drive.segments.length >= 1 && drive.bytes > 50_000 && drive.durationMs > 15_000 && drive.durationMs < 40_000, report.info.driveCamDrive ?? list);
+    if (drive) {
+      const served = await page.evaluate(async (d) => {
+        const out = {};
+        const track = await fetch(d.track, { cache: 'no-store' }).then((r) => r.text());
+        const pts = track.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+        out.points = pts.length;
+        out.east = pts.length > 1 ? pts.at(-1).lng - pts[0].lng : 0;
+        out.timed = pts.every((p, i) => i === 0 || p.t >= pts[i - 1].t);
+        const part = await fetch(d.segments[0].url, { headers: { Range: 'bytes=0-99' } });
+        out.range = { status: part.status, contentRange: part.headers.get('content-range'), length: (await part.arrayBuffer()).byteLength };
+        const v = document.createElement('video');
+        v.muted = true;
+        v.preload = 'auto';
+        v.src = d.segments[0].url;
+        await new Promise((res, rej) => {
+          v.onloadedmetadata = res;
+          v.onerror = () => rej(new Error(`video error ${v.error?.code}`));
+          setTimeout(() => rej(new Error('no metadata in 20 s')), 20_000);
+        }).catch((e) => (out.videoError = e.message));
+        out.video = { duration: v.duration, width: v.videoWidth, height: v.videoHeight };
+        if (v.duration > 5) {
+          v.currentTime = v.duration - 2;
+          await new Promise((res) => {
+            v.onseeked = res;
+            setTimeout(res, 10_000);
+          });
+          out.seekedTo = v.currentTime;
+        }
+        return out;
+      }, drive);
+      report.info.driveCamServed = served;
+      check('drive camera: each moment of the video has its position (the track follows the drive)', served.points >= 10 && served.east > 0.0015 && served.timed, served);
+      check('drive camera: the video plays in the app, and seeks (byte ranges from the app)', served.range.status === 206 && /^bytes 0-99\/\d+$/.test(served.range.contentRange ?? '') && served.range.length === 100 && served.video.duration > 10 && served.video.width >= 320 && served.seekedTo > served.video.duration - 3, served);
+      // The replay screen: video, map and car, then the back button closes it.
+      await page.evaluate(() => void window.__app.openRecordings());
+      await page.waitForSelector('dialog.dc-dlg[open] .dc-row', { timeout: 15_000 });
+      await page.click('.dc-row button[data-act="play"]');
+      await page.waitForFunction(() => document.querySelector('dialog.dc-replay[open] .dc-video')?.readyState >= 1, null, { timeout: 20_000 }).catch(() => {});
+      await page.click('.dc-play').catch(() => {});
+      await sleep(4000);
+      const rp = await page.evaluate(() => ({
+        open: !!document.querySelector('dialog.dc-replay[open]'),
+        t: document.querySelector('.dc-video')?.currentTime,
+        dist: document.querySelector('.dc-dist')?.textContent,
+        car: !!document.querySelector('.dc-car'),
+      }));
+      await shot('8-drive-replay');
+      await pressBack();
+      await sleep(1000);
+      rp.closedByBack = await page.evaluate(() => !document.querySelector('dialog.dc-replay'));
+      check('drive camera: the replay plays with the car on the map, and back closes it', rp.open && rp.t > 1 && /km/.test(rp.dist ?? '') && rp.car && rp.closedByBack, rp);
+      await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+      const gone = await dc('remove', { id: drive.id });
+      const left = await dc('list');
+      check('drive camera: a recording can be deleted', gone.ok && left.ok && !left.r.drives.some((x) => x.id === drive.id), { gone, left: left.ok ? left.r.drives.length : left });
+    }
+  } catch (e) {
+    check('drive camera', false, String(e?.message ?? e).slice(0, 400));
+  }
+
   const failed = Object.entries(report.checks).filter(([, c]) => !c.ok).map(([n]) => n);
   report.failed = failed;
   save();

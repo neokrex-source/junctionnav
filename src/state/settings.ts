@@ -52,6 +52,10 @@ export interface Settings {
   jvHills: boolean;
   /** Lane advice before exits, entrances, junctions and turns; 'gps' also checks the current lane. */
   laneAlerts: 'gps' | 'advice' | 'off';
+  /** The drive camera (Android app): off, ask before each drive, or record every drive. */
+  driveCam: 'off' | 'ask' | 'auto';
+  /** Its video quality, which sets the space three hours take. */
+  driveCamQuality: '480p' | '720p' | '1080p';
   /** Tunnel sign card and voice warning before tunnels. */
   tunnelAlerts: boolean;
   /** The toll plaza chip over the arrival time and the plazas on the map. */
@@ -159,6 +163,8 @@ export const DEFAULTS: Settings = {
   jvHills: true,
   jvMapGround: true,
   laneAlerts: 'gps',
+  driveCam: 'off',
+  driveCamQuality: '720p',
   tunnelAlerts: true,
   tollAlerts: true,
   tollVoice: 'full',
@@ -236,6 +242,8 @@ export function loadSettings(): Settings {
       if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];
       if (!['full', 'short', 'off'].includes(merged.tollVoice)) merged.tollVoice = DEFAULTS.tollVoice;
+      if (!['off', 'ask', 'auto'].includes(merged.driveCam)) merged.driveCam = DEFAULTS.driveCam;
+      if (!['480p', '720p', '1080p'].includes(merged.driveCamQuality)) merged.driveCamQuality = DEFAULTS.driveCamQuality;
       if (!REFRESH_MINUTES.includes(merged.refreshMelody)) merged.refreshMelody = DEFAULTS.refreshMelody;
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.
       if (saved.tollAlerts === false && saved.tollVoice === undefined) merged.tollVoice = 'off';

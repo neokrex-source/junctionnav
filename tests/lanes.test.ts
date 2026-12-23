@@ -12,11 +12,13 @@ const route = () => normalizeOsrm(structuredClone(demo.osrm), 'Demo')[0];
 const exitS = route().steps.find((s) => s.type === 'off ramp')!.s;
 
 /** Drives from `fromS` past the exit with the car held `offset` metres right of the road line, one fix a second. */
-function drive(offset: number, mode: LaneMode = 'gps', fromS = exitS - 1232, toS = exitS + 140, speed = 25) {
+function drive(offset: number, mode: LaneMode = 'gps', fromS = exitS - 1232, toS = exitS + 140, speed = 25, laneVoice = true) {
   const r = route();
   const eng = new NavEngine();
   eng.setRoute(r, []);
   eng.laneMode = mode;
+  // The lane speech logic (off in the app, where the voice says only the turn and how far).
+  eng.laneVoice = laneVoice;
   const prompts: Prompt[] = [];
   const states = [];
   let time = 1_000_000;
@@ -95,10 +97,19 @@ describe('lane advisor', () => {
     expect(lanePhrase('wrong', wrong[0].lane!, 'en', 'metric')).toBe("You're not in a lane for exit 114. Move 2 lanes to the left.");
   });
 
+  it('in the app the voice says only the turn and how far: no lane prompts, no lane hints, while the banner still has the lanes', () => {
+    const { prompts, states } = drive(LANE_W, 'gps', exitS - 1232, exitS + 140, 25, false);
+    expect(prompts.some((p) => p.kind === 'laneEarly' || p.kind === 'laneWrong' || p.kind === 'laneLate')).toBe(false);
+    expect(prompts.some((p) => p.side)).toBe(false);
+    expect(prompts.filter((p) => p.kind === 'maneuver').length).toBeGreaterThan(0);
+    expect(states.some((l) => l && l.status === 'wrong')).toBe(true);
+  });
+
   it('no wrong-lane warnings while the car stands (at a light, at a stop)', () => {
     const r = route();
     const eng = new NavEngine();
     eng.setRoute(r, []);
+    eng.laneVoice = true;
     const s = exitS - 700;
     const brg = r.line.bearingAt(s, 15);
     const at = destination(r.line.pointAt(s), brg + 90, LANE_W);

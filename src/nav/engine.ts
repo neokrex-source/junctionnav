@@ -127,6 +127,12 @@ export class NavEngine {
   private lastHeading = 0;
   private lastProgress: Progress | null = null;
   laneMode: LaneMode = 'gps';
+  /**
+   * Whether the voice speaks about lanes: "move into the left lane", the GPS check that you are
+   * outside the lanes for the turn, and lane hints after a turn. Off in the app: the voice says
+   * only the turn and how far, and the lanes are shown on the banner. Kept for the tests.
+   */
+  laneVoice = false;
   readonly tracker = new LaneTracker();
   private wrongSince = 0;
   private lastSpeech = 0;
@@ -365,7 +371,7 @@ export class NavEngine {
     if (out.some((x) => x.kind === 'arrived')) return out;
     if (!finalLeg) out.push(...this.maneuverPrompts(p));
     if (out.length) this.lastSpeech = this.now;
-    if (!finalLeg) out.push(...this.lanePrompts(p, out));
+    if (!finalLeg && this.laneVoice) out.push(...this.lanePrompts(p, out));
     out.push(...this.tunnelPrompts(p, out));
     out.push(...this.tollPrompts(p, out));
     out.push(...this.speedPrompts(p));
@@ -454,7 +460,7 @@ export class NavEngine {
     const sideKey = `${step.index}:side`;
     if (first && !this.announced.has(sideKey)) {
       this.announced.add(sideKey);
-      if (!first.lane && this.laneMode !== 'off') first.side = turnSide(step);
+      if (!first.lane && this.laneMode !== 'off' && this.laneVoice) first.side = turnSide(step);
     }
     const nowKey = `${step.index}:now`;
     if (!this.announced.has(nowKey) && p.distToNext <= nowDist) {

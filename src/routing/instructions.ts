@@ -957,7 +957,7 @@ function forkName(f: ForkInfo, lang: LangCode): string {
  * from the left ("In 1 kilometre, take the right fork toward Kuala Lumpur, in the 3rd and 4th
  * lanes from the left."). Null when the step is not a fork. "Now" prompts leave the lanes out.
  */
-export function forkSpeech(step: Step, distance: number | null, lang: LangCode, units: Units): string | null {
+export function forkSpeech(step: Step, distance: number | null, lang: LangCode, units: Units, withLanes = true): string | null {
   const f = forkInfo(step);
   if (!f) return null;
   const L = LANGS[lang];
@@ -965,7 +965,7 @@ export function forkSpeech(step: Step, distance: number | null, lang: LangCode, 
   const toward = dest.places.slice(0, 2).join(' / ') || dest.refs.slice(0, 2).join(' / ');
   const road = step.name || splitRefs(step.ref)[0] || '';
   const name = forkName(f, lang);
-  const lanes = distance != null && f.lanes ? lanesFromLeft(f.lanes, lang) : '';
+  const lanes = withLanes && distance != null && f.lanes ? lanesFromLeft(f.lanes, lang) : '';
   let text: string;
   const C = catalogOf(lang);
   if (C) {

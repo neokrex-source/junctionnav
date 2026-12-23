@@ -1907,3 +1907,103 @@ button { cursor: pointer; }
   /* Clear of the map buttons on the right. */
   .offline-ask { left: 12px; right: 66px; width: auto; transform: none; }
 }
+
+/* ------------------------------------------------------------------ drive camera */
+/* Recording: a red pill with the time; the first tap asks for a second to stop. */
+.rec-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font: 700 13.5px/1 var(--font-cond);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+/* Over the nav screen's own card and button colours. */
+.app[data-view="nav"] .rec-chip { background: #b91c1c; color: #fff; }
+.rec-chip.is-armed,
+.app[data-view="nav"] .rec-chip.is-armed { background: #fff; color: #b91c1c; box-shadow: inset 0 0 0 2px #b91c1c; }
+.rec-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: rec-blink 1.2s steps(2, start) infinite; }
+.rec-chip.is-armed .rec-dot { animation: none; }
+@keyframes rec-blink { to { visibility: hidden; } }
+.dc-btn.is-recording,
+:root .app .dc-btn.is-recording:not(.danger) { color: #fff; background: #b91c1c; }
+#drivecam-space.is-warn { color: var(--danger); }
+
+/* The question before a drive or after a break. */
+/* Only as tall as what it says (Settings keeps one height for its tabs). */
+dialog.settings.dc-ask { max-width: min(92vw, 420px); height: fit-content; }
+dialog.settings.dc-dlg { height: fit-content; }
+dialog.dc-ask form,
+dialog.dc-dlg form { padding: 18px 18px 14px; gap: 8px; overflow-y: auto; }
+dialog.dc-ask .hint,
+dialog.dc-dlg .hint { margin: 0; }
+dialog.dc-ask menu,
+dialog.dc-dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 8px 0 0; padding: 0; }
+dialog.dc-ask h2 { margin: 0 0 6px; }
+
+/* The recordings. */
+.dc-list { display: grid; gap: 8px; margin: 8px 0; }
+.dc-row { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.dc-row strong { display: flex; align-items: center; gap: 8px; }
+.dc-live { font: 700 11px/1 var(--font-cond); padding: 3px 6px; border-radius: 5px; background: #b91c1c; color: #fff; letter-spacing: 0.05em; }
+.dc-meta { color: var(--muted); font-size: 13px; }
+.dc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.dc-acts .btn { padding: 6px 12px; font-size: 13.5px; }
+.dc-del { color: var(--danger); }
+.dc-empty { color: var(--muted); }
+
+/* The replay: the video above, the map with the car below. */
+.dc-replay::backdrop { background: #0b0a10; }
+.dc-replay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.dc-replay[open] {
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  background: #0b0a10;
+  color: #fff;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.dc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
+.dc-info { display: grid; gap: 2px; min-width: 0; }
+.dc-info strong { font-size: 15px; }
+.dc-dist { color: #c4bdd3; font-size: 12.5px; }
+.dc-close { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.dc-stage { background: #000; display: grid; place-items: center; }
+.dc-video { width: 100%; max-height: 42vh; aspect-ratio: 16 / 9; background: #000; object-fit: contain; display: block; }
+.dc-ctrls { display: flex; align-items: center; gap: 12px; padding: 8px 12px 0; }
+.dc-play { min-width: 74px; background: #fff; color: #0b0a10; }
+.dc-times { display: flex; flex-wrap: wrap; gap: 4px 12px; flex: 1; font: 600 14px/1.2 var(--font-cond); font-variant-numeric: tabular-nums; }
+.dc-speed { color: #fdba74; }
+.dc-pos { color: #c4bdd3; }
+.dc-follow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #e9e5f2; }
+.dc-bar { width: calc(100% - 24px); margin: 6px 12px 8px; accent-color: #ea580c; }
+.dc-map { position: relative; min-height: 180px; }
+.dc-car { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+.dc-car.is-stale { opacity: 0.5; }
+@media (orientation: landscape) and (min-width: 700px) {
+  .dc-replay[open] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; }
+  .dc-top { grid-column: 1 / -1; }
+  .dc-stage { grid-column: 1; grid-row: 2; }
+  .dc-ctrls { grid-column: 1; grid-row: 3; }
+  .dc-bar { grid-column: 1; grid-row: 4; align-self: start; }
+  .dc-map { grid-column: 2; grid-row: 2 / span 3; }
+  .dc-video { max-height: 70vh; }
+}
