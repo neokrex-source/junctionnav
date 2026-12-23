@@ -194,68 +194,20 @@ export function restGuideWords(lang: LangCode): { stop: string; side: Record<'le
   };
 }
 
-/** "a, b and c" in each language. */
-function listWords(xs: string[], lang: LangCode): string {
-  if (xs.length < 2) return xs[0] ?? '';
-  if (lang === 'ja') return xs.join('、');
-  const and = lang === 'ms' ? 'dan' : 'and';
-  return `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}`;
-}
-
-/** After the R&R's first call: the lane its way in leaves from. */
-function restLaneLine(lane: 'left' | 'right', lang: LangCode): string {
-  const C = catalogOf(lang);
-  if (C) return C.rr.lane[lane];
-  if (lang === 'ms') return `Jika mahu berhenti di sana, kekal di lorong ${lane === 'left' ? 'kiri' : 'kanan'}.`;
-  if (lang === 'ja') return `立ち寄る場合は、${lane === 'left' ? '左' : '右'}車線を走行してください。`;
-  return `If you want to stop there, keep to the ${lane} lane.`;
-}
-
 /**
- * Said once as an R&R comes within 2 km: "R&R Ayer Keroh in 2 kilometres, on the left, with petrol
- * and food." With a break due, "A good place for a break." after it; with its lane, "If you want to
- * stop there, keep to the left lane." last.
+ * The R&R guide's voice, within 2 km of it and again about 1 km before it: only that an R&R is
+ * coming and how far ("In 2 kilometres, there is an R&R."). Its name, side and what it has are on
+ * the card.
  */
-export function restGuideSpeech(
-  r: { name: string; dist: number; side: 'left' | 'right' | 'over'; facilities: Facility[]; lane?: 'left' | 'right' },
-  breakDue: boolean,
-  lang: LangCode,
-  units: Units,
-): string {
-  const d = LANGS[lang].spokenDistance(r.dist, units);
+export function restGuideSpeech(dist: number, lang: LangCode, units: Units): string {
+  const d = LANGS[lang].spokenDistance(dist, units);
   const C = catalogOf(lang);
-  if (C) return E.restGuideSpeech(C, { name: r.name, d, side: r.side, facilities: r.facilities, lane: r.lane }, breakDue);
-  const lane = r.lane ? restLaneLine(r.lane, lang) : '';
-  if (lang === 'ms') {
-    const name = r.name || 'Kawasan rehat';
-    const what = r.facilities.length ? `, dengan ${listWords(r.facilities.map((f) => SPOKEN_MS[f]), lang)}` : '';
-    return `${name} dalam ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' Tempat yang baik untuk berehat.' : ''}${lane ? ` ${lane}` : ''}`;
-  }
-  if (lang === 'ja') {
-    const name = r.name ? `「${r.name}」` : '休憩所';
-    const what = r.facilities.length ? `${listWords(r.facilities.map((f) => SPOKEN_JA[f]), lang)}があります。` : '';
-    return `${d}先、${restGuideWords(lang).side[r.side]}に${name}があります。${what}${breakDue ? '休憩にちょうどいい場所です。' : ''}${lane}`;
-  }
-  const name = r.name || 'A rest area';
-  const what = r.facilities.length ? `, with ${listWords(r.facilities.map((f) => SPOKEN_EN[f]), lang)}` : '';
-  return `${name} in ${d}, ${restGuideWords(lang).side[r.side]}${what}.${breakDue ? ' A good place for a break.' : ''}${lane ? ` ${lane}` : ''}`;
+  if (C) return E.restGuideSpeech(C, d);
+  if (lang === 'ms') return `Dalam ${d}, ada R&R.`;
+  if (lang === 'ja') return `${d}先に休憩所があります。`;
+  return `In ${d}, there is an R&R.`;
 }
 
-/**
- * About 1 km before the R&R, once its first call has been said: "R&R Ayer Keroh coming up. If you
- * want to stop, move into the left lane now."
- */
-export function restNearSpeech(name: string, lane: 'left' | 'right', lang: LangCode): string {
-  const C = catalogOf(lang);
-  if (C) return E.restNearSpeech(C, name, lane);
-  if (lang === 'ms') return `${name ? `${name} di hadapan.` : 'Kawasan rehat di hadapan.'} Jika mahu berhenti, masuk ke lorong ${lane === 'left' ? 'kiri' : 'kanan'} sekarang.`;
-  if (lang === 'ja') return `${name ? `まもなく「${name}」です。` : 'まもなく休憩所です。'}立ち寄る場合は、${lane === 'left' ? '左' : '右'}車線へ移ってください。`;
-  return `${name ? `${name} coming up.` : 'A rest area is coming up.'} If you want to stop, move into the ${lane} lane now.`;
-}
-
-const SPOKEN_EN: Record<Facility, string> = { fuel: 'petrol', ev: 'EV charging', food: 'food', toilets: 'toilets', prayer: 'a prayer room' };
-const SPOKEN_MS: Record<Facility, string> = { fuel: 'stesen minyak', ev: 'pengecas EV', food: 'makanan', toilets: 'tandas', prayer: 'surau' };
-const SPOKEN_JA: Record<Facility, string> = { fuel: 'ガソリンスタンド', ev: 'EV充電器', food: '食事処', toilets: 'トイレ', prayer: '礼拝室' };
 
 /** After "Stop here": "Stopping at R&R Ayer Keroh. Take its exit on the left." */
 export function restGoingSpeech(name: string, side: 'left' | 'right' | 'over', lang: LangCode): string {

@@ -5,7 +5,6 @@
  */
 import type { Modifier } from '../routing/types';
 import type { Catalog, PayKind, Side3 } from './catalog';
-import type { Facility } from '../nav/restGuide';
 import type { IncidentKind } from '../traffic/types';
 
 type Units = 'metric' | 'imperial';
@@ -309,20 +308,9 @@ export function restLine(C: Catalog, rest: { name: string; d: string } | null): 
   return rest ? fill(C.alert.restNext, { name: rest.name, d: rest.d }) : C.alert.restNone;
 }
 
-export function restGuideSpeech(
-  C: Catalog,
-  r: { name: string; d: string; side: 'left' | 'right' | 'over'; facilities: Facility[]; lane?: 'left' | 'right' },
-  breakDue: boolean,
-): string {
-  const vars = { name: r.name || C.rr.generic, d: r.d, side: C.rr.side[r.side], list: list(C, r.facilities.map((f) => C.rr.spoken[f])) };
-  const line = fill(r.facilities.length ? C.rr.sayWith : C.rr.say, vars);
-  const said = breakDue ? join(C, line, C.rr.breakTail) : line;
-  return r.lane ? join(C, said, C.rr.lane[r.lane]) : said;
-}
-
-/** About 1 km before it: "R&R Ayer Keroh coming up. If you want to stop, move into the left lane now." */
-export function restNearSpeech(C: Catalog, name: string, lane: 'left' | 'right'): string {
-  return join(C, name ? fill(C.rr.near, { name }) : C.rr.nearBare, C.rr.nearLane[lane]);
+/** Within 2 km of the R&R, and again about 1 km before it: "In 2 kilometres, there is an R&R." */
+export function restGuideSpeech(C: Catalog, d: string): string {
+  return fill(C.rr.ahead, { d });
 }
 
 export function restGoingSpeech(C: Catalog, name: string, side: 'left' | 'right' | 'over'): string {

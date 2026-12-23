@@ -6,9 +6,9 @@
  * serves both ways. One across the other carriageway serves the traffic going the other way, and
  * is left out.
  *
- * The voice says it once within 2 km ("... If you want to stop there, keep to the left lane."),
- * and once more about 1 km before it ("R&R Ayer Keroh coming up. If you want to stop, move into
- * the left lane now."), each in a gap between the turn-by-turn prompts.
+ * The voice says only that it is coming and how far: once within 2 km ("In 2 kilometres, there is
+ * an R&R.") and once more about 1 km before it ("In 1 kilometre, there is an R&R."), each in a gap
+ * between the turn-by-turn prompts. Its name, side and what it has are on the card.
  *
  * Stopping there adds the R&R as the next stop, so the route turns off into it and the usual
  * guidance (the exit's heads-ups, its lanes and its junction view) brings the driver in.
@@ -19,10 +19,10 @@ import type { Route } from '../routing/types';
 /** The guide comes up this far before the rest area (metres along the route). */
 export const REST_GUIDE_AHEAD = 2000;
 /**
- * The reminder to move over comes from this far before the rest area (its middle: the way in
- * leaves the road a few hundred metres before that), and not closer than REST_NEAR_LAST, where it
- * would come too late to change lanes. It needs the first call to have come at least REST_NEAR_GAP
- * before that: a first call held back that late by the guidance said the lane just now.
+ * The second call comes from this far before the rest area (its middle: the way in leaves the road
+ * a few hundred metres before that), and not closer than REST_NEAR_LAST, where it would come too
+ * late to move over for it. It needs the first call to have come at least REST_NEAR_GAP before
+ * that: a first call held back that late by the guidance said it just now.
  */
 export const REST_NEAR = 1000;
 export const REST_NEAR_LAST = 500;
@@ -103,7 +103,7 @@ export interface RestCall {
   dist: number;
   /** Not said yet on this drive. */
   say: boolean;
-  /** Said, and now near enough for the reminder to move over (not said yet). */
+  /** Said, and now near enough for the second call (not said yet). */
   near: boolean;
 }
 
@@ -158,7 +158,7 @@ export class RestGuide {
     this.said.set(id, dist);
   }
 
-  /** The reminder to move over was said. */
+  /** The second call (about 1 km before it) was said. */
   markNear(id: string) {
     this.nearSaid.add(id);
   }

@@ -101,6 +101,86 @@ describe('the driving clock and break reminders', () => {
     w.config = { focusMin: 0, talk: 'tired', detect: false };
     expect(drive(w, 0, 300 * MIN, {}, 5000).length).toBe(0);
   });
+
+  it('5 minutes at an R&R, a petrol station or a car park is a break; 4 is not, nor 5 at the roadside', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 60, talk: 'off', detect: false };
+    drive(w, 0, 40 * MIN);
+    // Four minutes at a petrol station (the rest stop's own clock, from when it began).
+    const stop = (from: number, ms: number, atPlace: boolean) => {
+      const out: AlertEvent[] = [];
+      for (let t = from; t < from + ms; t += 1000) out.push(...w.update({ now: t, hour: 14, speed: 0, steady: false, lateral: null, headingDev: null, quiet: true, restingAtPlace: atPlace ? t - from : null }));
+      return out;
+    };
+    expect(stop(40 * MIN, 4 * MIN, true).some((e) => e.kind === 'rested')).toBe(false);
+    drive(w, 44 * MIN, 5 * MIN);
+    // Five minutes stopped where there is no rest place (the shoulder, a jam): still driving.
+    expect(stop(49 * MIN, 5 * MIN + 1000, false).some((e) => e.kind === 'rested')).toBe(false);
+    expect(w.driven / MIN).toBeCloseTo(54, 0);
+    drive(w, 54 * MIN + 1000, MIN);
+    // Five minutes at an R&R: a break.
+    const rested = stop(55 * MIN + 1000, 5 * MIN + 1000, true);
+    expect(rested.filter((e) => e.kind === 'rested').length).toBe(1);
+    expect(w.driven).toBe(0);
+    // Standing on there, to 15 minutes and more, is the same break: no second one, and no driving time.
+    const on = [];
+    for (let t = 60 * MIN + 2000; t < 75 * MIN; t += 1000) on.push(...w.update({ now: t, hour: 14, speed: 0, steady: false, lateral: null, headingDev: null, quiet: true, restingAtPlace: t - (55 * MIN + 1000) }));
+    expect(on.some((e) => e.kind === 'rested')).toBe(false);
+    expect(w.driven).toBe(0);
+    // Driving on: the hour starts from there.
+    const limit = drive(w, 75 * MIN, 61 * MIN).filter((e) => e.ev.kind === 'limit');
+    expect(Math.round(limit[0].t / MIN)).toBe(75 + 60);
+  });
+
+  it('a drive that ended at a petrol station, R&R or car park: 5 minutes before the next is a break', () => {
+    const w = new AlertWatch();
+    drive(w, 0, 50 * MIN);
+    const there = w.snapshot(1_000_000, true);
+    expect(there.atPlace).toBe(true);
+    w.resume(there, 1_000_000 + 4 * MIN);
+    expect(w.driven / MIN).toBeCloseTo(54, 0);
+    w.resume(there, 1_000_000 + 5 * MIN + 1000);
+    expect(w.driven).toBe(0);
+    // Elsewhere, 5 minutes is not.
+    drive(w, 0, 50 * MIN);
+    w.resume(w.snapshot(2_000_000), 2_000_000 + 6 * MIN);
+    expect(w.driven / MIN).toBeCloseTo(56, 0);
+  });
+
+  it('highways only: the clock counts highway driving, and the reminders and the tired talk wait for the highway', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 60, talk: 'tired', detect: false, highwayOnly: true };
+    // 40 minutes of town roads, then 50 on the highway: 50 counted.
+    drive(w, 0, 40 * MIN, { highway: false });
+    expect(w.driven).toBe(0);
+    drive(w, 40 * MIN, 50 * MIN, { highway: true });
+    expect(w.driven / MIN).toBeCloseTo(50, 0);
+    // Off it for 30 minutes: the clock waits, nothing said.
+    expect(drive(w, 90 * MIN, 30 * MIN, { highway: false }).length).toBe(0);
+    expect(w.driven / MIN).toBeCloseTo(50, 0);
+    // Back on it: the limit at 60 minutes of highway driving.
+    const back = drive(w, 120 * MIN, 25 * MIN, { highway: true });
+    const limit = back.find((e) => e.ev.kind === 'limit');
+    expect(limit && Math.round(limit.t / MIN)).toBe(130);
+    expect(back.some((e) => e.ev.kind === 'talk')).toBe(true);
+    // Past the limit, off the highway: no reminders and no talk until it is back on one.
+    expect(drive(w, 145 * MIN, 40 * MIN, { highway: false }).filter((e) => e.ev.kind !== 'rested').length).toBe(0);
+    const again = drive(w, 185 * MIN, 2 * MIN, { highway: true });
+    expect(again.some((e) => e.ev.kind === 'remind')).toBe(true);
+    // A jam on the highway counts; a stop of 15 minutes anywhere is still a break.
+    const jam = new AlertWatch();
+    jam.config = { focusMin: 60, talk: 'off', detect: false, highwayOnly: true };
+    drive(jam, 0, 10 * MIN, { highway: true, speed: 0 });
+    expect(jam.driven / MIN).toBeCloseTo(10, 0);
+    expect(drive(jam, 10 * MIN, 16 * MIN, { highway: false, speed: 0 }).some((e) => e.ev.kind === 'rested')).toBe(true);
+  });
+
+  it('all roads: town driving counts as before', () => {
+    const w = new AlertWatch();
+    w.config = { focusMin: 60, talk: 'off', detect: false, highwayOnly: false };
+    const evs = drive(w, 0, 61 * MIN, { highway: false }).filter((e) => e.ev.kind === 'limit');
+    expect(Math.round(evs[0].t / MIN)).toBe(60);
+  });
 });
 
 describe('the refresh melody on highways', () => {

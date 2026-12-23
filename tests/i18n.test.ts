@@ -36,11 +36,10 @@ import type { SpeedPrompt } from '../src/nav/speedWatch';
 import type { TunnelState } from '../src/nav/tunnels';
 import type { IncidentKind, NewsKind, RouteIncident } from '../src/traffic/types';
 import { clearSpeech, etaChangeSpeech, fasterSpeech, kindName, nearSpeech, newsKindName, summarySpeech, tt, warningSpeech, type TrafficKey } from '../src/traffic/texts';
-import { chipWords, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, restNearSpeech } from '../src/talk/speech';
+import { chipWords, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords } from '../src/talk/speech';
 import { pretripWords, restWords, spokenDuration } from '../src/voice/persona';
 import { compass } from '../src/pins/heading';
 import { profilePhrase } from '../src/ui/profileView';
-import type { Facility } from '../src/nav/restGuide';
 import type { ProfileKind } from '../src/junction/scene';
 
 /* ------------------------------------------------------------------ what the app says, case by case */
@@ -131,7 +130,6 @@ function laneState(over: Record<string, unknown>, target: Record<string, unknown
 const INCIDENTS: IncidentKind[] = ['accident', 'jam', 'closure', 'laneClosed', 'roadworks', 'flooding', 'weather', 'hazard', 'breakdown', 'other'];
 const NEWS: NewsKind[] = ['accident', 'jam', 'closure', 'flood', 'roadworks', 'other'];
 const PAYS: TollPay[] = ['tng', 'etc', 'easypass', 'etoll', 'phrfid', 'vietc', 'hipass', 'etag', 'hketoll', 'fastag', 'mtag', 'generic', 'none'];
-const FACS: Facility[][] = [[], ['fuel'], ['fuel', 'food'], ['fuel', 'ev', 'food', 'toilets', 'prayer']];
 const PROFILES: (ProfileKind | 'm' | 'ft')[] = ['flyover', 'ascend', 'underpass', 'tunnel', 'descend', 'level', 'uphill', 'downhill', 'flat', 'm', 'ft'];
 
 /** Everything the app says or shows while driving, for one language. */
@@ -287,21 +285,12 @@ function sayings(lang: LangCode): Record<string, string> {
   out['chip'] = JSON.stringify(chipWords(lang));
   // The R&R guide.
   out['rr words'] = JSON.stringify(restGuideWords(lang));
+  // Within 2 km, and about 1 km before it.
+  for (const dist of [2000, 1800, 1000, 700]) out[`rr ahead ${dist}`] = restGuideSpeech(dist, lang, 'metric');
+  out['rr ahead mi'] = restGuideSpeech(1609, lang, 'imperial');
   for (const side of ['left', 'right', 'over'] as const) {
-    for (const fac of FACS) {
-      for (const name of ['', 'R&R Dengkil']) {
-        for (const due of [false, true]) out[`rr ${side} ${fac.join('+')} ${name} ${due}`] = restGuideSpeech({ name, dist: 2000, side, facilities: fac }, due, lang, 'metric');
-      }
-    }
     out[`rr going ${side}`] = restGoingSpeech('R&R Dengkil', side, lang);
     out[`rr going bare ${side}`] = restGoingSpeech('', side, lang);
-  }
-  // With the lane its way in leaves from, and the reminder about 1 km before it.
-  for (const lane of ['left', 'right'] as const) {
-    for (const name of ['', 'R&R Dengkil']) {
-      for (const due of [false, true]) out[`rr lane ${lane} ${name} ${due}`] = restGuideSpeech({ name, dist: 2000, side: 'over', facilities: ['fuel', 'food'], lane }, due, lang, 'metric');
-      out[`rr near ${lane} ${name}`] = restNearSpeech(name, lane, lang);
-    }
   }
   // The voice's plain words, the junction view, compass.
   for (const sec of [300, 3600, 5400, 7260]) out[`duration ${sec}`] = spokenDuration(sec, lang);

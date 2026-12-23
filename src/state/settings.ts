@@ -76,6 +76,8 @@ export interface Settings {
   speedTown: boolean;
   /** Remind me to rest after this many minutes of driving without a break (0: no reminders). */
   focusLimit: number;
+  /** The driving that counts toward it, and where its reminders come: highways only, or all roads. */
+  focusRoads: 'highway' | 'all';
   /** Jokes, facts and riddles to keep the driver awake: off, when tired, or every 20 minutes on long drives. */
   talkMode: TalkMode;
   talkTopics: TalkTopic[];
@@ -174,6 +176,7 @@ export const DEFAULTS: Settings = {
   speedHighway: true,
   speedTown: true,
   focusLimit: 120,
+  focusRoads: 'highway',
   talkMode: 'tired',
   talkTopics: ['jokes', 'riddles', 'malaysia', 'world', 'cars', 'animals', 'lifehacks', 'science'],
   drowsyDetect: true,
@@ -244,6 +247,7 @@ export function loadSettings(): Settings {
       if (!['full', 'short', 'off'].includes(merged.tollVoice)) merged.tollVoice = DEFAULTS.tollVoice;
       if (!['off', 'ask', 'auto'].includes(merged.driveCam)) merged.driveCam = DEFAULTS.driveCam;
       if (!['480p', '720p', '1080p'].includes(merged.driveCamQuality)) merged.driveCamQuality = DEFAULTS.driveCamQuality;
+      if (merged.focusRoads !== 'highway' && merged.focusRoads !== 'all') merged.focusRoads = DEFAULTS.focusRoads;
       if (!REFRESH_MINUTES.includes(merged.refreshMelody)) merged.refreshMelody = DEFAULTS.refreshMelody;
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.
       if (saved.tollAlerts === false && saved.tollVoice === undefined) merged.tollVoice = 'off';

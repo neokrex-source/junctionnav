@@ -10,6 +10,9 @@
  *  - The tiredness warning: the wake-up tone, the warning, the chip turns red.
  *  - The simulator's tired driver drifts across the lane.
  *  - A gap of 15 minutes is a break: the chip goes and the clock starts again.
+ *  - Highways only (the default): the clock and the reminder wait on Jalan Demo, and the
+ *    reminder comes once on E1. With All roads, the town road counts.
+ *  - 5 minutes at a petrol station (a rest stop) is a break; 5 minutes at the roadside is not.
  *  - The speed guide off on highways: no sign or warnings on E1, still on Jalan Demo.
  *  - The toll plaza: "Plaza Tol Demo in ..." on the way to it.
  *  - The refresh melody: every 15 minutes of highway driving by default (Settings: how often, and
@@ -81,6 +84,8 @@ const waitSaid = (page, re, ms = 20_000) =>
       return {
         focus: opts('focusLimit'),
         focusValue: d.querySelector('#focusLimit').value,
+        roads: opts('focusRoads'),
+        roadsValue: d.querySelector('#focusRoads').value,
         talk: opts('talkMode'),
         topics: [...d.querySelectorAll('.talk-topics input')].map((b) => [b.value, b.checked]),
         drowsy: d.querySelector('#drowsyDetect').checked,
@@ -94,6 +99,7 @@ const waitSaid = (page, re, ms = 20_000) =>
       };
     });
     check('Settings has Stay alert: a break reminder after 2 hours by default', ui.focusValue === '120' && ui.focus.includes('After 2 hours (recommended)') && ui.focus.includes('Off'), ui.focus);
+    check('it counts highway driving only by default, or all roads', ui.roadsValue === 'highway' && JSON.stringify(ui.roads) === JSON.stringify(['Highways only', 'All roads']) && /A stop of 5 minutes or more at an R&R, a petrol station, a car park or a restaurant counts as a break/.test(ui.text), { roads: ui.roads, value: ui.roadsValue });
     check('talk to keep me awake, with eight topics all on', ui.talk.length === 3 && ui.topics.length === 8 && ui.topics.every(([, on]) => on), ui.topics);
     check('the tiredness check is on', ui.drowsy && /signs of tiredness/.test(ui.text));
     check('the speed guide can be switched for highways and other roads', ui.speedHighway && ui.speedTown && /Speed limit guide on highways/.test(ui.text) && /Speed limit guide on other roads/.test(ui.text));
@@ -140,7 +146,8 @@ const waitSaid = (page, re, ms = 20_000) =>
 
   /* ---------------------------------------------------------------- the break, the talk, tiredness */
   {
-    const { ctx, page, errors } = await open(browser, { focusLimit: 120, talkMode: 'tired', talkTopics: ['riddles', 'jokes'], simSpeed: 8 });
+    // (All roads: the demo starts on Jalan Demo, a town road.)
+    const { ctx, page, errors } = await open(browser, { focusLimit: 120, focusRoads: 'all', talkMode: 'tired', talkTopics: ['riddles', 'jokes'], simSpeed: 8 });
     // The demo road is short and busy with turns: let every moment count as quiet for this check.
     await page.evaluate(() => {
       const w = window.__app.alertWatch;
@@ -229,6 +236,62 @@ const waitSaid = (page, re, ms = 20_000) =>
     const rest = await page.evaluate(() => ({ driven: window.__app.alertWatch.driven, chip: window.__app.el.alertChip.hidden, toast: document.querySelector('.toast')?.textContent ?? '' }));
     check('a 15-minute stop is a break: the clock starts again and the chip goes', rest.driven < 60_000 && rest.chip && /Break taken/.test(rest.toast), rest);
     check('no page errors on the drive', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- highways only (the default) */
+  {
+    const { ctx, page, errors } = await open(browser, { focusLimit: 120, talkMode: 'off', simSpeed: 8 });
+    await page.evaluate(() => {
+      const a = window.__app;
+      const orig = a.alertWatch.update.bind(a.alertWatch);
+      a.alertWatch.update = (x) => orig({ ...x, quiet: true });
+      a.sim.factor = 8;
+      a.sim.speedAt = () => 60 / 3.6;
+      a.sim.jumpTo(30);
+      a.alertWatch.driven = 119.5 * 60_000;
+    });
+    // 8 s at 8 times: over a minute of driving on Jalan Demo, which does not count.
+    await sleep(8000);
+    const town = await page.evaluate(() => ({ driven: window.__app.alertWatch.driven / 60_000, highwayOnly: window.__app.alertWatch.config.highwayOnly, said: window.__spoken.filter((t) => /driving for/.test(t)) }));
+    check('highways only: on Jalan Demo the clock waits and no break reminder comes', town.highwayOnly === true && Math.abs(town.driven - 119.5) < 0.05 && town.said.length === 0, town);
+    await page.evaluate(() => {
+      const a = window.__app;
+      a.sim.speedAt = () => 100 / 3.6;
+      a.sim.jumpTo(a.speedData.info.limits.find((l) => l.kmh === 110).s0 + 20);
+    });
+    const onE1 = await waitSaid(page, /^You have been driving for [^.]+\. Time for a break/, 20_000);
+    check('and on E1 it counts, and the reminder comes at the limit', onE1, await spoken(page));
+    check('no page errors (highways only)', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- 5 minutes at a petrol station */
+  {
+    const { ctx, page, errors } = await open(browser, { focusLimit: 120, focusRoads: 'all', talkMode: 'off', simSpeed: 8 });
+    await page.evaluate(() => {
+      const a = window.__app;
+      a.sim.factor = 8;
+      a.sim.speedAt = () => 0;
+      a.sim.jumpTo(30);
+      a.alertWatch.driven = 50 * 60_000;
+    });
+    await sleep(800);
+    // Standing at the roadside (a rest stop with no place there) for 5 minutes of the drive: still driving.
+    const stand = (kind) =>
+      page.evaluate((kind) => {
+        const a = window.__app;
+        a.rest.resting = { since: Date.now() - (5.1 * 60_000) / a.sim.factor, at: a.lastFix.lngLat, place: kind ? { kind, name: 'Petronas Demo' } : null };
+      }, kind);
+    await stand(null);
+    await sleep(1500);
+    const roadside = await page.evaluate(() => window.__app.alertWatch.driven / 60_000);
+    check('5 minutes stopped at the roadside is not a break', roadside > 50, roadside);
+    await stand('fuel');
+    await page.waitForFunction(() => window.__app.alertWatch.driven < 60_000, null, { timeout: 5000 }).catch(() => {});
+    const fuel = await page.evaluate(() => ({ driven: window.__app.alertWatch.driven, toast: document.querySelector('.toast')?.textContent ?? '' }));
+    check('5 minutes at a petrol station is a break: the clock starts again', fuel.driven < 60_000 && /Break taken/.test(fuel.toast), fuel);
+    check('no page errors (rest stop)', errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 

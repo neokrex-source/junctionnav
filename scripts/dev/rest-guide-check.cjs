@@ -3,10 +3,8 @@
  *
  *  - no card while the R&R is more than 2 km on; within 2 km the card comes up with its name, the
  *    distance, "on the left" and what it has (petrol, EV charging and food around it, toilets from
- *    its tags), and the voice says so once, ending "If you want to stop there, keep to the left
- *    lane.";
- *  - about 1 km before it, once: "R&R Demo Timur coming up. If you want to stop, move into the left
- *    lane now.";
+ *    its tags), and the voice says only "In 2 kilometres, there is an R&R.", once;
+ *  - about 1 km before it, once more: "In 1 kilometre, there is an R&R." (no name, side or lane);
  *  - the first call waits for a gap in the turn-by-turn prompts (the demo's merge onto E35 is close
  *    by), and comes after them;
  *  - Stop here makes it the next stop: "Stopping at R&R Demo Timur. Take its exit on the left.", the
@@ -109,10 +107,10 @@ const card = (page) =>
       a.sim.paused = false;
       a.sim.jumpTo(window.__rr.s - 2080);
     });
-    const said = await w.page.waitForFunction(() => window.__says.some((x) => /R&R Demo Timur in/.test(x.text)), null, { timeout: 40_000, polling: 200 }).then(() => true, () => false);
+    const said = await w.page.waitForFunction(() => window.__says.some((x) => /there is an R&R/.test(x.text)), null, { timeout: 40_000, polling: 200 }).then(() => true, () => false);
     await w.page.evaluate(() => (window.__app.sim.paused = true));
     const says = await w.page.evaluate(() => window.__says.slice());
-    const i = says.findIndex((x) => /R&R Demo Timur in/.test(x.text));
+    const i = says.findIndex((x) => /there is an R&R/.test(x.text));
     const merge = says.findIndex((x) => /[Mm]erge/.test(x.text));
     check(
       'the first call waits for the merge onto E35 to be said, then comes in the gap after it',
@@ -142,22 +140,18 @@ const card = (page) =>
   await page.screenshot({ path: join(OUT, '1-card.png') });
   check('within 2 km the card shows its name, the distance and the side', near.shown && near.name === 'R&R Demo Timur' && /km/.test(near.dist) && near.side === 'on the left', near);
   check('with what it has: petrol, EV charging and food around it, toilets from its tags', JSON.stringify(near.facilities) === JSON.stringify(['Petrol', 'EV charging', 'Food', 'Toilets']), near.facilities);
-  const said = await page.evaluate((n) => window.__spoken.slice(n), said0);
-  const line = said.find((t) => /R&R Demo Timur in/.test(t));
-  check(
-    'and the voice says it once, with the lane to keep to: "… If you want to stop there, keep to the left lane."',
-    !!line && /on the left, with petrol, EV charging, food and toilets\. If you want to stop there, keep to the left lane\.$/.test(line) && said.filter((t) => /R&R Demo Timur in/.test(t)).length === 1,
-    said,
-  );
+  const rrLines = (n) => page.evaluate((n) => window.__spoken.slice(n).filter((t) => /R&R|rest area|lane/i.test(t)), n);
+  const said = await rrLines(said0);
+  check('and the voice says only "In 2 kilometres, there is an R&R.", once (no name, side, what it has or lane)', said.length === 1 && /^In (2|1\.[5-9]) kilometres, there is an R&R\.$/.test(said[0]), said);
 
   await driveFrom(page, 1500, 1500);
-  const again = await page.evaluate((n) => window.__spoken.slice(n).filter((t) => /R&R Demo Timur in/.test(t)).length, said0);
-  check('not said a second time', again === 1, again);
+  const again = await rrLines(said0);
+  check('not said a second time before 1 km', again.length === 1, again);
 
-  // About 1 km before it: the reminder to move over, once.
+  // About 1 km before it: once more, the same way.
   await driveFrom(page, 1050, 7000);
-  const reminder = await page.evaluate((n) => window.__spoken.slice(n).filter((t) => /R&R Demo Timur coming up/.test(t)), said0);
-  check('about 1 km before: "R&R Demo Timur coming up. If you want to stop, move into the left lane now."', reminder.length === 1 && reminder[0] === 'R&R Demo Timur coming up. If you want to stop, move into the left lane now.', reminder);
+  const reminder = await rrLines(said0);
+  check('about 1 km before, once more: "In 1 kilometre, there is an R&R."', reminder.length === 2 && /^In (1 kilometre|[5-9]00 metres), there is an R&R\.$/.test(reminder[1]), reminder);
   await page.screenshot({ path: join(OUT, '1b-near.png') });
 
   const before = await page.evaluate(() => window.__spoken.length);

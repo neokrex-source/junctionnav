@@ -85,7 +85,7 @@ import { googleMapsUrl, googleWords, openGooglePanel } from './google/placesKit'
 import { AlertWatch, type AlertEvent, type AlertSnapshot } from './nav/alert';
 import { TalkDeck } from './talk/deck';
 import type { TalkTopic } from './talk/types';
-import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, restNearSpeech, talkIntro, talkLead, type RestAhead } from './talk/speech';
+import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech, remindSpeech, restedText, restGoingSpeech, restGuideSpeech, restGuideWords, talkIntro, talkLead, type RestAhead } from './talk/speech';
 import { Persona, PRETRIP_MIN, pretripWords, restWords, speechText, type TripInfo } from './voice/persona';
 import { bestRestPlace, PULL_OUT_MS, PULL_SPEED, RestPlaceFinder, RestWatch, type RestEvent, type RestInput, type RestKind, type RestPlace, type Resting } from './nav/rest';
 import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/cloud';
@@ -4163,7 +4163,7 @@ class App {
     this.el.alertChip.hidden = true;
     this.el.rrCard.hidden = true;
     this.el.pretrip.hidden = true;
-    if (!this.navSimulated && !this.demo) saveDriveClock(this.alertWatch.snapshot(Date.now()));
+    if (!this.navSimulated && !this.demo) this.saveClockAtEnd();
     this.talkUntil = 0;
     this.wake.off();
     this.voice.stop();
@@ -4205,7 +4205,32 @@ class App {
   /* ================================================================ staying alert */
 
   private syncAlertSettings() {
-    this.alertWatch.config = { focusMin: this.settings.focusLimit, talk: this.settings.talkMode, detect: this.settings.drowsyDetect, refreshMin: this.settings.refreshMelody };
+    this.alertWatch.config = {
+      focusMin: this.settings.focusLimit,
+      talk: this.settings.talkMode,
+      detect: this.settings.drowsyDetect,
+      refreshMin: this.settings.refreshMelody,
+      highwayOnly: this.settings.focusRoads === 'highway',
+    };
+  }
+
+  /**
+   * The driving clock as the drive ends, and whether it ended at a petrol station, R&R, car park or
+   * restaurant (5 minutes there is a break before the next drive). Not known yet: a look now.
+   */
+  private saveClockAtEnd() {
+    const fix = this.lastFix;
+    const known = this.rest.resting?.place ?? (fix && !fix.dr ? this.restFinder.at(fix.lngLat) : null);
+    const snap = this.alertWatch.snapshot(Date.now(), !!known);
+    saveDriveClock(snap);
+    if (known !== undefined || !fix || fix.dr) return;
+    void this.restFinder
+      .lookAt(fix.lngLat, Date.now())
+      .then((place) => {
+        const cur = loadDriveClock();
+        if (place && cur && cur.at === snap.at) saveDriveClock({ ...cur, atPlace: true });
+      })
+      .catch(() => null);
   }
 
   /** The refresh melody on long highway stretches, a different one each time. */
@@ -4271,6 +4296,8 @@ class App {
       headingDev: steady && fix.heading != null ? angleDiff(brg, fix.heading) : null,
       quiet,
       highway,
+      // A rest stop at a petrol station, R&R, car park or restaurant: 5 minutes there is a break.
+      restingAtPlace: this.rest.resting?.place && fix.time >= this.rest.resting.since ? (fix.time - this.rest.resting.since) * rate : null,
     });
     for (const ev of events) {
       if (ev.kind === 'rested') toast(restedText(this.L), 4000);
@@ -4421,10 +4448,10 @@ class App {
 
   /**
    * The R&R guide: the next R&R on the route once it is within 2 km (see src/nav/restGuide.ts), on
-   * a card with how far, which side and what it has. The voice says so once, with the lane its way
-   * in leaves from, and reminds about 1 km before it to move into that lane to stop there, each in
-   * a gap between the turn-by-turn prompts. Stop here makes it the next stop, so the route turns
-   * off into it and the exit's guidance brings the car in.
+   * a card with how far, which side and what it has. The voice says only "In 2 kilometres, there
+   * is an R&R." and again about 1 km before it, each in a gap between the turn-by-turn prompts.
+   * Stop here makes it the next stop, so the route turns off into it and the exit's guidance brings
+   * the car in.
    */
   private paintRestGuide(p: Progress, busy: boolean) {
     const card = this.el.rrCard;
@@ -4448,12 +4475,10 @@ class App {
     const soon = this.guidanceSoon(p);
     if (call.say && gap && (!soon || call.dist < REST_GUIDE_LATE)) {
       this.restGuide.markSaid(a.id, call.dist);
-      const d = new Date();
-      const st = this.alertWatch.state(this.alertClock, d.getHours() + d.getMinutes() / 60);
-      this.say(restGuideSpeech({ name: a.name, dist: call.dist, side, facilities: a.facilities, lane: a.lane }, st.due || st.drowsy, this.L, this.settings.units), false);
+      this.say(restGuideSpeech(call.dist, this.L, this.settings.units), false);
     } else if (call.near && gap && !soon) {
       this.restGuide.markNear(a.id);
-      this.say(restNearSpeech(a.name, a.lane, this.L), false);
+      this.say(restGuideSpeech(call.dist, this.L, this.settings.units), false);
     }
     const w = restGuideWords(this.L);
     // Too close to change lanes for its exit: the card stays, without the button.

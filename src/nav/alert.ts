@@ -3,9 +3,12 @@
  * to rest once that passes your focus limit, jokes and facts to keep you awake, and signs of
  * tiredness read from the driving itself.
  *
- *  - The driving clock runs while navigating. A stop of 15 minutes or more is a break and starts
- *    it again (shorter stops, a jam or a red light, do not). Ending navigation and starting again
- *    within 15 minutes carries on the same clock.
+ *  - The driving clock runs while navigating: on highways only (the default), or on all roads. A
+ *    stop of 5 minutes or more at a petrol station, an R&R, a car park or a restaurant (a rest stop,
+ *    src/nav/rest.ts), or of 15 minutes anywhere else, is a break and starts it again (shorter
+ *    stops, a jam or a red light, do not). Ending navigation and starting again within those
+ *    times carries on the same clock. With highways only, the reminders and the talk for a break
+ *    that is due wait for the highway too.
  *  - At the focus limit (2 hours by default, a quarter less between midnight and 6 am, when the
  *    body is at its sleepiest): "Time for a break", then again every 15 minutes (10 at night),
  *    more firmly each time, until a break is taken.
@@ -27,6 +30,8 @@ import type { TalkMode } from '../talk/types';
 
 /** A stop at least this long is a break (ms). */
 export const BREAK_MS = 15 * 60_000;
+/** At a petrol station, an R&R, a car park or a restaurant, a stop this long is one (ms). */
+export const PLACE_BREAK_MS = 5 * 60_000;
 /** Below this speed the car is standing still (m/s, about 7 km/h). */
 export const STILL = 2;
 /** Between midnight and 6 am the focus limit is this much of the usual. */
@@ -58,6 +63,8 @@ export interface AlertConfig {
   detect: boolean;
   /** The refresh melody every this many minutes of highway driving (0 or none: off). */
   refreshMin?: number;
+  /** The driving clock counts highway driving only, and its reminders come on highways. */
+  highwayOnly?: boolean;
 }
 
 export interface AlertSample {
@@ -80,6 +87,8 @@ export interface AlertSample {
   quiet: boolean;
   /** On a highway (an expressway) now. */
   highway?: boolean;
+  /** How long the car has stood at a petrol station, R&R, car park or restaurant (ms; null: not at one). */
+  restingAtPlace?: number | null;
 }
 
 export type Sign = 'wander' | 'weave' | 'speed';
@@ -96,6 +105,8 @@ export interface AlertSnapshot {
   driven: number;
   /** Wall clock (ms) when it was taken. */
   at: number;
+  /** The drive ended at a petrol station, R&R, car park or restaurant: 5 minutes there is a break. */
+  atPlace?: boolean;
 }
 
 export interface AlertState {
@@ -148,13 +159,13 @@ export class AlertWatch {
     this.waiting = null;
     this.behaviour.reset();
     const gap = snap ? Math.max(0, wallNow - snap.at) : Infinity;
-    if (!snap || gap >= BREAK_MS) return this.rest();
+    if (!snap || gap >= (snap.atPlace ? PLACE_BREAK_MS : BREAK_MS)) return this.rest();
     // Between drives: counted as driving, to be on the safe side.
     this.driven = snap.driven + gap;
   }
 
-  snapshot(wallNow: number): AlertSnapshot {
-    return { driven: this.driven, at: wallNow };
+  snapshot(wallNow: number, atPlace = false): AlertSnapshot {
+    return { driven: this.driven, at: wallNow, ...(atPlace ? { atPlace } : {}) };
   }
 
   /** A break: the clock starts again. */
@@ -187,16 +198,19 @@ export class AlertWatch {
       this.behaviour.reset();
       return out;
     }
-    if (x.speed < STILL) {
-      this.stillSince ??= x.now - dt;
-      if (x.now - this.stillSince >= BREAK_MS && this.driven > 0) {
-        out.push({ kind: 'rested', driven: this.driven });
-        this.rest();
-        this.behaviour.reset();
-        return out;
-      }
-    } else this.stillSince = null;
-    if (this.stillSince == null || x.now - this.stillSince < BREAK_MS) this.driven += dt;
+    if (x.speed < STILL) this.stillSince ??= x.now - dt;
+    else this.stillSince = null;
+    // A break: 15 minutes standing, or 5 at a rest stop (its own watch, which GPS wander in a car park does not end).
+    const onBreak = (this.stillSince != null && x.now - this.stillSince >= BREAK_MS) || (x.restingAtPlace ?? 0) >= PLACE_BREAK_MS;
+    if (onBreak && this.driven > 0) {
+      out.push({ kind: 'rested', driven: this.driven });
+      this.rest();
+      this.behaviour.reset();
+      return out;
+    }
+    // With highways only, the clock waits off the highway (a jam on it still counts).
+    const counts = !this.config.highwayOnly || !!x.highway;
+    if (!onBreak && counts) this.driven += dt;
 
     // The refresh melody's count: moving on a highway; long enough off it starts it again.
     if (x.highway) {
@@ -217,9 +231,9 @@ export class AlertWatch {
       }
     }
 
-    // The break reminder.
+    // The break reminder (with highways only, on a highway).
     const limit = this.limit(x.hour);
-    if (Number.isFinite(limit) && this.driven >= limit) {
+    if (Number.isFinite(limit) && this.driven >= limit && counts) {
       if (!this.limitSaid) {
         this.limitSaid = true;
         this.remindCount = 0;
@@ -254,7 +268,7 @@ export class AlertWatch {
     }
 
     // Something to keep the driver awake.
-    const talk = this.talkReason(x.now, limit);
+    const talk = this.talkReason(x.now, limit, counts);
     if (talk && !this.waiting && x.quiet && x.speed >= STILL && x.now - this.lastSaid >= TALK_GAP) {
       if (this.nextTalk === 0) this.nextTalk = x.now;
       if (x.now >= this.nextTalk) {
@@ -272,11 +286,11 @@ export class AlertWatch {
     this.waiting = { ev, since: now };
   }
 
-  private talkReason(now: number, limit: number): 'tired' | 'drowsy' | 'often' | null {
+  private talkReason(now: number, limit: number, counts: boolean): 'tired' | 'drowsy' | 'often' | null {
     const mode = this.config.talk;
     if (mode === 'off') return null;
     if (now - this.drowsyAt < DROWSY_WINDOW) return 'drowsy';
-    if (this.driven >= limit) return 'tired';
+    if (this.driven >= limit && counts) return 'tired';
     if (mode === 'often' && this.driven >= TALK_OFTEN_FROM) return 'often';
     return null;
   }
