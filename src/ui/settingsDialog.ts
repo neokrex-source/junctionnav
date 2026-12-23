@@ -60,7 +60,7 @@ export interface SettingsOptions {
   /** The places around you, when this build has them. */
   places?: PlacesService;
   /** The tab to open on (else the one last open). */
-  tab?: 'map' | 'drive' | 'traffic' | 'downloads' | 'app';
+  tab?: 'map' | 'voice' | 'guidance' | 'alerts' | 'camera' | 'traffic' | 'places' | 'offline' | 'app';
   /** Your pins on the map: how many, and removing them all. */
   pins?: { count: number; clear: () => void };
   /** Places you registered: how many, and where they are kept. */

@@ -214,7 +214,7 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
 
   // Settings, scrolled to the offline maps, then the Android back button closes it.
   await page.click('button[aria-label="Settings"]');
-  await page.click('dialog.settings [role="tab"][data-tab="downloads"]');
+  await page.click('dialog.settings [role="tab"][data-tab="offline"]');
   await page.waitForSelector('dialog.settings .off');
   await page.$eval('dialog.settings .off', (el) => el.scrollIntoView({ block: 'center' }));
   await sleep(2500);
