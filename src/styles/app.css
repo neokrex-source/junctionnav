@@ -904,7 +904,7 @@ button { cursor: pointer; }
 .set-panel[hidden] { display: none; }
 .settings .grp { display: grid; gap: 6px; }
 .settings label { font-size: 13px; font-weight: 600; color: var(--muted); }
-.settings select, .settings input[type="text"], .settings input[type="url"] {
+.settings select, .settings input[type="text"], .settings input[type="url"], .settings input[type="password"] {
   width: 100%;
   border: 1px solid var(--line);
   background: var(--surface-2);
@@ -1474,7 +1474,7 @@ button { cursor: pointer; }
 .speed { box-shadow: var(--shadow), var(--edge), inset 0 0 0 2px color-mix(in srgb, var(--route) 45%, transparent); }
 .eta-main { letter-spacing: 0.01em; }
 .route-opt { background: var(--surface-solid); }
-.dir-field, .settings select, .settings input[type="text"], .settings input[type="url"] { box-shadow: inset 0 0 0 1px var(--line); border-color: transparent; }
+.dir-field, .settings select, .settings input[type="text"], .settings input[type="url"], .settings input[type="password"] { box-shadow: inset 0 0 0 1px var(--line); border-color: transparent; }
 .dir-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--route), 0 0 0 3px var(--route-glow); }
 .toggle input, .auth-check input, .settings input[type="checkbox"] { accent-color: var(--route); }
 :root[data-theme="dark"] .icon-btn:not(.danger), :root[data-theme="dark"] .cat-chip { color: var(--ink); }

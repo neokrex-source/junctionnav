@@ -10,6 +10,9 @@
  *  - Arrival: a heads-up near the destination, "We have arrived, sir." at the end, guidance ends.
  *  - Google's voice: prompts are fetched from Google and played; the next turn is fetched ahead;
  *    with the API turned off, a notice and the phone's voice.
+ *  - Google's Gemini voices: Settings lists them by gender (Sulafat first for a woman's voice),
+ *    takes the key, and Test voice asks Gemini 3.8 Flash-Lite TTS with the key in a header and the
+ *    style note; on the drive the prompts come from Gemini; with the key refused, the phone's voice.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
  *   npx vite preview --outDir dist-alert --port 4184 &
@@ -63,6 +66,7 @@ const GOOGLE_VOICES = [
 async function open(browser, settings, { demo = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 1 });
   const google = { off: false, synth: [], lists: 0 };
+  const gemini = { off: false, calls: [] };
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.fulfill({ status: 204, body: '' })));
   await ctx.route('https://texttospeech.googleapis.com/**', async (r) => {
     const url = r.request().url();
@@ -78,6 +82,18 @@ async function open(browser, settings, { demo = true } = {}) {
     google.synth.push({ text: body.input?.text, voice: body.voice?.name, key: new URL(url).searchParams.get('key') });
     await sleep(150);
     return r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ audioContent: AUDIO }) });
+  });
+  // Google's Gemini API (generateContent with an audio answer), the check's own.
+  await ctx.route('https://generativelanguage.googleapis.com/**', async (r) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors, body: '' });
+    const body = JSON.parse(r.request().postData() ?? '{}');
+    const part = body.contents?.[0]?.parts?.[0] ?? {};
+    gemini.calls.push({ url: r.request().url(), key: r.request().headers()['x-goog-api-key'], text: part.text, style: part.speech_metadata?.style, voice: body.generationConfig?.speechConfig?.voiceConfig?.voice });
+    if (gemini.off)
+      return r.fulfill({ status: 400, headers: cors, body: JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'API key not valid. Please pass a valid API key.', details: [{ reason: 'API_KEY_INVALID' }] } }) });
+    await sleep(200);
+    return r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ inlineData: { mimeType: 'audio/wav', data: AUDIO } }] } }] }) });
   });
   const page = await ctx.newPage();
   const errors = [];
@@ -98,7 +114,7 @@ async function open(browser, settings, { demo = true } = {}) {
   if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
   if (demo) await page.waitForFunction(() => window.__app?.sim && window.__app.engine.route, null, { timeout: 30_000 });
   else await page.waitForFunction(() => window.__app?.map?.map?.isStyleLoaded?.(), null, { timeout: 30_000 });
-  return { ctx, page, errors, google };
+  return { ctx, page, errors, google, gemini };
 }
 
 const spoken = (page) => page.evaluate(() => window.__spoken.filter((t) => t));
@@ -130,7 +146,7 @@ const waitSaid = (page, re, ms = 20_000) =>
     });
     check('Speaking style: polite assistant (default) or short and plain', ui.styleValue === 'butler' && ui.style.length === 2 && /butler/i.test(ui.style[0]), ui);
     check('Call me: sir (default), ma’am, my first name, nothing', ui.addressValue === 'sir' && ui.address.length === 4 && /Ma.am/.test(ui.address[1]), ui.address);
-    check('Voices from: the phone (default) or Google natural voices', ui.engineValue === 'phone' && ui.engine.length === 2 && /Google/.test(ui.engine[1]), ui.engine);
+    check('Voices from: the phone (default), Google natural voices or Google Gemini voices', ui.engineValue === 'phone' && ui.engine.length === 3 && /Google natural/.test(ui.engine[1]) && /^Google Gemini voices \(Gemini key, internet\)$/.test(ui.engine[2]), ui.engine);
     check('the pre-trip reminder is on by default', ui.pretrip === true && /Touch n Go/.test(ui.pretripLabel), ui);
     const elevUi = await page.evaluate(() => ({ elevation: document.querySelector('#jvElevation')?.checked, hills: document.querySelector('#jvHills')?.checked, label: document.querySelector('#jvElevation')?.closest('.grp')?.querySelector('label')?.textContent }));
     check('Settings → Drive → Elevation: the height strip and the hills, both on by default', elevUi.elevation === true && elevUi.hills === true && elevUi.label === 'Elevation', elevUi);
@@ -321,6 +337,73 @@ const waitSaid = (page, re, ms = 20_000) =>
     await page.evaluate(() => window.__app.say('And the next one too.'));
     check('after that, the phone speaks at once', await waitSaid(page, /^And the next one too\.$/, 2000));
     check('no page errors with Google’s voice', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- Google's Gemini voices: Settings */
+  {
+    const { ctx, page, errors, gemini } = await open(browser, {}, { demo: false });
+    await page.click('.searchbar .mini');
+    await page.waitForSelector('dialog.settings[open]');
+    await page.locator('.set-tab', { hasText: 'Drive' }).click();
+    await page.selectOption('#voiceEngine', 'gemini');
+    await sleep(200);
+    const ui = await page.evaluate(() => ({
+      rows: ['#voiceId', '#cloudVoice', '#geminiVoice'].map((id) => !document.querySelector(id).closest('.voice-rows').hidden),
+      voices: [...document.querySelector('#geminiVoice').options].map((o) => o.textContent),
+      keyType: document.querySelector('#geminiKey').type,
+      note: document.querySelector('.voice-pick .hint[role="status"]')?.textContent ?? '',
+      hint: document.querySelector('#geminiKey').closest('.voice-rows').querySelector('.hint').textContent,
+    }));
+    check(
+      'Gemini voices: their own rows, the women’s voices with Sulafat (warm) first, and a key field kept hidden',
+      JSON.stringify(ui.rows) === JSON.stringify([false, false, true]) && ui.voices[0] === 'Best for directions: Sulafat (warm)' && ui.voices.length === 15 && ui.voices.includes('Erinome (clear)') && !ui.voices.some((v) => /Charon/.test(v)) && ui.keyType === 'password',
+      ui,
+    );
+    check('without a key it says to paste one; the hint says where to get one and that it is not the Maps voice itself', /Paste a Gemini API key/.test(ui.note) && /aistudio\.google\.com/.test(ui.hint) && /not the Google Maps voice itself/.test(ui.hint), ui);
+    await page.selectOption('#voiceGender', 'male');
+    const male = await page.evaluate(() => [...document.querySelector('#geminiVoice').options].map((o) => o.textContent));
+    check('a man’s voice: Charon (informative) first', male[0] === 'Best for directions: Charon (informative)' && male.length === 17, male.slice(0, 3));
+    await page.selectOption('#voiceGender', 'female');
+    await page.fill('#geminiKey', 'gem-key');
+    await page.locator('dialog.settings button', { hasText: 'Test voice' }).click();
+    await page.waitForFunction(() => /Gemini voice:/.test(document.querySelector('.voice-pick .hint[role="status"]')?.textContent ?? ''), null, { timeout: 8000 }).catch(() => {});
+    const note = await page.evaluate(() => document.querySelector('.voice-pick .hint[role="status"]')?.textContent ?? '');
+    const c = gemini.calls[0] ?? {};
+    check(
+      'Test voice asks Gemini 3.8 Flash-Lite TTS with the key typed (in a header), the voice and the style note, and says which voice spoke',
+      note === 'Gemini voice: Sulafat (warm).' && /\/v1beta\/models\/gemini-3\.8-flash-lite-tts:generateContent$/.test(c.url ?? '') && c.key === 'gem-key' && c.voice === 'Sulafat' && /friendly passenger/.test(c.style ?? '') && /^Good (morning|afternoon|evening), sir\./.test(c.text ?? ''),
+      { note, calls: gemini.calls },
+    );
+    await page.evaluate(() => document.querySelector('#geminiKey').closest('.voice-rows').scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: join(OUT, '09-gemini-settings.png'), fullPage: false });
+    check('no page errors (Gemini settings)', errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  /* ---------------------------------------------------------------- Google's Gemini voices on the drive */
+  {
+    const { ctx, page, errors, gemini } = await open(browser, { voiceEngine: 'gemini', geminiKey: 'gem-key' });
+    await page.mouse.click(206, 300);
+    await sleep(6000);
+    const phone = await spoken(page);
+    const texts = gemini.calls.map((x) => x.text);
+    check('with the Gemini voice, the greeting and first instruction come from Gemini, in Sulafat’s voice', texts.some((t) => /^Good (morning|afternoon|evening), sir\./.test(t)) && gemini.calls.every((x) => x.voice === 'Sulafat' && x.key === 'gem-key'), gemini.calls);
+    check('and the phone’s voice stays quiet', !phone.some((t) => /^Good (morning|afternoon|evening)/.test(t)), phone);
+    await page.evaluate(() => window.__app.say('Speed camera just ahead, sir. Please slow down to 90.'));
+    await sleep(1500);
+    await page.evaluate(() => window.__app.say('Speed camera just ahead, sir. Please slow down to 90.'));
+    await sleep(1500);
+    check('a prompt heard before plays from the phone without asking Gemini again', gemini.calls.filter((x) => x.text === 'Speed camera just ahead, sir. Please slow down to 90.').length === 1, texts);
+    gemini.off = true;
+    await page.evaluate(() => {
+      window.__spoken = [];
+      window.__app.say('Check the phone voice takes over.');
+    });
+    const fallback = await waitSaid(page, /^Check the phone voice takes over\.$/, 8000);
+    const toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '));
+    check('the Gemini key refused: the phone’s voice says it, and a notice says so', fallback && /The Gemini key was not accepted/.test(toast), { toast, spoken: await spoken(page) });
+    check('no page errors with the Gemini voice', errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 

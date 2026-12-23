@@ -26,10 +26,17 @@ export interface Settings {
   voiceStyle: VoiceStyle;
   /** How the butler addresses the driver. */
   addressAs: AddressAs;
-  /** The phone's own voices, or Google's natural voices (with a Google Cloud key; the phone's offline). */
-  voiceEngine: 'phone' | 'google';
+  /**
+   * The phone's own voices, Google's natural voices (Cloud Text-to-Speech, with a Google Cloud key)
+   * or Google's newest (Gemini, with a Gemini API key); the phone's speak offline.
+   */
+  voiceEngine: 'phone' | 'google' | 'gemini';
   /** The Google voice by name ('' for the most natural one for the language and gender). */
   cloudVoice: string;
+  /** The Gemini voice by name ('' for the first of the gender: Sulafat, or Charon). */
+  geminiVoice: string;
+  /** The Gemini API key (Google AI Studio), kept on this device only. */
+  geminiKey: string;
   /** Before a drive of more than 30 minutes: a reminder to check the toll card, the fuel and the car. */
   pretripCheck: boolean;
   /** The R&R guide: the next R&R on the route 2 km before it, and a way to stop there. */
@@ -150,6 +157,8 @@ export const DEFAULTS: Settings = {
   addressAs: 'sir',
   voiceEngine: 'phone',
   cloudVoice: '',
+  geminiVoice: '',
+  geminiKey: '',
   pretripCheck: true,
   restGuide: true,
   appearance: 'auto',
@@ -248,6 +257,7 @@ export function loadSettings(): Settings {
       if (!['off', 'ask', 'auto'].includes(merged.driveCam)) merged.driveCam = DEFAULTS.driveCam;
       if (!['480p', '720p', '1080p'].includes(merged.driveCamQuality)) merged.driveCamQuality = DEFAULTS.driveCamQuality;
       if (merged.focusRoads !== 'highway' && merged.focusRoads !== 'all') merged.focusRoads = DEFAULTS.focusRoads;
+      if (!['phone', 'google', 'gemini'].includes(merged.voiceEngine)) merged.voiceEngine = DEFAULTS.voiceEngine;
       if (!REFRESH_MINUTES.includes(merged.refreshMelody)) merged.refreshMelody = DEFAULTS.refreshMelody;
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.
       if (saved.tollAlerts === false && saved.tollVoice === undefined) merged.tollVoice = 'off';

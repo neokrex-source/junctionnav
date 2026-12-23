@@ -258,7 +258,8 @@ export class Simulator implements LocationSource {
  * The module is kept, not the plugin: a Capacitor plugin answers every property, `then` too, so
  * a promise resolved with one would try to call a native "then" method.
  */
-import { CloudError, pickCloudVoice, type CloudProblem, type CloudTts } from '../voice/cloud';
+import { CloudError, type CloudProblem, type CloudTts, type SpeechCloud } from '../voice/cloud';
+import { isWav, type GeminiTts } from '../voice/gemini';
 import { sameVoiceLang, voiceBase } from '../i18n/langs';
 
 type TtsModule = typeof import('@capacitor-community/text-to-speech');
@@ -419,11 +420,13 @@ export class Voice {
   enabled = true;
   /** Which voice to speak with (from Settings). */
   choice: VoiceChoice = { gender: 'female', id: '' };
-  /** The phone's own voices, or Google's natural voices (Settings). */
-  engine: 'phone' | 'google' = 'phone';
+  /** The phone's own voices, Google's natural voices (Cloud Text-to-Speech) or its newest (Gemini), from Settings. */
+  engine: 'phone' | 'google' | 'gemini' = 'phone';
   /** Google's voices, when set up. */
   cloud: CloudTts | null = null;
-  /** The Google voice chosen in Settings ('' for the best one for the language and gender). */
+  /** Google's Gemini voices, when set up. */
+  gemini: GeminiTts | null = null;
+  /** The Google or Gemini voice chosen in Settings ('' for the best one for the language and gender). */
   cloudName = '';
   /** Told once when Google's voice cannot be used (key, API not enabled, billing). */
   onCloudProblem: ((p: CloudProblem) => void) | null = null;
@@ -449,9 +452,14 @@ export class Voice {
     this.cloudOff = null;
   }
 
-  /** Google's voice is what speaks now. */
+  /** The voice from the internet that Settings chose (none for the phone's). */
+  private get provider(): SpeechCloud | null {
+    return this.engine === 'gemini' ? this.gemini : this.engine === 'google' ? this.cloud : null;
+  }
+
+  /** Google's voice (Cloud or Gemini) is what speaks now. */
   get usingCloud(): boolean {
-    return this.engine === 'google' && !!this.cloud?.hasKey && !this.cloudOff;
+    return !!this.provider?.hasKey && !this.cloudOff;
   }
 
   /** Android: opens the phone's speech settings to add voices (Speech Services by Google's voice data). */
@@ -625,7 +633,7 @@ export class Voice {
    */
   prefetch(texts: string[], lang: string, choice: VoiceChoice = this.choice) {
     if (!this.usingCloud || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
-    const cloud = this.cloud!;
+    const cloud = this.provider!;
     void texts
       .filter(Boolean)
       .reduce<Promise<unknown>>(
@@ -633,7 +641,7 @@ export class Voice {
           chain.then(() =>
             cloud
               .voices(lang)
-              .then((vs) => pickCloudVoice(vs, lang, choice.gender, this.cloudName))
+              .then((vs) => cloud.pick(vs, lang, choice.gender, this.cloudName))
               .then((v) => (v ? cloud.synth(text, v, lang) : null))
               .catch((e) => this.cloudFailed(e)),
           ),
@@ -648,10 +656,10 @@ export class Voice {
   async testCloud(text: string, lang: string, choice: VoiceChoice): Promise<{ voice: string | null; problem: CloudProblem | null }> {
     this.resetCloud();
     this.stopAll();
-    const cloud = this.cloud;
+    const cloud = this.provider;
     try {
       if (!cloud?.hasKey) throw new CloudError('key', 'No Google key');
-      const v = pickCloudVoice(await cloud.voices(lang), lang, choice.gender, this.cloudName);
+      const v = cloud.pick(await cloud.voices(lang), lang, choice.gender, this.cloudName);
       if (!v) throw new CloudError('api', `No Google voice for ${lang}`);
       const buf = await cloud.synth(text, v, lang);
       if (!(await this.play(buf, this.gen))) throw new CloudError('network', 'Could not play');
@@ -672,13 +680,15 @@ export class Voice {
   /** Google's voice: urgent prompts clear the queue and cut in; the rest play in turn. */
   private cloudSpeak(text: string, lang: string, urgent: boolean, choice: VoiceChoice, done?: () => void) {
     if (urgent) this.stopAll();
-    // Waits this long for the audio (fetching starts now), then the phone's voice says it.
-    const wait = urgent ? 1500 : 3500;
-    const cloud = this.cloud!;
+    // Waits this long for the audio (fetching starts now), then the phone's voice says it. Gemini
+    // makes its audio a little slower than Cloud Text-to-Speech does.
+    const slow = this.engine === 'gemini';
+    const wait = urgent ? (slow ? 2200 : 1500) : slow ? 5000 : 3500;
+    const cloud = this.provider!;
     const work = cloud
       .voices(lang)
       .then((vs) => {
-        const v = pickCloudVoice(vs, lang, choice.gender, this.cloudName);
+        const v = cloud.pick(vs, lang, choice.gender, this.cloudName);
         if (!v) throw new CloudError('api', `No Google voice for ${lang}`);
         return cloud.synth(text, v, lang);
       })
@@ -713,7 +723,7 @@ export class Voice {
     }
   }
 
-  /** Plays MP3 audio to the end (false when it cannot be played). */
+  /** Plays MP3 or WAV audio to the end (false when it cannot be played). */
   private async play(buf: ArrayBuffer, gen: number): Promise<boolean> {
     try {
       const ctx = this.audio;
@@ -733,7 +743,7 @@ export class Voice {
           src.start();
         });
       }
-      const url = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+      const url = URL.createObjectURL(new Blob([buf], { type: isWav(buf) ? 'audio/wav' : 'audio/mpeg' }));
       const el = new Audio(url);
       this.source = el;
       return await new Promise<boolean>((ok) => {

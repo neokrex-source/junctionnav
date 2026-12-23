@@ -8,7 +8,7 @@
 import { cloudTag, regionOf, sameVoiceLang, voiceBase } from '../i18n/langs';
 
 const API = 'https://texttospeech.googleapis.com/v1';
-const CACHE = 'jn-voice-v1';
+export const CACHE = 'jn-voice-v1';
 
 export interface CloudVoice {
   name: string;
@@ -85,7 +85,7 @@ function problemOf(status: number, body: string): CloudProblem {
   return 'network';
 }
 
-function hash(s: string): string {
+export function hash(s: string): string {
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
   for (let i = 0; i < s.length; i++) {
@@ -105,14 +105,22 @@ function readKept(k: string): CloudVoice[] | null {
   }
 }
 
-function base64ToBytes(b64: string): ArrayBuffer {
+export function base64ToBytes(b64: string): ArrayBuffer {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out.buffer;
 }
 
-export class CloudTts {
+/** A voice from the internet (Cloud Text-to-Speech or Gemini): its voices, the one to use, its audio. */
+export interface SpeechCloud {
+  readonly hasKey: boolean;
+  voices(lang: string): Promise<CloudVoice[]>;
+  pick(voices: CloudVoice[], lang: string, gender: 'male' | 'female', name?: string): CloudVoice | null;
+  synth(text: string, voice: CloudVoice, lang: string): Promise<ArrayBuffer>;
+}
+
+export class CloudTts implements SpeechCloud {
   private lists = new Map<string, Promise<CloudVoice[]>>();
   /** Recently spoken audio, kept in memory as well. */
   private recent = new Map<string, ArrayBuffer>();
@@ -125,6 +133,11 @@ export class CloudTts {
 
   get hasKey(): boolean {
     return !!this.key();
+  }
+
+  /** The voice to use among these (see pickCloudVoice). */
+  pick(voices: CloudVoice[], lang: string, gender: 'male' | 'female', name = ''): CloudVoice | null {
+    return pickCloudVoice(voices, lang, gender, name);
   }
 
   /** Google's voices for a language (asked once per language and key). */

@@ -15,6 +15,7 @@ import { APK_URL, APP_VERSION, NATIVE, TRAFFIC_NEWS_URL } from '../platform';
 import { DEVELOPER, INSTITUTION } from '../credit';
 import { h } from './dom';
 import { voicesFor, type VoiceChoice, type VoiceInfo } from '../nav/sources';
+import { GEMINI_VOICES } from '../voice/gemini';
 import { LANGUAGES, isLang } from '../i18n/langs';
 import { LANGS } from '../routing/instructions';
 import { offlinePanel } from './offlinePanel';
@@ -85,10 +86,12 @@ export interface SettingsOptions {
   };
 }
 
-/** How Test voice should speak: the engine, Google voice and speaking style picked in the dialog. */
+/** How Test voice should speak: the engine, Google or Gemini voice and speaking style picked in the dialog. */
 export interface VoiceHow {
   engine: Settings['voiceEngine'];
   cloudName: string;
+  /** The Gemini key typed in the dialog (not saved yet). */
+  geminiKey: string;
   style: Settings['voiceStyle'];
   addressAs: Settings['addressAs'];
 }
@@ -172,7 +175,31 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     const voiceEngine = select('voiceEngine', current.voiceEngine, [
       ['phone', 'The phone\u2019s own voices (work offline)'],
       ['google', 'Google natural voices (Google key, internet)'],
+      ['gemini', 'Google Gemini voices (Gemini key, internet)'],
     ]);
+    const geminiVoice = select('geminiVoice', current.geminiVoice, [['', '']]);
+    const geminiKey = h('input', {
+      id: 'geminiKey',
+      type: 'password',
+      value: current.geminiKey ?? '',
+      placeholder: 'Your Gemini API key (Google AI Studio)',
+      autocomplete: 'off',
+      spellcheck: 'false',
+    }) as HTMLInputElement;
+    /** The Gemini voices of the gender chosen, the warm and clear ones first. */
+    const fillGemini = () => {
+      const keep = geminiVoice.value || current.geminiVoice;
+      const list = GEMINI_VOICES.filter((v) => v.gender === voiceGender.value);
+      geminiVoice.replaceChildren(
+        h('option', { value: '' }, `Best for directions: ${list[0].name} (${list[0].trait})`),
+        ...list.map((v) => h('option', { value: v.name }, `${v.name} (${v.trait})`)),
+      );
+      geminiVoice.value = list.some((v) => v.name === keep) ? keep : '';
+      voiceNote.textContent = geminiKey.value.trim() ? '' : 'Paste a Gemini API key below to use these voices; the phone’s voice speaks until then.';
+    };
+    geminiKey.addEventListener('input', () => {
+      if (voiceEngine.value === 'gemini') fillGemini();
+    });
     const cloudVoice = select('cloudVoice', current.cloudVoice, [['', 'Most natural for the language']]);
     const voiceInstall = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Get more natural voices') as HTMLButtonElement;
     voiceInstall.addEventListener('click', () => void opts.voices?.install?.());
@@ -215,11 +242,13 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       );
     };
     const syncVoiceRows = () => {
-      const google = voiceEngine.value === 'google';
-      phoneRows.hidden = google;
-      cloudRows.hidden = !google;
+      const engine = voiceEngine.value;
+      phoneRows.hidden = engine !== 'phone';
+      cloudRows.hidden = engine !== 'google';
+      geminiRows.hidden = engine !== 'gemini';
       addressAs.disabled = voiceStyle.value !== 'butler';
-      if (google) fillCloud();
+      if (engine === 'google') fillCloud();
+      else if (engine === 'gemini') fillGemini();
       else fillVoices();
     };
     const voiceNote = h('div', { class: 'hint', role: 'status' });
@@ -255,12 +284,13 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     if (opts.voices)
       void opts.voices.list().then((v) => {
         allVoices = v;
-        if (voiceEngine.value !== 'google') fillVoices();
+        if (voiceEngine.value === 'phone') fillVoices();
       });
     lang.addEventListener('change', syncVoiceRows);
     voiceGender.addEventListener('change', () => {
       voiceId.value = '';
       cloudVoice.value = '';
+      geminiVoice.value = '';
       syncVoiceRows();
     });
     voiceId.addEventListener('change', fillVoices);
@@ -273,7 +303,13 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         .test(
           lang.value as Settings['lang'],
           { gender: voiceGender.value as VoiceChoice['gender'], id: voiceId.value },
-          { engine: voiceEngine.value as VoiceHow['engine'], cloudName: cloudVoice.value, style: voiceStyle.value as VoiceHow['style'], addressAs: addressAs.value as VoiceHow['addressAs'] },
+          {
+            engine: voiceEngine.value as VoiceHow['engine'],
+            cloudName: voiceEngine.value === 'gemini' ? geminiVoice.value : cloudVoice.value,
+            geminiKey: geminiKey.value.trim(),
+            style: voiceStyle.value as VoiceHow['style'],
+            addressAs: addressAs.value as VoiceHow['addressAs'],
+          },
         )
         .then((note) => {
           if (note) voiceNote.textContent = note;
@@ -599,6 +635,19 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         'Google\u2019s most human voices (Chirp 3 HD where your language has them). Uses the key under Google Maps places (Map tab); the Cloud Text-to-Speech API has to be enabled for it in Google Cloud, with billing on (a monthly free allowance covers a lot of driving). Each prompt is fetched once and kept on the phone; without internet, or when Google is slow, the phone\u2019s voice speaks instead.',
       ),
     );
+    const geminiRows = h(
+      'div',
+      { class: 'voice-rows' },
+      h('label', { for: 'geminiVoice', class: 'sub-label' }, 'Gemini voice'),
+      geminiVoice,
+      h('label', { for: 'geminiKey', class: 'sub-label' }, 'Gemini API key'),
+      geminiKey,
+      h(
+        'div',
+        { class: 'hint' },
+        'Google’s newest voices (Gemini 3.8 TTS), asked to speak calmly and clearly like a friendly passenger giving directions, much like the new Google Maps guidance, in the language you choose. It is not the Google Maps voice itself, which Google keeps for its own app. Get a key at aistudio.google.com (Get API key); it stays on this phone. Each prompt is fetched once and kept on the phone, and prompts heard before cost nothing: at Google\u2019s paid rates an hour of driving comes to a few US cents. Without internet, or when Gemini is slow, the phone\u2019s voice speaks instead.',
+      ),
+    );
     const voiceGrp = h(
       'div',
       { class: 'grp' },
@@ -618,6 +667,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
             voiceEngine,
             phoneRows,
             cloudRows,
+            geminiRows,
             voiceNote,
           )
         : null,
@@ -980,6 +1030,8 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
         addressAs: addressAs.value as Settings['addressAs'],
         voiceEngine: voiceEngine.value as Settings['voiceEngine'],
         cloudVoice: cloudVoice.value,
+        geminiVoice: geminiVoice.value,
+        geminiKey: geminiKey.value.trim(),
         pretripCheck: pretripCheck.checked,
         restGuide: restGuide.checked,
         offlineRoutes: offlineRoutes.checked,

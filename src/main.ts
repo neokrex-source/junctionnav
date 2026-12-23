@@ -89,6 +89,7 @@ import { answerLead, chipWords, sayAgain, drivenWords, drowsySpeech, limitSpeech
 import { Persona, PRETRIP_MIN, pretripWords, restWords, speechText, type TripInfo } from './voice/persona';
 import { bestRestPlace, PULL_OUT_MS, PULL_SPEED, RestPlaceFinder, RestWatch, type RestEvent, type RestInput, type RestKind, type RestPlace, type Resting } from './nav/rest';
 import { CloudTts, cloudTier, cloudVoicesFor, type CloudProblem } from './voice/cloud';
+import { GeminiTts, geminiLabel } from './voice/gemini';
 import { isHand, localeOf } from './i18n/langs';
 import { PlacesService } from './places/service';
 import { SmartSearch, searchTexts } from './search/smartSearch';
@@ -136,7 +137,18 @@ function voiceSample(lang: LangCode): string {
   return L.inDistance(L.spokenDistance(300, 'metric'), L.build('keep', { side: 'left', toward: 'Kuala Lumpur' }));
 }
 /** Why Google's voice is not speaking, for the driver. */
-function cloudProblemText(p: CloudProblem): string {
+function cloudProblemText(p: CloudProblem, engine: 'google' | 'gemini' = 'google'): string {
+  if (engine === 'gemini')
+    switch (p) {
+      case 'api':
+        return 'The Gemini voice needs the Generative Language API enabled for the key\u2019s project.';
+      case 'billing':
+        return 'The Gemini voice was refused for the key\u2019s project (billing or region).';
+      case 'key':
+        return 'The Gemini key was not accepted (create one at aistudio.google.com).';
+      default:
+        return 'The Gemini voice could not be reached.';
+    }
   switch (p) {
     case 'api':
       return 'Google\u2019s voice needs the Cloud Text-to-Speech API enabled for the Google key\u2019s project.';
@@ -427,6 +439,9 @@ class App {
   voice = new Voice();
   /** Google's natural voices (Settings → Voices from), with the Google key in use. */
   cloudTts = new CloudTts(() => googleKey(this.settings));
+  /** Google's Gemini voices, with the Gemini key from Settings (or the one being tried in Test voice). */
+  geminiTts = new GeminiTts(() => this.geminiKeyTry ?? (this.settings.geminiKey ?? '').trim());
+  private geminiKeyTry: string | null = null;
   /** Steps whose "now" prompt has been fetched in Google's voice already. */
   private cloudPrefetched = new WeakSet<object>();
   wake = new ScreenWake();
@@ -3497,8 +3512,9 @@ class App {
     this.voice.choice = { gender: this.settings.voiceGender, id: this.settings.voiceId };
     this.voice.engine = this.settings.voiceEngine;
     this.voice.cloud = this.cloudTts;
-    this.voice.cloudName = this.settings.cloudVoice;
-    this.voice.onCloudProblem ??= (p) => toast(`${cloudProblemText(p)} The phone\u2019s voice speaks instead.`, 7000);
+    this.voice.gemini = this.geminiTts;
+    this.voice.cloudName = this.settings.voiceEngine === 'gemini' ? this.settings.geminiVoice : this.settings.cloudVoice;
+    this.voice.onCloudProblem ??= (p) => toast(`${cloudProblemText(p, this.voice.engine === 'gemini' ? 'gemini' : 'google')} The phone\u2019s voice speaks instead.`, 7000);
     this.syncPersona();
   }
 
@@ -5846,10 +5862,18 @@ class App {
           const speechLang = LANGS[lang].speechLang;
           this.voice.enabled = true;
           try {
-            if (how.engine === 'google') {
-              const keep = this.voice.cloudName;
+            if (how.engine === 'google' || how.engine === 'gemini') {
+              const keep = { name: this.voice.cloudName, engine: this.voice.engine };
               this.voice.cloudName = how.cloudName;
-              const r = await this.voice.testCloud(text, speechLang, choice).finally(() => (this.voice.cloudName = keep));
+              this.voice.engine = how.engine;
+              if (how.engine === 'gemini') this.geminiKeyTry = how.geminiKey;
+              const r = await this.voice.testCloud(text, speechLang, choice).finally(() => {
+                this.voice.cloudName = keep.name;
+                this.voice.engine = keep.engine;
+                this.geminiKeyTry = null;
+                this.voice.resetCloud();
+              });
+              if (how.engine === 'gemini') return r.voice ? `Gemini voice: ${geminiLabel(r.voice)}.` : `${cloudProblemText(r.problem ?? 'network', 'gemini')} The phone\u2019s voice spoke instead.`;
               return r.voice ? `Google voice: ${cloudLabel(r.voice)}.` : `${cloudProblemText(r.problem ?? 'network')} The phone\u2019s voice spoke instead.`;
             }
             const engine = this.voice.engine;
@@ -5940,7 +5964,14 @@ class App {
     if (prev.placesRadius !== next.placesRadius || prev.placesUpdate !== next.placesUpdate || prev.placesWifiOnly !== next.placesWifiOnly) this.placesSvc.check();
     this.map.setUnits(next.units);
     this.applyLang();
-    if (prev.voiceEngine !== next.voiceEngine || prev.cloudVoice !== next.cloudVoice || googleKey(prev) !== googleKey(next)) this.voice.resetCloud();
+    if (
+      prev.voiceEngine !== next.voiceEngine ||
+      prev.cloudVoice !== next.cloudVoice ||
+      prev.geminiVoice !== next.geminiVoice ||
+      prev.geminiKey !== next.geminiKey ||
+      googleKey(prev) !== googleKey(next)
+    )
+      this.voice.resetCloud();
     this.paintMute();
     if (NATIVE && prev.appMode !== next.appMode) void this.setAppMode(next.appMode);
     if (prev.jvSize !== next.jvSize) {
