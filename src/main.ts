@@ -108,7 +108,7 @@ import { cameraSvg } from './ui/cameraIcon';
 import { SpeedMeter } from './ui/speedMeter';
 import { fasterAlternative, TrafficService } from './traffic/service';
 import { incidentDelayAhead, plannedTraffic, routeTimeFrom, trafficRemaining } from './traffic/onRoute';
-import { barTraffic } from './ui/routeBar';
+import { barEvents, barTraffic } from './ui/routeBar';
 import { clearSpeech, etaChangeSpeech, fasterSpeech, kindName, minutes, nearSpeech, newsKindName, newsSpeech, summarySpeech, tt, warningSpeech, worthWarning } from './traffic/texts';
 import { roadName } from './traffic/roads';
 import { TomTomGate } from './tomtom/gate';
@@ -5255,11 +5255,18 @@ class App {
     bar.setProgress(s);
   }
 
-  /** The traffic on the route bar: the same as on the map while driving (none without live traffic). */
+  /**
+   * The traffic on the route bar: the same as on the map while driving (none without live
+   * traffic), with the road conditions above it, and the news naming its roads (with traffic news on).
+   */
   private paintRouteBarTraffic() {
     const route = this.engine.route;
-    if (!route || ARTIFACT || this.demo || !this.traffic.live) return this.banner.bar.setTraffic([]);
-    this.banner.bar.setTraffic(barTraffic(route, this.traffic.onRoute, this.traffic.liveToS));
+    const bar = this.banner.bar;
+    if (bar.badge !== incidentIconUrl) bar.badge = incidentIconUrl;
+    const news = route && this.settings.trafficNews && !this.demo && !ARTIFACT ? this.traffic.routeNews : [];
+    const live = route && !ARTIFACT && !this.demo && this.traffic.live;
+    bar.setTraffic(live ? barTraffic(route, this.traffic.onRoute, this.traffic.liveToS) : []);
+    bar.setEvents(route ? barEvents(route, live ? this.traffic.onRoute : [], live ? this.traffic.liveToS : Infinity, news, this.engine.progress?.s ?? 0) : []);
   }
 
   /** The last route screen traffic worked out, kept while neither the route nor the incidents change. */

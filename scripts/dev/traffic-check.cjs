@@ -332,7 +332,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // The route bar under the banner: the same traffic as the map, in its colours, where it is.
   const bar = await page.evaluate(() => {
     const a = window.__app;
-    return { ...a.banner.bar.state, L: a.engine.route.line.length, s: a.engine.progress.s, liveToS: a.traffic.liveToS, inc: Object.fromEntries(a.traffic.onRoute.map((i) => [i.id, [i.s, i.endS]])) };
+    const el = document.querySelector('.banner .b-route');
+    return {
+      ...a.banner.bar.state,
+      L: a.engine.route.line.length,
+      s: a.engine.progress.s,
+      liveToS: a.traffic.liveToS,
+      inc: Object.fromEntries(a.traffic.onRoute.map((i) => [i.id, [i.s, i.endS]])),
+      accImg: el.querySelector('.rb-ev-accident img')?.getAttribute('src')?.slice(0, 22) ?? null,
+      newsSvg: !!el.querySelector('.rb-ev-news svg'),
+    };
   });
   const at = (v) => `${+((v / bar.L) * 100).toFixed(3)}%`;
   const jam = bar.inc['jam-1'];
@@ -340,6 +349,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     "the route bar under the banner shows the route's traffic as the map does: the jam red, the accident dark red, clear road in the route colour",
     jam && bar.liveToS > 0 && bar.background.startsWith('linear-gradient(90deg, var(--rb-route) 0% ') && bar.background.includes(`#ef4444 ${at(jam[0])} ${at(jam[1])}`) && /#991b1b 4[56]\.\d+% 4[67]\.\d+%/.test(bar.background) && bar.background.endsWith('var(--rb-route) 47.' + bar.background.split('var(--rb-route) 47.')[1]),
     bar,
+  );
+  const acc = bar.inc['acc-1'];
+  const evs = bar.events.flatMap((e) => e.kinds);
+  check(
+    'above the route bar: the accident badge (the map\'s own) where it is, the news about DUKE beside it, no icon for the jam (its colour shows it)',
+    acc && bar.events.some((e) => e.kind === 'accident' && Math.abs(e.s - acc[0]) < 1) && bar.events.some((e) => e.kind === 'news') && !evs.includes('jam') && bar.accImg === 'data:image/png;base64,' && bar.newsSvg,
+    { events: bar.events, accImg: bar.accImg, newsSvg: bar.newsSvg },
   );
   check("the car's arrow on the route bar is where the car is", Math.abs(parseFloat(bar.car) / 100 - bar.s / bar.L) < 0.001 && bar.marks[bar.marks.length - 1]?.kind === 'end', { car: bar.car, s: bar.s, L: bar.L });
   // Popups stay slim: about 5% of the screen.

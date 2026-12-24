@@ -1,10 +1,11 @@
 /**
  * Browser check of the route bar along the bottom of the guidance banner, on the demo drive
  * (nothing is fetched): the whole route from start to destination with the car's arrow where it
- * is, the junctions the junction view shows as icons, the destination flag, greyed behind the car,
- * traffic in the map's traffic colours (the demo has none, so stretches are handed to the bar
- * here; tests/routeBar.test.ts and traffic-check.cjs cover where they come from), and the bar in
- * every look by day and night, inside the banner. Screenshots of the banner in each.
+ * is, the junctions the junction view shows as thin bars, the destination flag, greyed behind the
+ * car, traffic in the map's traffic colours and the road conditions and news above it (the demo
+ * has none, so they are handed to the bar here; tests/routeBar.test.ts and traffic-check.cjs
+ * cover where they come from), and the bar in every look by day and night, inside the banner.
+ * Screenshots of the banner in each.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert
  *   npx vite preview --outDir dist-alert --port 4184 &
@@ -62,7 +63,12 @@ const read = (page) =>
     const r = el.getBoundingClientRect();
     const rail = el.querySelector('.rb-rail').getBoundingClientRect();
     const car = el.querySelector('.rb-car').getBoundingClientRect();
-    const marks = [...el.querySelectorAll('.rb-mark')].map((m) => m.getBoundingClientRect());
+    const marks = [...el.querySelectorAll('.rb-mark, .rb-ev')].map((m) => m.getBoundingClientRect());
+    const jbars = [...el.querySelectorAll('.rb-j')].map((m) => m.getBoundingClientRect()).map((b) => [b.width, b.height]);
+    const evs = [...el.querySelectorAll('.rb-ev')].map((m) => {
+      const b = m.getBoundingClientRect();
+      return { cls: m.className, x: (b.left + b.right) / 2, bottom: b.bottom, img: m.querySelector('img')?.getAttribute('src')?.slice(0, 22) ?? null, svg: !!m.querySelector('svg'), n: m.dataset.n ?? null };
+    });
     const below = [...document.querySelector('.banner').children].filter((c) => c !== el && !c.hidden && c.getBoundingClientRect().height > 0).map((c) => c.getBoundingClientRect().bottom);
     return {
       ...bar.state,
@@ -72,6 +78,8 @@ const read = (page) =>
       junctions: a.engine.junctions.map((j) => j.s),
       route: getComputedStyle(el).getPropertyValue('--rb-route').trim(),
       railColor: getComputedStyle(el.querySelector('.rb-rail')).backgroundColor,
+      jbars,
+      evs,
       box: { banner: [banner.top, banner.bottom, banner.left, banner.right], bar: [r.top, r.bottom], rail: [rail.left, rail.right, rail.top, rail.bottom], car: [car.left, car.right, car.top, car.bottom], marks: marks.map((m) => [m.left, m.right, m.top, m.bottom]), contentBottom: Math.max(...below) },
     };
   });
@@ -92,7 +100,8 @@ const read = (page) =>
   const inRange = s0.junctions.filter((s) => s >= 0 && s <= s0.L);
   check('the junctions the junction view shows are icons on it (close ones share one)', js.length >= 2 && covered <= inRange.length && covered >= inRange.length - 2, { marks: js.length, covered, junctions: inRange.length });
   check('each junction icon sits at its place along the route', js.every((m) => Math.abs(pct(m.left) - m.s / s0.L) < 0.0002), js.map((m) => [m.left, m.s]));
-  check('each says whether the road taken splits off or joins, and to which side', js.every((m) => ['split', 'join'].includes(m.glyph) && ['left', 'right', 'straight'].includes(m.side)), js);
+  const railH = s0.box.rail[3] - s0.box.rail[2];
+  check('each junction is a thin bar across the line, not an icon', s0.jbars.length === js.length && s0.jbars.every(([w, hgt]) => w <= 4 && hgt > railH), { bars: s0.jbars, railH });
   const last = s0.marks[s0.marks.length - 1];
   check('the destination flag at the right end', last.kind === 'end' && parseFloat(last.left) === 100, last);
   check("the car's arrow is where the car is", Math.abs(pct(s0.car) - fracOf(s0)) < 0.001 && s0.passed === s0.car, { car: s0.car, frac: fracOf(s0) });
@@ -125,6 +134,36 @@ const read = (page) =>
     /^linear-gradient\(90deg, var\(--rb-route\) 0% 40%, #eab308 40% 44%, #991b1b 44% 46%, #eab308 46% 48%, var\(--rb-route\) 48% 70%, #ef4444 70% 74%, var\(--rb-route\) 74% 89\.\d+%, #7f1d1d 89\.\d+% 90\.\d+%, var\(--rb-route\) 90\.\d+% 100%\)$/.test(s2.background),
     s2.background,
   );
+  // Road conditions and news above the line, as the app hands them over.
+  await page.evaluate((L) => {
+    window.__app.banner.bar.setEvents([
+      { s: L * 0.45, kind: 'accident' },
+      { s: L * 0.6, kind: 'roadworks' },
+      { s: L * 0.8, kind: 'news' },
+      { s: L * 0.9, kind: 'closure' },
+      { s: L * 0.901, kind: 'accident' },
+      { s: L * 0.902, kind: 'news' },
+      { s: L * 0.2, kind: 'flooding' },
+    ]);
+  }, L);
+  await sleep(200);
+  const s3 = await read(page);
+  const byKind = Object.fromEntries(s3.events.map((e) => [e.kind, e]));
+  const railLeft = s3.box.rail[0];
+  const railW = s3.box.rail[1] - s3.box.rail[0];
+  check(
+    'road conditions above the line in the map\'s own badges, the news as a newspaper',
+    ['accident', 'roadworks', 'closure', 'flooding'].every((k) => s3.evs.some((e) => e.cls.includes(`rb-ev-${k}`) && e.img === 'data:image/png;base64,')) && s3.evs.some((e) => e.cls.includes('rb-ev-news') && e.svg),
+    s3.evs,
+  );
+  check('each stands over its place, just above the line', s3.evs.every((e) => e.bottom <= s3.box.rail[2] + 1) && Math.abs(s3.evs.find((e) => e.cls.includes('rb-ev-accident')).x - (railLeft + railW * 0.45)) < 1.5, { evs: s3.evs, rail: s3.box.rail });
+  check('two road conditions too close to tell apart share one icon: the closure, before the accident', byKind.closure?.n === 2 && byKind.closure.kinds.join() === 'closure,accident', s3.events);
+  const news = s3.events.filter((e) => e.kind === 'news').map((e) => pct(e.left));
+  const newsX = s3.evs.filter((e) => e.cls.includes('rb-ev-news')).map((e) => e.x).sort((a, b) => a - b);
+  const closureX = s3.evs.find((e) => e.cls.includes('rb-ev-closure')).x;
+  check('news (no exact place, only its road) moves just clear of the closure rather than hide under it', news.length === 2 && Math.abs(Math.abs(newsX[1] - closureX) - 16) < 1.5, { news, newsX, closureX });
+  check('one already passed is greyed', byKind.flooding?.passed && !byKind.accident.passed, s3.events);
+
   // Look at the bar with traffic on it, beside the car well before the jams.
   await jump(page, L * 0.3);
   await sleep(600);
@@ -152,6 +191,11 @@ const read = (page) =>
         window.__app.banner.bar.setTraffic([
           { s0: L * 0.55, s1: L * 0.62, color: '#eab308', rank: 1 },
           { s0: L * 0.62, s1: L * 0.66, color: '#ef4444', rank: 2 },
+        ]);
+        window.__app.banner.bar.setEvents([
+          { s: L * 0.61, kind: 'accident' },
+          { s: L * 0.78, kind: 'roadworks' },
+          { s: L * 0.5, kind: 'news' },
         ]);
       }, L);
       await jump(o.page, L * 0.35);

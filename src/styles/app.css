@@ -534,7 +534,8 @@ button { cursor: pointer; }
  * The route bar along the bottom of the banner (src/ui/routeBar.ts): start on the left, the
  * destination on the right, the car's arrow where it is. Clear road in the route's bright colour,
  * traffic in the map's traffic colours, a light edge so it stands out on any banner; behind the
- * car greyed. Junctions as small orange discs just above it, stops as dots, the destination as a flag.
+ * car greyed. Junctions as thin orange bars across it; above it the road conditions (the map's
+ * badges) and the traffic news (a white newspaper disc); stops as dots, the destination as a flag.
  */
 .b-route { grid-column: 1 / -1; position: relative; height: 21px; margin: 1px 2px 0; pointer-events: none; --rb-top: 14px; --rb-h: 6px; }
 .b-route[hidden] { display: none; }
@@ -550,25 +551,30 @@ button { cursor: pointer; }
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sign-ink) 85%, transparent), 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 .rb-passed { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--sign-ink) 40%, var(--sign)); }
-.rb-marks { position: absolute; inset: 0; }
+.rb-marks, .rb-events { position: absolute; inset: 0; }
 /* Stops, the flag and the car sit on the line. */
 .rb-mark { position: absolute; top: calc(var(--rb-top) + var(--rb-h) / 2); translate: -50% -50%; display: block; line-height: 0; }
 .rb-mark svg { display: block; }
 .rb-end svg { width: 15px; height: 15px; }
-/* Junctions stand just above it, a thin tick on the line at the exact place, so traffic there still shows. */
-.rb-j { top: 0; translate: -50% 0; }
-.rb-j svg { width: 14px; height: 14px; }
-.rb-j::after { content: ""; position: absolute; left: 50%; top: var(--rb-top); width: 2px; height: var(--rb-h); translate: -50% 0; background: #fff; border-radius: 1px; }
-.rb-j .rb-disc { fill: var(--rb-junction, #ea580c); stroke: #fff; stroke-width: 1.5; }
-.rb-j path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rb-j .rb-faint { opacity: 0.45; }
-/* Several junctions close together: one disc, with a light second edge behind it. */
-.rb-j[data-n] svg { filter: drop-shadow(2.5px 0 0 color-mix(in srgb, var(--sign-ink) 70%, transparent)); }
+/* A junction: a thin orange bar across the line, a little longer than it is thick, with a light edge. */
+.rb-j { width: 3px; height: calc(var(--rb-h) + 6px); border-radius: 1.5px; background: var(--rb-junction, #ea580c); box-shadow: 0 0 0 1px #fff; }
+/* Junctions too close to tell apart: a second bar just behind. */
+.rb-j[data-n] { box-shadow: 0 0 0 1px #fff, 3px 0 0 0 color-mix(in srgb, var(--rb-junction, #ea580c) 80%, #fff); }
 .rb-stop { width: 9px; height: 9px; border-radius: 50%; background: var(--pin); box-shadow: 0 0 0 1.5px #fff; }
 .rb-end .rb-disc { fill: var(--pin); stroke: #fff; stroke-width: 1.5; }
 .rb-end .rb-pole { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; }
 .rb-end .rb-flag { fill: #fff; }
 .rb-mark.is-passed { opacity: 0.45; filter: grayscale(1); }
+.rb-j.is-passed { background: color-mix(in srgb, var(--sign-ink) 55%, var(--sign)); filter: none; opacity: 0.7; }
+/* Above the line: the road conditions (the map's own badges) and the news, each over its place. */
+.rb-ev { position: absolute; top: 0; translate: -50% 0; width: 14px; height: 14px; line-height: 0; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); }
+.rb-ev img, .rb-ev svg { display: block; width: 14px; height: 14px; }
+.rb-ev-dot { display: block; width: 10px; height: 10px; margin: 2px; border-radius: 50%; background: #64748b; box-shadow: 0 0 0 1.5px #fff; }
+.rb-news-disc { fill: #fff; stroke: rgba(15, 23, 42, 0.35); stroke-width: 1; }
+.rb-news-ink { fill: none; stroke: #1f2937; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Several close together: one icon, with a second edge behind it. */
+.rb-ev[data-n]::before { content: ""; position: absolute; inset: 0; translate: 3px 0; border-radius: 50%; background: color-mix(in srgb, var(--sign-ink) 75%, transparent); z-index: -1; }
+.rb-ev.is-passed { opacity: 0.45; filter: grayscale(1); }
 .rb-car { position: absolute; top: calc(var(--rb-top) + var(--rb-h) / 2); left: 0; translate: -50% -50%; line-height: 0; z-index: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 .rb-car svg { display: block; width: 19px; height: 19px; }
 .rb-car .rb-car-ring { fill: #fff; }
