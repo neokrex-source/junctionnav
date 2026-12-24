@@ -41,7 +41,7 @@ const COLOURS = {
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
       localStorage.setItem('junctionnav.settings.v1', JSON.stringify(s));
-    }, { services: 'open', trafficNews: false, look: 2, appearance, pretripCheck: false, voice: false });
+    }, { services: 'open', trafficNews: false, look: 3, appearance, pretripCheck: false, voice: false });
     await page.goto(BASE + '?demo');
     const guest = page.getByText('Continue without an account');
     if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();

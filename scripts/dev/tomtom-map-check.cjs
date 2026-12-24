@@ -126,7 +126,7 @@ async function open(browser, mode, settings = {}, keepCtx = null) {
     );
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ tomtomKey: 'TEST-KEY', services: 'tomtom', trafficNews: false, trafficMap: false, look: 2, ...st }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ tomtomKey: 'TEST-KEY', services: 'tomtom', trafficNews: false, trafficMap: false, look: 3, ...st }));
   }, settings);
   await page.goto(BASE);
   const guest = page.getByText('Continue without an account');

@@ -1,8 +1,9 @@
 /**
  * The junction view's colours in the other looks. Its own palettes (render3d.ts,
  * surroundRender.ts) are the JunctionNav ones: greys with a purple cast under a lavender or plum
- * sky. For Fuchsia and Casual the purple cast is turned to the look's own (a softer fuchsia; warm
- * cream by day and navy by night), leaving greens, oranges, black and white as they are, and for
+ * sky. For the other looks the purple cast is turned to the look's own (a cool graphite grey for
+ * Lime on graphite, green for Emerald, blue for Blue, a softer fuchsia for Fuchsia; warm cream by
+ * day and navy by night for Casual), leaving greens, oranges, black and white as they are, and for
  * Casual the sky, fog and a few others are set outright.
  */
 import { themeId, type ThemeId } from './palette';
@@ -49,6 +50,9 @@ function deep<T>(v: T, hue: number, sat: number): T {
 
 /** The cast of each look, by day and night: hue and how much of the saturation stays. */
 const CAST: Record<Exclude<ThemeId, 'junction'>, { day: [number, number]; night: [number, number] }> = {
+  lime: { day: [215, 0.2], night: [215, 0.25] },
+  emerald: { day: [160, 0.45], night: [160, 0.55] },
+  blue: { day: [220, 0.5], night: [222, 0.6] },
   fuchsia: { day: [300, 0.6], night: [300, 0.7] },
   casual: { day: [32, 0.9], night: [228, 0.85] },
 };

@@ -49,7 +49,7 @@ const check = (name, ok, detail) => {
     synth.speak = (u) => window.__spoken.push({ text: u.text, voice: u.voice?.name ?? null, pitch: u.pitch, lang: u.lang });
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, voiceStyle: 'plain' }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 3, voiceStyle: 'plain' }));
   });
   await page.goto(BASE);
   const guest = page.getByText('Continue without an account');

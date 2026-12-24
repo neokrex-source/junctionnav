@@ -5,7 +5,7 @@ import type { Avoid } from '../routing/types';
 import type { JvSize } from '../ui/junctionPanel';
 import type { PlacesUpdate } from '../places/schedule';
 import { isDaylight } from './daylight';
-import type { ThemeId } from '../theme/palette';
+import { DEFAULT_THEME, THEMES, type ThemeId } from '../theme/palette';
 import type { SpeedAlertMode } from '../nav/speedWatch';
 import type { TalkMode, TalkTopic } from '../talk/types';
 import type { AddressAs, VoiceStyle } from '../voice/persona';
@@ -42,7 +42,7 @@ export interface Settings {
   /** The R&R guide: the next R&R on the route 2 km before it, and a way to stop there. */
   restGuide: boolean;
   appearance: 'auto' | 'day' | 'night';
-  /** The app's look: JunctionNav (purple), Fighter jet (HUD instruments) or Casual, each by day and night. */
+  /** The app's look (Lime on graphite, Emerald, Blue, Fuchsia, JunctionNav or Casual), each by day and night. */
   theme: ThemeId;
   routerUrl: string;
   overpassUrls: string;
@@ -162,7 +162,7 @@ export const DEFAULTS: Settings = {
   pretripCheck: true,
   restGuide: true,
   appearance: 'auto',
-  theme: 'junction',
+  theme: DEFAULT_THEME,
   routerUrl: env.VITE_ROUTER_URL || 'https://routing.openstreetmap.de/routed-car/route/v1/driving',
   overpassUrls:
     env.VITE_OVERPASS_URLS || 'https://overpass-api.de/api/interpreter\nhttps://overpass.kumi.systems/api/interpreter',
@@ -193,7 +193,7 @@ export const DEFAULTS: Settings = {
   offlineUse: 'auto',
   offlineRoutes: true,
   offlineAuto: true,
-  look: 2,
+  look: 3,
   mapScale: 'auto',
   jvSize: '1:3',
   closeUp: true,
@@ -237,8 +237,11 @@ export function tripadvisorKey(s: Settings): string {
 export const REFRESH_MINUTES = [10, 15, 20, 30, 45, 60, 0];
 
 const KEY = 'junctionnav.settings.v1';
-/** The current look: 2 is the JunctionNav day and night theme (and its map as the default). */
-const LOOK = 2;
+/**
+ * The current look: 2 made the JunctionNav day and night theme (and its map) the default, 3 made
+ * Lime on graphite the default theme.
+ */
+const LOOK = 3;
 
 export function loadSettings(): Settings {
   try {
@@ -251,7 +254,7 @@ export function loadSettings(): Settings {
       if (saved.avoidTolls) merged.avoid.tolls = true; // older versions
       // Fighter jet is gone: its fuchsia route lives on in the Fuchsia look.
       if ((merged.theme as string) === 'jet') merged.theme = 'fuchsia';
-      if (!['junction', 'fuchsia', 'casual'].includes(merged.theme)) merged.theme = DEFAULTS.theme;
+      if (!Object.prototype.hasOwnProperty.call(THEMES, merged.theme)) merged.theme = DEFAULTS.theme;
       // A language this version does not have (from a newer or broken copy of the settings).
       if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];
@@ -264,7 +267,9 @@ export function loadSettings(): Settings {
       // Before the toll voice had its own setting, turning off the toll alerts turned off both.
       if (saved.tollAlerts === false && saved.tollVoice === undefined) merged.tollVoice = 'off';
       // The old default map follows the app to its new look; a style picked on purpose stays.
-      if ((saved.look ?? 1) < LOOK && (!saved.mapStyle || saved.mapStyle === 'ofm-liberty')) merged.mapStyle = DEFAULTS.mapStyle;
+      if ((saved.look ?? 1) < 2 && (!saved.mapStyle || saved.mapStyle === 'ofm-liberty')) merged.mapStyle = DEFAULTS.mapStyle;
+      // Still on the old default theme (JunctionNav) from before Lime on graphite: the new default, once.
+      if ((saved.look ?? 1) < 3 && merged.theme === 'junction') merged.theme = DEFAULTS.theme;
       merged.look = LOOK;
       return merged;
     }

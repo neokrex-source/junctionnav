@@ -223,7 +223,7 @@ const GOOGLE_JS = `(() => {
   await ctx.addInitScript(() => {
     if (!sessionStorage.getItem('seeded')) {
       sessionStorage.setItem('seeded', '1');
-      localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, trafficMap: false, look: 2, appearance: 'day', placesOnMap: false }));
+      localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, trafficMap: false, look: 3, appearance: 'day', placesOnMap: false }));
     }
     window.__copied = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => void window.__copied.push(t) } });

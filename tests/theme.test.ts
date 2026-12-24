@@ -86,7 +86,7 @@ describe('the day and night map', () => {
   });
 });
 
-describe('the three looks', () => {
+describe('the looks', () => {
   const ids = Object.keys(THEMES) as ThemeId[];
   const hex = /^#[0-9a-f]{6}$/i;
   /** Relative luminance of a colour (0 black to 1 white). */
@@ -102,8 +102,8 @@ describe('the three looks', () => {
     return Math.hypot(((x >> 16) & 255) - ((y >> 16) & 255), ((x >> 8) & 255) - ((y >> 8) & 255), (x & 255) - (y & 255));
   };
 
-  it('are JunctionNav, Fuchsia and Casual, each with a day and a night', () => {
-    expect(ids).toEqual(['junction', 'fuchsia', 'casual']);
+  it('are Lime on graphite, Emerald, Blue, Fuchsia, JunctionNav and Casual, each with a day and a night', () => {
+    expect(ids).toEqual(['lime', 'emerald', 'blue', 'fuchsia', 'junction', 'casual']);
     for (const id of ids) {
       const t = THEMES[id];
       expect(t.day.night).toBe(false);
@@ -151,7 +151,8 @@ describe('the three looks', () => {
           seen.add(`${jvPalette(night).skyTop}|${night}`);
         }
       }
-      expect(seen.size).toBe(12);
+      // Every look by day and night: its own map and its own junction-view sky.
+      expect(seen.size).toBe(ids.length * 4);
       // An unknown look is JunctionNav.
       setThemeId('retro' as ThemeId);
       expect(themeId()).toBe('junction');
@@ -192,21 +193,31 @@ describe('the three looks', () => {
     }
   });
 
-  it('are remembered in the settings, and an unknown one falls back to JunctionNav', () => {
+  it('are remembered in the settings; the default is Lime on graphite, and an unknown one falls back to it', () => {
     const store = new Map<string, string>();
     (globalThis as { localStorage?: unknown }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
       removeItem: (k: string) => void store.delete(k),
     };
-    expect(loadSettings().theme).toBe('junction');
+    expect(loadSettings().theme).toBe('lime');
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'fuchsia' }));
     expect(loadSettings().theme).toBe('fuchsia');
     // Fighter jet is gone: who had it gets Fuchsia, its fuchsia route.
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'jet' }));
     expect(loadSettings().theme).toBe('fuchsia');
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'disco' }));
+    expect(loadSettings().theme).toBe('lime');
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'toString' }));
+    expect(loadSettings().theme).toBe('lime');
+    // Settings from before Lime on graphite still on the old default: the new one, once. A
+    // JunctionNav chosen since (saved with the current look) stays.
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'junction', look: 2 }));
+    expect(loadSettings()).toMatchObject({ theme: 'lime', look: 3 });
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'junction', look: 3 }));
     expect(loadSettings().theme).toBe('junction');
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'casual', look: 2 }));
+    expect(loadSettings().theme).toBe('casual');
     // Speed alerts are on by default: tone and voice, 5 km/h before the limit, cameras too.
     expect(loadSettings()).toMatchObject({ speedAlerts: 'voice', speedMargin: 5, speedCams: true });
   });

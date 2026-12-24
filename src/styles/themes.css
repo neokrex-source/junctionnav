@@ -1,10 +1,13 @@
-/* The three looks (Settings → Map → Theme), each with a day and a night version, plus the parts
+/* The looks (Settings → Map → Theme), each with a day and a night version, plus the parts
    every look shares: the speed instrument with the speed limit, the speed camera chip and the
    theme picker.
 
-   JunctionNav  purple, the tokens in app.css.
-   Fuchsia      JunctionNav's shapes and type in fuchsia: the brightest route line on plain grey
-                roads, fuchsia banners by day and deep plum by night.
+   JunctionNav       purple, the tokens in app.css.
+   Lime on graphite  graphite banners and panels with a lime route (the default look).
+   Emerald           emerald banners and route by day, mint on deep green by night.
+   Blue              royal blue by day, sky blue on deep navy by night.
+   Fuchsia           the brightest route line: fuchsia banners by day, deep plum by night.
+   These four keep JunctionNav's shapes, type and speed bubble, with plain grey roads.
    Casual       warm and friendly: cream and coral by day, cosy navy by night, Nunito, round
                 pill shapes and a dial for the speed.
    The map's colours for each look are in src/theme/palette.ts. */
@@ -231,6 +234,256 @@
   .theme-card .tc-swatches { grid-row: span 2; }
 }
 
+/* ================================================================ Lime on graphite */
+:root[data-skin="lime"] {
+  /* Day: graphite banners and panels, a deep lime route on light cool grey. */
+  --bg: #f1f2f3;
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-2: #eceef0;
+  --ink: #111418;
+  --muted: #5b626b;
+  --line: rgba(17, 24, 39, 0.12);
+  --sign: #1f2937;
+  --sign-2: #374151;
+  --sign-ink: #ffffff;
+  --sign-fg: #3f6212;
+  --hud: #bef264;
+  --cue: #bef264;
+  --cue-ink: #1a2e05;
+  --route: #65a30d;
+  /* Dark ink on the day lime: about 4.7:1, where white would be 3:1. */
+  --route-ink: #1a2e05;
+  --route-glow: rgba(101, 163, 13, 0.28);
+  --soft: #ecfccb;
+  --overlay: rgba(12, 15, 20, 0.72);
+  --pin: #dc2626;
+  --user-pin: #0891b2;
+  --shadow: 0 10px 28px rgba(17, 24, 39, 0.16), 0 1px 2px rgba(17, 24, 39, 0.08);
+  --edge: inset 0 0 0 1px rgba(17, 24, 39, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-skin="lime"][data-theme="dark"] {
+  /* Night: near-black and graphite, the route glowing lime. */
+  --bg: #0b0d10;
+  --surface: rgba(22, 25, 30, 0.9);
+  --surface-solid: #16191e;
+  --surface-2: #22262d;
+  --ink: #f3f5f2;
+  --muted: #9ca3af;
+  --line: rgba(190, 242, 100, 0.14);
+  --sign: #111827;
+  --sign-2: #1f2937;
+  --sign-ink: #ffffff;
+  --sign-fg: #bef264;
+  --hud: #a3e635;
+  --cue: #a3e635;
+  --cue-ink: #0b0d10;
+  --route: #a3e635;
+  --route-ink: #0b0d10;
+  --route-glow: rgba(163, 230, 53, 0.4);
+  --soft: rgba(163, 230, 53, 0.14);
+  --overlay: rgba(6, 8, 10, 0.76);
+  --pin: #f87171;
+  --user-pin: #22d3ee;
+  --edge: inset 0 0 0 1px rgba(190, 242, 100, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="lime"]:not([data-theme="light"]) {
+    --bg: #0b0d10;
+    --surface: rgba(22, 25, 30, 0.9);
+    --surface-solid: #16191e;
+    --surface-2: #22262d;
+    --ink: #f3f5f2;
+    --muted: #9ca3af;
+    --line: rgba(190, 242, 100, 0.14);
+    --sign: #111827;
+    --sign-2: #1f2937;
+    --sign-ink: #ffffff;
+    --sign-fg: #bef264;
+    --hud: #a3e635;
+    --cue: #a3e635;
+    --cue-ink: #0b0d10;
+    --route: #a3e635;
+    --route-ink: #0b0d10;
+    --route-glow: rgba(163, 230, 53, 0.4);
+    --soft: rgba(163, 230, 53, 0.14);
+    --overlay: rgba(6, 8, 10, 0.76);
+    --pin: #f87171;
+    --user-pin: #22d3ee;
+    --edge: inset 0 0 0 1px rgba(190, 242, 100, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+/* ================================================================ Emerald */
+:root[data-skin="emerald"] {
+  /* Day: emerald banners and route on light grey. */
+  --bg: #f3f4f3;
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-2: #eef1ef;
+  --ink: #101614;
+  --muted: #5b6661;
+  --line: rgba(6, 40, 28, 0.12);
+  --sign: #047857;
+  --sign-2: #059669;
+  --sign-ink: #ffffff;
+  --sign-fg: #047857;
+  --hud: #ecfdf5;
+  --cue: #ffffff;
+  --cue-ink: #065f46;
+  --route: #059669;
+  --route-ink: #ffffff;
+  --route-glow: rgba(5, 150, 105, 0.28);
+  --soft: #d1fae5;
+  --overlay: rgba(10, 24, 18, 0.72);
+  --pin: #dc2626;
+  --user-pin: #7c3aed;
+  --shadow: 0 10px 28px rgba(6, 60, 40, 0.14), 0 1px 2px rgba(6, 60, 40, 0.08);
+  --edge: inset 0 0 0 1px rgba(6, 40, 28, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-skin="emerald"][data-theme="dark"] {
+  /* Night: near-black and deep green, the route glowing mint. */
+  --bg: #0a0f0d;
+  --surface: rgba(16, 28, 24, 0.9);
+  --surface-solid: #111c18;
+  --surface-2: #1a2a24;
+  --ink: #f2f7f4;
+  --muted: #a1b2aa;
+  --line: rgba(110, 231, 183, 0.15);
+  --sign: #052e1f;
+  --sign-2: #064e3b;
+  --sign-ink: #ffffff;
+  --sign-fg: #6ee7b7;
+  --hud: #34d399;
+  --cue: #34d399;
+  --cue-ink: #0a0f0d;
+  --route: #34d399;
+  --route-ink: #0a0f0d;
+  --route-glow: rgba(52, 211, 153, 0.4);
+  --soft: rgba(52, 211, 153, 0.14);
+  --overlay: rgba(6, 12, 10, 0.76);
+  --pin: #f87171;
+  --user-pin: #c4b5fd;
+  --edge: inset 0 0 0 1px rgba(110, 231, 183, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="emerald"]:not([data-theme="light"]) {
+    --bg: #0a0f0d;
+    --surface: rgba(16, 28, 24, 0.9);
+    --surface-solid: #111c18;
+    --surface-2: #1a2a24;
+    --ink: #f2f7f4;
+    --muted: #a1b2aa;
+    --line: rgba(110, 231, 183, 0.15);
+    --sign: #052e1f;
+    --sign-2: #064e3b;
+    --sign-ink: #ffffff;
+    --sign-fg: #6ee7b7;
+    --hud: #34d399;
+    --cue: #34d399;
+    --cue-ink: #0a0f0d;
+    --route: #34d399;
+    --route-ink: #0a0f0d;
+    --route-glow: rgba(52, 211, 153, 0.4);
+    --soft: rgba(52, 211, 153, 0.14);
+    --overlay: rgba(6, 12, 10, 0.76);
+    --pin: #f87171;
+    --user-pin: #c4b5fd;
+    --edge: inset 0 0 0 1px rgba(110, 231, 183, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+/* ================================================================ Blue */
+:root[data-skin="blue"] {
+  /* Day: royal blue banners and route on light cool grey. */
+  --bg: #f2f4f7;
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-2: #edf1f6;
+  --ink: #0f1522;
+  --muted: #5a6474;
+  --line: rgba(10, 30, 70, 0.12);
+  --sign: #1d4ed8;
+  --sign-2: #2563eb;
+  --sign-ink: #ffffff;
+  --sign-fg: #1d4ed8;
+  --hud: #e8f0ff;
+  --cue: #ffffff;
+  --cue-ink: #1e40af;
+  --route: #2563eb;
+  --route-ink: #ffffff;
+  --route-glow: rgba(37, 99, 235, 0.28);
+  --soft: #dbeafe;
+  --overlay: rgba(10, 18, 34, 0.72);
+  --pin: #dc2626;
+  --user-pin: #7c3aed;
+  --shadow: 0 10px 28px rgba(15, 40, 90, 0.14), 0 1px 2px rgba(15, 40, 90, 0.08);
+  --edge: inset 0 0 0 1px rgba(10, 30, 70, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-skin="blue"][data-theme="dark"] {
+  /* Night: near-black and deep navy, the route glowing sky blue. */
+  --bg: #0a0d14;
+  --surface: rgba(18, 24, 38, 0.9);
+  --surface-solid: #121826;
+  --surface-2: #1b2335;
+  --ink: #f2f5fa;
+  --muted: #a3acbd;
+  --line: rgba(147, 197, 253, 0.15);
+  --sign: #0b1a3a;
+  --sign-2: #13295a;
+  --sign-ink: #ffffff;
+  --sign-fg: #93c5fd;
+  --hud: #60a5fa;
+  --cue: #60a5fa;
+  --cue-ink: #0a0d14;
+  --route: #60a5fa;
+  --route-ink: #0a0d14;
+  --route-glow: rgba(96, 165, 250, 0.42);
+  --soft: rgba(96, 165, 250, 0.15);
+  --overlay: rgba(6, 9, 16, 0.76);
+  --pin: #f87171;
+  --user-pin: #c4b5fd;
+  --edge: inset 0 0 0 1px rgba(147, 197, 253, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="blue"]:not([data-theme="light"]) {
+    --bg: #0a0d14;
+    --surface: rgba(18, 24, 38, 0.9);
+    --surface-solid: #121826;
+    --surface-2: #1b2335;
+    --ink: #f2f5fa;
+    --muted: #a3acbd;
+    --line: rgba(147, 197, 253, 0.15);
+    --sign: #0b1a3a;
+    --sign-2: #13295a;
+    --sign-ink: #ffffff;
+    --sign-fg: #93c5fd;
+    --hud: #60a5fa;
+    --cue: #60a5fa;
+    --cue-ink: #0a0d14;
+    --route: #60a5fa;
+    --route-ink: #0a0d14;
+    --route-glow: rgba(96, 165, 250, 0.42);
+    --soft: rgba(96, 165, 250, 0.15);
+    --overlay: rgba(6, 9, 16, 0.76);
+    --pin: #f87171;
+    --user-pin: #c4b5fd;
+    --edge: inset 0 0 0 1px rgba(147, 197, 253, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
 /* ================================================================ Fuchsia */
 /* JunctionNav's shapes and type in fuchsia: the route line the brightest thing on the map,
    banners and buttons in the same colour, plain greys everywhere else. */
@@ -282,6 +535,7 @@
   --overlay: rgba(14, 8, 16, 0.76);
   --pin: #f87171;
   --edge: inset 0 0 0 1px rgba(240, 170, 250, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -307,6 +561,7 @@
     --overlay: rgba(14, 8, 16, 0.76);
     --pin: #f87171;
     --edge: inset 0 0 0 1px rgba(240, 170, 250, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
 }

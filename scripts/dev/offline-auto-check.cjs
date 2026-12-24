@@ -143,7 +143,7 @@ async function open(browser, o = {}) {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    if (!localStorage.getItem('junctionnav.settings.v1')) localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', voice: false }));
+    if (!localStorage.getItem('junctionnav.settings.v1')) localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 3, appearance: 'day', voice: false }));
   });
   // A GPS warming up from cold: for its first `ms` the lookups time out and a watch hears nothing,
   // then the fix comes through.

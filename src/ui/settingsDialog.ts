@@ -111,13 +111,16 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
       ['day', 'Always bright'],
       ['night', 'Always dark'],
     ]);
-    // The look: three cards, each with its day and night colours; picking one shows it at once
+    // The look: a card for each, with its day and night colours; picking one shows it at once
     // (Cancel puts the old one back).
     const root = document.documentElement;
     const skinBefore = root.dataset.skin;
     let themeValue: ThemeId = current.theme;
     const themeCards = h('div', { class: 'theme-pick', role: 'radiogroup', 'aria-label': 'Theme' });
     const THEME_NOTES: Record<ThemeId, string> = {
+      lime: 'Graphite panels and a lime route, glowing bright at night',
+      emerald: 'Calm greens: an emerald route by day, mint by night',
+      blue: 'The familiar navigation blue, royal by day, sky blue by night',
       junction: 'Purple and white by day, deep purple by night',
       fuchsia: 'A bright fuchsia route on plain grey roads, by day and by night: the easiest to see',
       casual: 'Warm cream and coral by day, cosy navy by night, rounded and friendly',

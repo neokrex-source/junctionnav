@@ -133,7 +133,7 @@ const CATALOG = {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', voice: false }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 3, appearance: 'day', voice: false }));
   });
   await page.goto(BASE);
   const guest = page.getByText('Continue without an account');

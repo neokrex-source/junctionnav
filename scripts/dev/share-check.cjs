@@ -48,7 +48,7 @@ async function open(browser, { demo = false } = {}) {
   await page.addInitScript(() => {
     window.speechSynthesis.speak = () => {};
     window.speechSynthesis.cancel = () => {};
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 2, appearance: 'day', pretripCheck: false }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, look: 3, appearance: 'day', pretripCheck: false }));
   });
   await page.goto(BASE + (demo ? '?demo' : ''));
   const guest = page.getByText('Continue without an account');

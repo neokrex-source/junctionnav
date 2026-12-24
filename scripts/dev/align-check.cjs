@@ -142,7 +142,7 @@ async function open(browser, late) {
     if (window.speechSynthesis) window.speechSynthesis.speak = (u) => window.__said.push(u.text);
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ tomtomKey: 'TEST-KEY', services: 'tomtom', trafficNews: false, trafficIncidents: false, look: 2 }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ tomtomKey: 'TEST-KEY', services: 'tomtom', trafficNews: false, trafficIncidents: false, look: 3 }));
   });
   await page.goto(BASE);
   const guest = page.getByText('Continue without an account');

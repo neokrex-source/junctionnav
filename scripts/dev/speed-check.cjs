@@ -8,8 +8,9 @@
  *  - The speed camera: on the map, a chip with distance and limit, "Speed camera in 500 metres".
  *  - The average speed check: its chip, the start and the end announced.
  *  - Settings: tone only, the sign only, off; camera warnings off.
- *  - JunctionNav, Fuchsia and Casual by day and night: the page's colours, the map's, the
- *    route's, the speed bubble and the casual dial. Screenshots of each.
+ *  - All six looks (Lime on graphite, the default, Emerald, Blue, Fuchsia, JunctionNav, Casual) by
+ *    day and night: the page's colours, the map's, the route's, the speed bubble and the casual
+ *    dial. Screenshots of each.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-speed
  *   npx vite preview --outDir dist-speed --port 4183 &
@@ -40,7 +41,7 @@ async function open(browser, settings) {
     window.__spoken = [];
     window.speechSynthesis.speak = (u) => window.__spoken.push(u.text);
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify(s));
-  }, { services: 'open', trafficNews: false, look: 2, appearance: 'day', voiceStyle: 'plain', ...settings });
+  }, { services: 'open', trafficNews: false, look: 3, appearance: 'day', voiceStyle: 'plain', ...settings });
   await page.goto(BASE + '?demo');
   const guest = page.getByText('Continue without an account');
   if (await guest.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false)) await guest.click();
@@ -179,7 +180,8 @@ const state = (page) =>
 
   /* ---------------------------------------------------------------- the three themes */
   const looks = {};
-  for (const theme of ['junction', 'fuchsia', 'casual'])
+  const THEME_IDS = ['lime', 'emerald', 'blue', 'fuchsia', 'junction', 'casual'];
+  for (const theme of THEME_IDS)
     for (const appearance of ['day', 'night']) {
       const { ctx, page, errors } = await open(browser, { theme, appearance });
       await drive(page, 'camera', 97, -520);
@@ -219,16 +221,18 @@ const state = (page) =>
       await ctx.close();
     }
   const all = Object.values(looks);
-  check('each look and time of day has its own page colours and its own map', new Set(all.map((l) => l.bg)).size === 6 && new Set(all.map((l) => l.land)).size === 6, all.map((l) => [l.bg, l.land]));
-  check('the page says which look it is', ['junction', 'fuchsia', 'casual'].every((t) => looks[`${t}-day`].skin === t && looks[`${t}-day`].theme === 'light' && looks[`${t}-night`].theme === 'dark'), all.map((l) => [l.skin, l.theme]));
-  check('JunctionNav and Fuchsia set in Saira, Casual in Nunito', looks['junction-day'].font === 'Saira' && looks['fuchsia-day'].font === 'Saira' && looks['casual-day'].font === 'Nunito', all.map((l) => l.font));
-  check('the route colour differs between looks', new Set(['junction', 'fuchsia', 'casual'].map((t) => looks[`${t}-night`].route)).size === 3);
+  check('each look and time of day has its own page colours and its own map', new Set(all.map((l) => l.bg)).size === 12 && new Set(all.map((l) => l.land)).size === 12, all.map((l) => [l.bg, l.land]));
+  check('the page says which look it is', THEME_IDS.every((t) => looks[`${t}-day`].skin === t && looks[`${t}-day`].theme === 'light' && looks[`${t}-night`].theme === 'dark'), all.map((l) => [l.skin, l.theme]));
+  check('every look but Casual in Saira, Casual in Nunito', THEME_IDS.every((t) => looks[`${t}-day`].font === (t === 'casual' ? 'Nunito' : 'Saira')), all.map((l) => l.font));
+  check('the route colour differs between looks', new Set(THEME_IDS.map((t) => looks[`${t}-night`].route)).size === 6 && new Set(THEME_IDS.map((t) => looks[`${t}-day`].route)).size === 6);
+  const accents = { lime: ['#65a30d', '#a3e635'], emerald: ['#059669', '#34d399'], blue: ['#2563eb', '#60a5fa'] };
+  check('Lime on graphite, Emerald and Blue: the accent and the route in their colour, by day and by night', Object.entries(accents).every(([t, [d, n]]) => looks[`${t}-day`].accent === d && looks[`${t}-night`].accent === n && looks[`${t}-day`].route.toLowerCase().includes(d.slice(1)) && looks[`${t}-night`].route.toLowerCase().includes(n.slice(1))), Object.keys(accents).map((t) => [t, looks[`${t}-day`].accent, looks[`${t}-night`].accent]));
   check('Fuchsia: the accent and the route in fuchsia, by day and by night', looks['fuchsia-day'].accent === '#c026d3' && looks['fuchsia-night'].accent === '#f472d0' && /c026d3/i.test(looks['fuchsia-day'].route) && /f472d0/i.test(looks['fuchsia-night'].route), [looks['fuchsia-day'], looks['fuchsia-night']].map((l) => [l.accent, l.route]));
   check('Casual: a dial with the limit as a road sign', looks['casual-day'].dial && looks['casual-night'].dial && looks['casual-day'].signShown, looks['casual-day']);
-  check('JunctionNav and Fuchsia: the speed bubble with the limit as a road sign', ['junction', 'fuchsia'].every((t) => !looks[`${t}-day`].dial && looks[`${t}-day`].signShown && looks[`${t}-night`].signShown), [looks['junction-day'], looks['fuchsia-day']]);
+  check('every look but Casual: the speed bubble with the limit as a road sign', THEME_IDS.filter((t) => t !== 'casual').every((t) => !looks[`${t}-day`].dial && looks[`${t}-day`].signShown && looks[`${t}-night`].signShown), [looks['junction-day'], looks['fuchsia-day']]);
   check('the speed instrument does not cover the map controls or the cards in any look', all.every((l) => l.overlap.length === 0), Object.fromEntries(Object.entries(looks).map(([k, l]) => [k, l.overlap])));
   check('the speed camera chip shows in full in every look', all.every((l) => l.chipFits), Object.fromEntries(Object.entries(looks).map(([k, l]) => [k, l.chipFits])));
-  check('the browser bar takes each look’s colour', new Set(all.map((l) => l.bar)).size === 6, all.map((l) => l.bar));
+  check('the browser bar takes each look’s colour', new Set(all.map((l) => l.bar)).size === 12, all.map((l) => l.bar));
 
   /* ---------------------------------------------------------------- choosing a theme in Settings */
   {
@@ -237,7 +241,7 @@ const state = (page) =>
     await page.waitForSelector('#set-tab-map');
     await page.click('#set-tab-map');
     const cards = await page.$$eval('.theme-card .tc-name', (e) => e.map((x) => x.textContent));
-    check('Settings offers JunctionNav, Fuchsia and Casual (no Fighter jet)', JSON.stringify(cards) === JSON.stringify(['JunctionNav', 'Fuchsia', 'Casual']), cards);
+    check('Settings offers the six looks, Lime on graphite first (no Fighter jet)', JSON.stringify(cards) === JSON.stringify(['Lime on graphite', 'Emerald', 'Blue', 'Fuchsia', 'JunctionNav', 'Casual']), cards);
     await page.click('#theme-fuchsia');
     await sleep(300);
     const preview = await page.evaluate(() => document.documentElement.dataset.skin);
@@ -245,7 +249,7 @@ const state = (page) =>
     await page.click('button[value="cancel"]');
     await sleep(300);
     const back = await page.evaluate(() => [document.documentElement.dataset.skin, window.__app.settings.theme]);
-    check('picking one shows it at once, and Cancel puts the old one back', preview === 'fuchsia' && back[0] === 'junction' && back[1] === 'junction', { preview, back });
+    check('picking one shows it at once, and Cancel puts the old one back', preview === 'fuchsia' && back[0] === 'lime' && back[1] === 'lime', { preview, back });
     void page.evaluate(() => window.__app.editSettings()).catch(() => {});
     await page.waitForSelector('#set-tab-map');
     await page.click('#set-tab-map');

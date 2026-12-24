@@ -70,7 +70,7 @@ function osrmRoute(url) {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, trafficMap: false, look: 2, appearance: 'day', placesOnMap: false }));
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ services: 'open', trafficNews: false, trafficMap: false, look: 3, appearance: 'day', placesOnMap: false }));
   });
   const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`) });
   const html = await (await ctx.request.get(BASE)).text();
