@@ -727,7 +727,13 @@ export function describeStep(step: Step, lang: LangCode): StepText {
     default:
       kind = step.modifier === 'uturn' ? 'uturn' : 'turn';
   }
-  const action = L.build(kind, kind === 'keep' || kind === 'exit' || kind === 'ramp' ? parts : { ...parts, toward: parts.road ? undefined : parts.toward });
+  let action = L.build(kind, kind === 'keep' || kind === 'exit' || kind === 'ramp' ? parts : { ...parts, toward: parts.road ? undefined : parts.toward });
+  // Where the road splits in three, the same words as the voice ("Take the middle road straight
+  // ahead"): the router's own left or right can name the middle road's slight bend instead.
+  if (kind === 'keep') {
+    const f = forkInfo(step);
+    if (f?.branches === 3) action = forkTake(f, step, lang, '');
+  }
   const primary = toward || roadLabel(step) || action;
   return { primary, action, exitRef, refs, speech: action };
 }
@@ -871,6 +877,8 @@ export interface ForkInfo {
   /** The branch the route takes, counted from the left (from 0), and how many go on from the split. */
   branch: number;
   branches: number;
+  /** How far the branch taken bends from straight on (degrees, left negative), when the router gave the roads. */
+  turn?: number;
   /** The lanes to be in, when the router gave them (and not every lane goes this way). */
   lanes: LaneSpan | null;
 }
@@ -899,7 +907,7 @@ export function forkInfo(step: Step): ForkInfo | null {
       .filter(({ i, d }) => i === x.out || (i !== x.in && x.entry?.[i] !== false && Math.abs(d) <= 75))
       .sort((a, b) => a.d - b.d);
     const branch = ahead.findIndex((a) => a.i === x.out);
-    if (ahead.length >= 2 && branch >= 0) return { branch, branches: ahead.length, lanes };
+    if (ahead.length >= 2 && branch >= 0) return { branch, branches: ahead.length, lanes, turn: Math.round(ahead[branch].d) };
     if (keep) return null;
   }
   if (step.type !== 'fork') return null;
@@ -941,15 +949,58 @@ export function lanesFromLeft(l: LaneSpan, lang: LangCode, inThe = true): string
   return `${pre}lanes ${a} to ${b} from the left`;
 }
 
-/** "the right fork", "the middle fork", "the 2nd fork from the left" in each language. */
+/** The middle road of three counts as straight ahead within this many degrees of straight on. */
+export const STRAIGHT_DEG = 20;
+
+/** Where the road splits in three and the route takes the middle one, going on straight. */
+function middleStraight(f: ForkInfo): boolean {
+  return f.branches === 3 && f.branch === 1 && f.turn != null && Math.abs(f.turn) <= STRAIGHT_DEG;
+}
+
+/**
+ * Which way, in each language: of two, "the left fork" or "the right fork"; where the road splits
+ * in three, "the left road", "the middle road" ("the middle road straight ahead" when it goes on
+ * straight) or "the right road"; of more, "the 2nd fork from the left".
+ */
 function forkName(f: ForkInfo, lang: LangCode): string {
   const n = f.branch + 1;
-  const pos = f.branches === 2 ? (f.branch === 0 ? 'left' : 'right') : f.branches === 3 ? (['left', 'middle', 'right'] as const)[f.branch] : null;
+  const three = f.branches === 3;
+  const pos = f.branches === 2 ? (f.branch === 0 ? 'left' : 'right') : three ? (['left', 'middle', 'right'] as const)[f.branch] : null;
+  const straight = middleStraight(f);
   const C = catalogOf(lang);
-  if (C) return E.forkName(C, pos, n);
-  if (lang === 'ms') return pos ? `simpang ${{ left: 'kiri', middle: 'tengah', right: 'kanan' }[pos]}` : `simpang ke-${n} dari kiri`;
-  if (lang === 'ja') return pos ? `${{ left: '左側', middle: '中央', right: '右側' }[pos]}の分岐` : `左から${n}番目の分岐`;
+  if (C) return E.forkName(C, pos, n, three, straight);
+  if (lang === 'ms') {
+    if (three && pos) return straight ? 'jalan tengah yang lurus' : `jalan ${{ left: 'kiri', middle: 'tengah', right: 'kanan' }[pos]}`;
+    return pos ? `simpang ${{ left: 'kiri', middle: 'tengah', right: 'kanan' }[pos]}` : `simpang ke-${n} dari kiri`;
+  }
+  if (lang === 'ja') {
+    if (three && pos) return `${{ left: '左側', middle: '中央', right: '右側' }[pos]}の道`;
+    return pos ? `${{ left: '左側', middle: '中央', right: '右側' }[pos]}の分岐` : `左から${n}番目の分岐`;
+  }
+  if (three && pos) return straight ? 'the middle road straight ahead' : `the ${pos} road`;
   return pos ? `the ${pos} fork` : `the ${ordinalEn(n)} fork from the left`;
+}
+
+/** Which fork and where it goes, with the lanes when given ("Take the middle road straight ahead toward Kuala Lumpur"). */
+function forkTake(f: ForkInfo, step: Step, lang: LangCode, lanes: string): string {
+  const dest = parseDestinations(step.destinations);
+  const toward = dest.places.slice(0, 2).join(' / ') || dest.refs.slice(0, 2).join(' / ');
+  const road = step.name || splitRefs(step.ref)[0] || '';
+  const name = forkName(f, lang);
+  const C = catalogOf(lang);
+  if (C) return E.forkText(C, name, toward, road, lanes);
+  if (lang === 'ms') {
+    const where = toward ? ` ke arah ${toward}` : road ? ` ke ${road}` : '';
+    return `Ambil ${name}${where}${lanes ? `, ${lanes}` : ''}`;
+  }
+  if (lang === 'ja') {
+    const pre = toward ? `${toward}方面、` : road ? `${road}、` : '';
+    // The middle road going on straight: "中央の道をまっすぐ進んでください".
+    if (middleStraight(f)) return lanes ? `${pre}${name}をまっすぐ進み、${lanes}を走行してください` : `${pre}${name}をまっすぐ進んでください`;
+    return lanes ? `${pre}${name}へ進み、${lanes}を走行してください` : `${pre}${name}へ進んでください`;
+  }
+  const where = toward ? ` toward ${toward}` : road ? ` onto ${road}` : '';
+  return `Take ${name}${where}${lanes ? `, ${lanes}` : ''}`;
 }
 
 /**
@@ -961,25 +1012,8 @@ export function forkSpeech(step: Step, distance: number | null, lang: LangCode, 
   const f = forkInfo(step);
   if (!f) return null;
   const L = LANGS[lang];
-  const dest = parseDestinations(step.destinations);
-  const toward = dest.places.slice(0, 2).join(' / ') || dest.refs.slice(0, 2).join(' / ');
-  const road = step.name || splitRefs(step.ref)[0] || '';
-  const name = forkName(f, lang);
   const lanes = withLanes && distance != null && f.lanes ? lanesFromLeft(f.lanes, lang) : '';
-  let text: string;
-  const C = catalogOf(lang);
-  if (C) {
-    text = E.forkText(C, name, toward, road, lanes);
-  } else if (lang === 'ms') {
-    const where = toward ? ` ke arah ${toward}` : road ? ` ke ${road}` : '';
-    text = `Ambil ${name}${where}${lanes ? `, ${lanes}` : ''}`;
-  } else if (lang === 'ja') {
-    const pre = toward ? `${toward}方面、` : road ? `${road}、` : '';
-    text = lanes ? `${pre}${name}へ進み、${lanes}を走行してください` : `${pre}${name}へ進んでください`;
-  } else {
-    const where = toward ? ` toward ${toward}` : road ? ` onto ${road}` : '';
-    text = `Take ${name}${where}${lanes ? `, ${lanes}` : ''}`;
-  }
+  const text = forkTake(f, step, lang, lanes);
   return distance == null ? L.now(text) : L.inDistance(L.spokenDistance(distance, units), text);
 }
 

@@ -157,7 +157,7 @@ export const VI: Catalog = {
     inThe: 'ở {lanes}',
     turnSide: { left: 'Chuyển sang làn trái.', right: 'Chuyển sang làn phải.' },
   },
-  fork: { left: 'nhánh trái', middle: 'nhánh giữa', right: 'nhánh phải', nth: 'nhánh {nth} tính từ bên trái', take: 'Đi theo {name}{where}', takeLanes: 'Đi theo {name}{where}, {lanes}' },
+  fork: { left: 'nhánh trái', right: 'nhánh phải', three: { left: 'đường bên trái', middle: 'đường giữa', straight: 'đường giữa thẳng tiến', right: 'đường bên phải' }, nth: 'nhánh {nth} tính từ bên trái', take: 'Đi theo {name}{where}', takeLanes: 'Đi theo {name}{where}, {lanes}' },
   toll: {
     plaza: 'Trạm thu phí',
     named: 'Trạm thu phí {name}',

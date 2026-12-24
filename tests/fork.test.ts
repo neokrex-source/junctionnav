@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forkInfo, forkSpeech, lanePhrase, lanesFromLeft } from '../src/routing/instructions';
+import { describeStep, forkInfo, forkSpeech, lanePhrase, lanesFromLeft } from '../src/routing/instructions';
 import { markOpposite, type RoadStrip } from '../src/junction/scene';
 import type { Lane, Step } from '../src/routing/types';
 import type { LaneState } from '../src/nav/lanes';
@@ -29,7 +29,7 @@ function split(ahead: number[], take: number, over: Partial<Step> = {}, laneData
 
 describe('which fork to take, and its lanes from the left', () => {
   it('tells the forks apart by where they go from the split, left to right', () => {
-    expect(forkInfo(split([-20, 20], 1, {}, lanes(false, false, true, true)))).toEqual({ branch: 1, branches: 2, lanes: { from: 2, to: 3, count: 4 } });
+    expect(forkInfo(split([-20, 20], 1, {}, lanes(false, false, true, true)))).toEqual({ branch: 1, branches: 2, lanes: { from: 2, to: 3, count: 4 }, turn: 20 });
     expect(forkInfo(split([-25, 0, 25], 1))).toMatchObject({ branch: 1, branches: 3, lanes: null });
     expect(forkInfo(split([-40, -12, 12, 40], 1))).toMatchObject({ branch: 1, branches: 4 });
     // A road off to the side is not one of the forks.
@@ -51,9 +51,34 @@ describe('which fork to take, and its lanes from the left', () => {
     expect(forkSpeech(st, 1000, 'ms', 'metric')).toBe('Dalam 1 kilometer, ambil simpang kanan ke arah Kuala Lumpur / Sungai Buloh, di lorong ke-3 dan ke-4 dari kiri');
     expect(forkSpeech(st, 1000, 'ja', 'metric')).toBe('1キロ先、Kuala Lumpur / Sungai Buloh方面、右側の分岐へ進み、左から3番目と4番目の車線を走行してください');
     const one = split([-25, 0, 25], 1, { destinations: '' , name: 'Jalan Duta' }, lanes(false, true, false, false));
-    expect(forkSpeech(one, 500, 'en', 'metric')).toBe('In 500 metres, take the middle fork onto Jalan Duta, in the 2nd lane from the left');
+    expect(forkSpeech(one, 500, 'en', 'metric')).toBe('In 500 metres, take the middle road straight ahead onto Jalan Duta, in the 2nd lane from the left');
     expect(forkSpeech(split([-40, -12, 12, 40], 1, { destinations: '' }), 400, 'en', 'metric')).toBe('In 400 metres, take the 2nd fork from the left');
     expect(forkSpeech(split([-20, 20], 1, { type: 'turn' }), 400, 'en', 'metric')).toBeNull();
+  });
+
+  it('where the road splits in three: the left, middle or right road, the middle one straight ahead when it goes on straight', () => {
+    const at = (ahead: number[], take: number) => split(ahead, take);
+    expect(forkSpeech(at([-25, 0, 25], 0), 500, 'en', 'metric')).toBe('In 500 metres, take the left road toward Kuala Lumpur / Sungai Buloh');
+    expect(forkSpeech(at([-25, 0, 25], 1), 500, 'en', 'metric')).toBe('In 500 metres, take the middle road straight ahead toward Kuala Lumpur / Sungai Buloh');
+    expect(forkSpeech(at([-25, 0, 25], 2), null, 'en', 'metric')).toBe('Take the right road toward Kuala Lumpur / Sungai Buloh');
+    // A middle road with a slight bend (8° left) is still straight ahead; one bending 35° is just the middle road.
+    expect(forkSpeech(at([-30, -8, 20], 1), null, 'en', 'metric')).toBe('Take the middle road straight ahead toward Kuala Lumpur / Sungai Buloh');
+    expect(forkSpeech(at([-60, -35, -5], 1), null, 'en', 'metric')).toBe('Take the middle road toward Kuala Lumpur / Sungai Buloh');
+    // Two forks stay forks.
+    expect(forkSpeech(at([-20, 20], 0), null, 'en', 'metric')).toBe('Take the left fork toward Kuala Lumpur / Sungai Buloh');
+    expect(forkSpeech(at([-25, 0, 25], 1), 500, 'ms', 'metric')).toBe('Dalam 500 meter, ambil jalan tengah yang lurus ke arah Kuala Lumpur / Sungai Buloh');
+    expect(forkSpeech(at([-25, 0, 25], 1), 500, 'ja', 'metric')).toBe('500メートル先、Kuala Lumpur / Sungai Buloh方面、中央の道をまっすぐ進んでください');
+    expect(forkSpeech(at([-25, 0, 25], 2), null, 'ja', 'metric')).toBe('まもなく、Kuala Lumpur / Sungai Buloh方面、右側の道へ進んでください');
+    expect(forkSpeech(at([-25, 0, 25], 1), 500, 'zh', 'metric')).toBe('前方500米，走中间直行的路，朝Kuala Lumpur / Sungai Buloh方向');
+  });
+
+  it('the banner says the same where the road splits in three, whatever bend the router names', () => {
+    // The router calls the middle road's slight bend "slight left"; the banner said "Keep left".
+    expect(describeStep(split([-30, -8, 20], 1), 'en').action).toBe('Take the middle road straight ahead toward Kuala Lumpur / Sungai Buloh');
+    expect(describeStep(split([-25, 0, 25], 0), 'en').action).toBe('Take the left road toward Kuala Lumpur / Sungai Buloh');
+    expect(describeStep(split([-25, 0, 25], 1, { destinations: '', name: 'Jalan Duta' }), 'ms').action).toBe('Ambil jalan tengah yang lurus ke Jalan Duta');
+    // Two forks keep the banner's own words.
+    expect(describeStep(split([-20, 20], 0), 'en').action).toBe('Keep left toward Kuala Lumpur / Sungai Buloh');
   });
 
   it('counts lanes from the left (a two-lane road is just left or right)', () => {

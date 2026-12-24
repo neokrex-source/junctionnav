@@ -157,7 +157,7 @@ export const ID: Catalog = {
     inThe: 'di {lanes}',
     turnSide: { left: 'Pindah ke lajur kiri.', right: 'Pindah ke lajur kanan.' },
   },
-  fork: { left: 'cabang kiri', middle: 'cabang tengah', right: 'cabang kanan', nth: 'cabang {nth} dari kiri', take: 'Ambil {name}{where}', takeLanes: 'Ambil {name}{where}, {lanes}' },
+  fork: { left: 'cabang kiri', right: 'cabang kanan', three: { left: 'jalan kiri', middle: 'jalan tengah', straight: 'jalan tengah yang lurus', right: 'jalan kanan' }, nth: 'cabang {nth} dari kiri', take: 'Ambil {name}{where}', takeLanes: 'Ambil {name}{where}, {lanes}' },
   toll: {
     plaza: 'Gerbang tol',
     named: 'Gerbang tol {name}',

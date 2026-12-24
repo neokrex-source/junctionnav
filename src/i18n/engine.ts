@@ -225,8 +225,9 @@ export function lanesFromLeft(C: Catalog, l: { from: number; to: number; count: 
   return inThe ? sub(L.inThe, { lanes: s }) : s;
 }
 
-export function forkName(C: Catalog, pos: 'left' | 'middle' | 'right' | null, n: number): string {
-  return pos ? C.fork[pos] : sub(C.fork.nth, { nth: ordinal(C, n) });
+export function forkName(C: Catalog, pos: 'left' | 'middle' | 'right' | null, n: number, three = false, straight = false): string {
+  if (three && pos) return pos === 'middle' && straight ? C.fork.three.straight : C.fork.three[pos];
+  return pos === 'left' || pos === 'right' ? C.fork[pos] : sub(C.fork.nth, { nth: ordinal(C, n) });
 }
 
 /** "Take the right fork toward Kuala Lumpur, in the 3rd and 4th lanes from the left" (no distance). */

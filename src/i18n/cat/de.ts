@@ -161,7 +161,7 @@ export const DE: Catalog = {
     inThe: 'über {lanes}',
     turnSide: { left: 'Ordnen Sie sich links ein.', right: 'Ordnen Sie sich rechts ein.' },
   },
-  fork: { left: 'die linke Abzweigung', middle: 'die mittlere Abzweigung', right: 'die rechte Abzweigung', nth: 'die {nth} Abzweigung von links', take: 'Nehmen Sie {name}{where}', takeLanes: 'Nehmen Sie {name}{where}, {lanes}' },
+  fork: { left: 'die linke Abzweigung', right: 'die rechte Abzweigung', three: { left: 'die linke Straße', middle: 'die mittlere Straße', straight: 'die mittlere Straße geradeaus', right: 'die rechte Straße' }, nth: 'die {nth} Abzweigung von links', take: 'Nehmen Sie {name}{where}', takeLanes: 'Nehmen Sie {name}{where}, {lanes}' },
   toll: {
     plaza: 'Mautstelle',
     named: 'Mautstelle {name}',

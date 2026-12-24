@@ -159,7 +159,7 @@ export const TH: Catalog = {
     inThe: 'โดยใช้{lanes}',
     turnSide: { left: 'เปลี่ยนไปช่องซ้าย', right: 'เปลี่ยนไปช่องขวา' },
   },
-  fork: { left: 'ทางแยกซ้าย', middle: 'ทางแยกกลาง', right: 'ทางแยกขวา', nth: 'ทางแยก{nth} จากซ้าย', take: 'ใช้{name}{where}', takeLanes: 'ใช้{name}{where} {lanes}' },
+  fork: { left: 'ทางแยกซ้าย', right: 'ทางแยกขวา', three: { left: 'ทางซ้าย', middle: 'ทางกลาง', straight: 'ทางกลางตรงไป', right: 'ทางขวา' }, nth: 'ทางแยก{nth} จากซ้าย', take: 'ใช้{name}{where}', takeLanes: 'ใช้{name}{where} {lanes}' },
   toll: {
     plaza: 'ด่านเก็บค่าผ่านทาง',
     named: 'ด่าน {name}',

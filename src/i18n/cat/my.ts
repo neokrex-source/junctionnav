@@ -160,7 +160,7 @@ export const MY: Catalog = {
     inThe: '{lanes}ကို အသုံးပြု၍',
     turnSide: { left: 'ဘယ်ဘက်လမ်းကြောသို့ ပြောင်းပါ။', right: 'ညာဘက်လမ်းကြောသို့ ပြောင်းပါ။' },
   },
-  fork: { left: 'ဘယ်ဘက်လမ်းခွဲ', middle: 'အလယ်လမ်းခွဲ', right: 'ညာဘက်လမ်းခွဲ', nth: 'ဘယ်ဘက်မှ {nth} လမ်းခွဲ', take: '{where}{name}အတိုင်း သွားပါ', takeLanes: '{lanes} {where}{name}အတိုင်း သွားပါ' },
+  fork: { left: 'ဘယ်ဘက်လမ်းခွဲ', right: 'ညာဘက်လမ်းခွဲ', three: { left: 'ဘယ်ဘက်လမ်း', middle: 'အလယ်လမ်း', straight: 'တည့်တည့်သွားသော အလယ်လမ်း', right: 'ညာဘက်လမ်း' }, nth: 'ဘယ်ဘက်မှ {nth} လမ်းခွဲ', take: '{where}{name}အတိုင်း သွားပါ', takeLanes: '{lanes} {where}{name}အတိုင်း သွားပါ' },
   toll: {
     plaza: 'လမ်းကြေးကောက်ဂိတ်',
     named: '{name} လမ်းကြေးကောက်ဂိတ်',

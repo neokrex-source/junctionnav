@@ -156,7 +156,7 @@ export const LO: Catalog = {
     inThe: 'ໂດຍໃຊ້{lanes}',
     turnSide: { left: 'ປ່ຽນໄປຊ່ອງຊ້າຍ', right: 'ປ່ຽນໄປຊ່ອງຂວາ' },
   },
-  fork: { left: 'ທາງແຍກຊ້າຍ', middle: 'ທາງແຍກກາງ', right: 'ທາງແຍກຂວາ', nth: 'ທາງແຍກ{nth} ຈາກຊ້າຍ', take: 'ໃຊ້{name}{where}', takeLanes: 'ໃຊ້{name}{where} {lanes}' },
+  fork: { left: 'ທາງແຍກຊ້າຍ', right: 'ທາງແຍກຂວາ', three: { left: 'ທາງຊ້າຍ', middle: 'ທາງກາງ', straight: 'ທາງກາງໄປຊື່', right: 'ທາງຂວາ' }, nth: 'ທາງແຍກ{nth} ຈາກຊ້າຍ', take: 'ໃຊ້{name}{where}', takeLanes: 'ໃຊ້{name}{where} {lanes}' },
   toll: {
     plaza: 'ດ່ານເກັບຄ່າທາງ',
     named: 'ດ່ານ {name}',

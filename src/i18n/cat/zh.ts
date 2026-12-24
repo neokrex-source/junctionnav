@@ -156,7 +156,7 @@ export const ZH: Catalog = {
     inThe: '使用{lanes}',
     turnSide: { left: '请驶入左侧车道。', right: '请驶入右侧车道。' },
   },
-  fork: { left: '左侧岔路', middle: '中间岔路', right: '右侧岔路', nth: '从左数{nth}条岔路', take: '走{name}{where}', takeLanes: '走{name}{where}，{lanes}' },
+  fork: { left: '左侧岔路', right: '右侧岔路', three: { left: '左边的路', middle: '中间的路', straight: '中间直行的路', right: '右边的路' }, nth: '从左数{nth}条岔路', take: '走{name}{where}', takeLanes: '走{name}{where}，{lanes}' },
   toll: {
     plaza: '收费站',
     named: '{name}收费站',

@@ -161,7 +161,7 @@ export const KO: Catalog = {
     inThe: '{lanes}를 이용해',
     turnSide: { left: '왼쪽 차로로 이동하세요.', right: '오른쪽 차로로 이동하세요.' },
   },
-  fork: { left: '왼쪽 길', middle: '가운데 길', right: '오른쪽 길', nth: '왼쪽 {nth} 길', take: '{where}{name}로 가세요', takeLanes: '{lanes} {where}{name}로 가세요' },
+  fork: { left: '왼쪽 길', right: '오른쪽 길', three: { left: '왼쪽 길', middle: '가운데 길', straight: '직진하는 가운데 길', right: '오른쪽 길' }, nth: '왼쪽 {nth} 길', take: '{where}{name}로 가세요', takeLanes: '{lanes} {where}{name}로 가세요' },
   toll: {
     plaza: '요금소',
     named: '{name} 요금소',

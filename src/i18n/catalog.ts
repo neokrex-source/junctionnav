@@ -119,7 +119,11 @@ export interface Catalog {
     /** After a turn's first heads-up without lane data. */
     turnSide: Record<'left' | 'right', string>;
   };
-  fork: { left: string; middle: string; right: string; nth: string; take: string; takeLanes: string };
+  /**
+   * Which way at a fork: of two, the left or right fork; where the road splits in three, the left,
+   * middle or right road, and the middle one "straight ahead" when it goes on straight.
+   */
+  fork: { left: string; right: string; three: { left: string; middle: string; straight: string; right: string }; nth: string; take: string; takeLanes: string };
 
   toll: {
     plaza: string;

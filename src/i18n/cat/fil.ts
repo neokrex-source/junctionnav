@@ -160,7 +160,7 @@ export const FIL: Catalog = {
     inThe: 'sa {lanes}',
     turnSide: { left: 'Lumipat sa kaliwang lane.', right: 'Lumipat sa kanang lane.' },
   },
-  fork: { left: 'kaliwang sangay', middle: 'gitnang sangay', right: 'kanang sangay', nth: '{nth} sangay mula sa kaliwa', take: 'Kunin ang {name}{where}', takeLanes: 'Kunin ang {name}{where}, {lanes}' },
+  fork: { left: 'kaliwang sangay', right: 'kanang sangay', three: { left: 'kaliwang daan', middle: 'gitnang daan', straight: 'gitnang daan na diretso', right: 'kanang daan' }, nth: '{nth} sangay mula sa kaliwa', take: 'Kunin ang {name}{where}', takeLanes: 'Kunin ang {name}{where}, {lanes}' },
   toll: {
     plaza: 'Toll plaza',
     named: 'Toll plaza ng {name}',

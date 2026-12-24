@@ -156,7 +156,7 @@ export const KM: Catalog = {
     inThe: 'នៅ{lanes}',
     turnSide: { left: 'ចូលគន្លងខាងឆ្វេង។', right: 'ចូលគន្លងខាងស្តាំ។' },
   },
-  fork: { left: 'ផ្លូវបំបែកខាងឆ្វេង', middle: 'ផ្លូវបំបែកកណ្តាល', right: 'ផ្លូវបំបែកខាងស្តាំ', nth: 'ផ្លូវបំបែក{nth}ពីឆ្វេង', take: 'យក{name}{where}', takeLanes: 'យក{name}{where} {lanes}' },
+  fork: { left: 'ផ្លូវបំបែកខាងឆ្វេង', right: 'ផ្លូវបំបែកខាងស្តាំ', three: { left: 'ផ្លូវខាងឆ្វេង', middle: 'ផ្លូវកណ្តាល', straight: 'ផ្លូវកណ្តាលត្រង់ទៅមុខ', right: 'ផ្លូវខាងស្តាំ' }, nth: 'ផ្លូវបំបែក{nth}ពីឆ្វេង', take: 'យក{name}{where}', takeLanes: 'យក{name}{where} {lanes}' },
   toll: {
     plaza: 'ស្ថានីយបង់ប្រាក់',
     named: 'ស្ថានីយបង់ប្រាក់ {name}',

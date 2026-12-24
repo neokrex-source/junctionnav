@@ -78,7 +78,7 @@ export const EN_REF: Catalog = {
     inThe: 'in {lanes}',
     turnSide: { left: 'Move into the left lane.', right: 'Move into the right lane.' },
   },
-  fork: { left: 'the left fork', middle: 'the middle fork', right: 'the right fork', nth: 'the {nth} fork from the left', take: 'Take {name}{where}', takeLanes: 'Take {name}{where}, {lanes}' },
+  fork: { left: 'the left fork', right: 'the right fork', three: { left: 'the left road', middle: 'the middle road', straight: 'the middle road straight ahead', right: 'the right road' }, nth: 'the {nth} fork from the left', take: 'Take {name}{where}', takeLanes: 'Take {name}{where}, {lanes}' },
   toll: {
     plaza: 'Toll plaza',
     named: '{name} toll plaza',
