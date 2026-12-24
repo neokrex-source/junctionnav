@@ -71,6 +71,12 @@ export class TrafficService {
   private s = 0;
   private incAt = -Infinity;
   private incToS = 0;
+  /**
+   * How far along the route being driven the last live incident check reached (metres), or
+   * -Infinity before the first for this route: past it only the traffic counted when the route
+   * was planned is known.
+   */
+  liveToS = -Infinity;
   private incBusy = false;
   private etaAt = -Infinity;
   private etaBusy = false;
@@ -106,6 +112,7 @@ export class TrafficService {
     this.roads = route ? routeRoads(route) : [];
     this.s = s;
     this.onRoute = [];
+    this.liveToS = -Infinity;
     this.eta = null;
     this.altEtas = [];
     this.incAt = this.etaAt = -Infinity;
@@ -192,6 +199,7 @@ export class TrafficService {
     this.incBusy = this.etaBusy = this.altsBusy = false;
     this.incidents = [];
     this.onRoute = [];
+    this.liveToS = -Infinity;
     this.eta = null;
     this.altEtas = [];
     this.error = '';
@@ -243,6 +251,7 @@ export class TrafficService {
       this.incidents = list;
       this.incidentsAt = this.now();
       this.incToS = toS;
+      this.liveToS = toS;
       this.onRoute = incidentsOnRoute(route, list, Math.max(0, this.s - 50)).filter((i) => i.s <= toS + 500);
       // Traffic ahead got clearly better or worse: a fresh travel time now rather than in a few minutes.
       if (this.eta && Math.abs(incidentDelayAhead(this.onRoute, this.s) - this.incDelayAtEta) >= 120 && this.now() - this.etaAt > 60_000) this.etaAt = -Infinity;

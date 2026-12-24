@@ -108,6 +108,7 @@ import { cameraSvg } from './ui/cameraIcon';
 import { SpeedMeter } from './ui/speedMeter';
 import { fasterAlternative, TrafficService } from './traffic/service';
 import { incidentDelayAhead, plannedTraffic, routeTimeFrom, trafficRemaining } from './traffic/onRoute';
+import { barTraffic } from './ui/routeBar';
 import { clearSpeech, etaChangeSpeech, fasterSpeech, kindName, minutes, nearSpeech, newsKindName, newsSpeech, summarySpeech, tt, warningSpeech, worthWarning } from './traffic/texts';
 import { roadName } from './traffic/roads';
 import { TomTomGate } from './tomtom/gate';
@@ -3614,8 +3615,10 @@ class App {
   private applyTheme() {
     const root = document.documentElement;
     this.themeMutating = true;
-    // The look (JunctionNav, Fuchsia, Casual): the page's colours and type, and from here on the map's.
+    // The look (Lime on graphite, Emerald, Blue, Fuchsia, JunctionNav, Casual): the page's colours and type, and from here on the map's.
     setThemeId(this.settings.theme);
+    // The route bar under the banner: the route's bright colour, which stands out on every banner.
+    this.banner.bar.setColors(THEMES[this.settings.theme].night.route, themeFor(isNight(this.settings)).junction);
     root.dataset.skin = this.settings.theme;
     if (ARTIFACT && this.settings.appearance === 'auto') {
       // Leave the viewer's own theme alone; only undo an override this page set.
@@ -4821,6 +4824,7 @@ class App {
     const tr = this.trafficNow(p);
     const slower = tr && p.remainingTime > 0 ? Math.max(1, tr.time / p.remainingTime) : 1;
     this.banner.update(p.next, p.after, p.distToNext, this.L, units, true, p.lane, p.timeToNext * slower);
+    this.syncRouteBar(p.s);
     this.paintEta(p, tr);
     this.tunnelCard.update(this.settings.tunnelAlerts ? p.tunnel : null, { lang: this.L, units, theme: this.themeFor(route), dr: p.dr });
     this.paintMeter(p);
@@ -5241,6 +5245,23 @@ class App {
     this.trafficLayer.setIncidents(this.traffic.incidents, chosen ? this.chosenRouteTraffic(chosen) : [], chosen);
   }
 
+  /**
+   * The route bar under the banner: the route being driven (a new one, after a reroute, brings
+   * its traffic again) and the car's place on it.
+   */
+  private syncRouteBar(s: number) {
+    const bar = this.banner.bar;
+    if (bar.setRoute(this.engine.route, this.engine.junctions)) this.paintRouteBarTraffic();
+    bar.setProgress(s);
+  }
+
+  /** The traffic on the route bar: the same as on the map while driving (none without live traffic). */
+  private paintRouteBarTraffic() {
+    const route = this.engine.route;
+    if (!route || ARTIFACT || this.demo || !this.traffic.live) return this.banner.bar.setTraffic([]);
+    this.banner.bar.setTraffic(barTraffic(route, this.traffic.onRoute, this.traffic.liveToS));
+  }
+
   /** The last route screen traffic worked out, kept while neither the route nor the incidents change. */
   private chosenTraffic: { route: Route; incidents: Incident[]; along: RouteIncident[] } | null = null;
 
@@ -5263,6 +5284,7 @@ class App {
   private onTraffic() {
     const route = this.view === 'nav' ? this.engine.route : null;
     this.drawTraffic();
+    if (route) this.paintRouteBarTraffic();
     const p = this.engine.progress;
     if (route && p) {
       this.paintEta(p);

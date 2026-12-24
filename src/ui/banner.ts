@@ -2,13 +2,15 @@
  * Maneuver banner: icon, distance, where to go, what to do, lanes, and the maneuver after.
  * Kept compact so the junction view and the map get the height: the icon on the left, then three
  * short lines (distance and time, where to go, what to do on one line), and the lanes and the lane
- * advice side by side on one row under them.
+ * advice side by side on one row under them. Along the bottom, the route bar: the whole route
+ * with the car on it, its traffic and its junctions (src/ui/routeBar.ts).
  */
 import type { LaneState } from '../nav/lanes';
 import { describeStep, formatDistance, formatShortTime, lanePhrase, LANGS, type LangCode, type Units } from '../routing/instructions';
 import type { Lane, Step } from '../routing/types';
 import { h } from './dom';
 import { laneIcon, maneuverIcon } from './icons';
+import { RouteBar } from './routeBar';
 
 export class Banner {
   readonly el: HTMLElement;
@@ -25,6 +27,8 @@ export class Banner {
   private laneLine = h('div', { class: 'b-laneline', hidden: true }, this.lanes, this.cue);
   private key = '';
   private laneKey = '';
+  /** The route from start to destination, the car's place on it, traffic and junctions. */
+  readonly bar = new RouteBar();
 
   constructor() {
     this.el = h(
@@ -33,6 +37,7 @@ export class Banner {
       this.icon,
       h('div', { class: 'b-text' }, h('div', { class: 'b-head' }, this.dist, this.time), this.primary, this.action),
       this.laneLine,
+      this.bar.el,
     );
     this.then = h('div', { class: 'b-then', hidden: true });
   }

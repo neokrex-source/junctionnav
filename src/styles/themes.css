@@ -667,7 +667,6 @@
 :root[data-skin="casual"] .btn { border-radius: 999px; }
 :root[data-skin="casual"] .icon-btn { border-radius: 50%; }
 :root[data-skin="casual"] .banner { border-radius: 0 0 20px 20px; }
-:root[data-skin="casual"] .banner::after { border-radius: 0 0 20px 20px; }
 :root[data-skin="casual"] .b-primary { font-weight: 800; font-size: clamp(19px, 5vw, 25px); }
 :root[data-skin="casual"] .b-dist, :root[data-skin="casual"] .eta-main { font-weight: 800; }
 :root[data-skin="casual"] .b-icon > .ico { color: #ffffff; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.12)); }

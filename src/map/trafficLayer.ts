@@ -14,26 +14,14 @@
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { Route } from '../routing/types';
-import type { Incident, IncidentKind, Magnitude, RouteIncident } from '../traffic/types';
+import type { Incident, IncidentKind, RouteIncident } from '../traffic/types';
+import { incidentColor } from '../traffic/colors';
 import { JAM_BACK, JAM_BACK_WIDTH, JAM_FRONT } from '../ui/trafficIcon';
 
 export const TRAFFIC_ATTRIBUTION = '<a href="https://www.tomtom.com" target="_blank" rel="noopener">© TomTom</a>';
 
-/** Slow (yellow), slower (red), standing (dark red): kept apart from the route's blue and junction orange. */
-export const MAGNITUDE_COLOR: Record<Magnitude, string> = {
-  unknown: '#a3a3a3',
-  minor: '#eab308',
-  moderate: '#ef4444',
-  major: '#991b1b',
-  undefined: '#a3a3a3',
-};
-const CLOSED = '#7f1d1d';
-
-export function incidentColor(i: Pick<Incident, 'kind' | 'magnitude'>): string {
-  if (i.kind === 'closure') return CLOSED;
-  if (i.magnitude === 'unknown' || i.magnitude === 'undefined') return i.kind === 'accident' ? MAGNITUDE_COLOR.moderate : MAGNITUDE_COLOR.minor;
-  return MAGNITUDE_COLOR[i.magnitude];
-}
+// The colours live in src/traffic/colors.ts (the route bar under the banner uses them too).
+export { incidentColor, MAGNITUDE_COLOR } from '../traffic/colors';
 
 /** Icon colour by what happened. */
 const ICON_BG: Record<IncidentKind, string> = {

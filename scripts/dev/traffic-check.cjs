@@ -329,6 +329,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('arrival time includes traffic', /\+\d+ min traffic/.test(nav.etaSub ?? ''), nav.etaSub);
   check('news on the route flagged', nav.routeNews.length === 1, nav.routeNews);
   check('faster route offered, the saving first', /^15 min faster via Jalan Ampang$/.test(nav.faster ?? ''), nav.faster);
+  // The route bar under the banner: the same traffic as the map, in its colours, where it is.
+  const bar = await page.evaluate(() => {
+    const a = window.__app;
+    return { ...a.banner.bar.state, L: a.engine.route.line.length, s: a.engine.progress.s, liveToS: a.traffic.liveToS, inc: Object.fromEntries(a.traffic.onRoute.map((i) => [i.id, [i.s, i.endS]])) };
+  });
+  const at = (v) => `${+((v / bar.L) * 100).toFixed(3)}%`;
+  const jam = bar.inc['jam-1'];
+  check(
+    "the route bar under the banner shows the route's traffic as the map does: the jam red, the accident dark red, clear road in the route colour",
+    jam && bar.liveToS > 0 && bar.background.startsWith('linear-gradient(90deg, var(--rb-route) 0% ') && bar.background.includes(`#ef4444 ${at(jam[0])} ${at(jam[1])}`) && /#991b1b 4[56]\.\d+% 4[67]\.\d+%/.test(bar.background) && bar.background.endsWith('var(--rb-route) 47.' + bar.background.split('var(--rb-route) 47.')[1]),
+    bar,
+  );
+  check("the car's arrow on the route bar is where the car is", Math.abs(parseFloat(bar.car) / 100 - bar.s / bar.L) < 0.001 && bar.marks[bar.marks.length - 1]?.kind === 'end', { car: bar.car, s: bar.s, L: bar.L });
   // Popups stay slim: about 5% of the screen.
   const fasterBox = await page.evaluate(() => {
     const r = document.querySelector('.faster:not([hidden])')?.getBoundingClientRect();
