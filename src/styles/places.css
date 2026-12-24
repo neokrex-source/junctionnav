@@ -247,4 +247,3 @@ textarea.lib-input { resize: vertical; min-height: 44px; }
 .photo-pin:hover, .photo-pin:focus-visible { z-index: 3; }
 .photo-pin:hover .pp-face, .photo-pin:focus-visible .pp-face { transform: scale(1.1); }
 .pp-face { transition: transform 0.12s ease; }
-:root[data-skin="jet"] .disc-card, :root[data-skin="jet"] .src-link, :root[data-skin="jet"] .save-panel { border-radius: 4px; }

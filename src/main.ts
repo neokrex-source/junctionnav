@@ -3614,7 +3614,7 @@ class App {
   private applyTheme() {
     const root = document.documentElement;
     this.themeMutating = true;
-    // The look (JunctionNav, Fighter jet, Casual): the page's colours and type, and from here on the map's.
+    // The look (JunctionNav, Fuchsia, Casual): the page's colours and type, and from here on the map's.
     setThemeId(this.settings.theme);
     root.dataset.skin = this.settings.theme;
     if (ARTIFACT && this.settings.appearance === 'auto') {
@@ -4619,7 +4619,6 @@ class App {
       state: this.settings.speedAlerts === 'off' ? null : p.speedo,
       theme: this.settings.theme,
       margin: this.settings.speedMargin,
-      heading: p.heading,
       label: { limit: speedWords(this.L).limit },
     });
   }

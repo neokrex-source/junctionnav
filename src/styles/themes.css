@@ -3,9 +3,8 @@
    theme picker.
 
    JunctionNav  purple, the tokens in app.css.
-   Fighter jet  a fighter's head-up display: phosphor green on black by night, dark inks on a
-                light grey-green by day, B612 (the typeface Airbus drew for cockpit displays),
-                square corners, thin lit outlines, and the speed as a HUD speed tape.
+   Fuchsia      JunctionNav's shapes and type in fuchsia: the brightest route line on plain grey
+                roads, fuchsia banners by day and deep plum by night.
    Casual       warm and friendly: cream and coral by day, cosy navy by night, Nunito, round
                 pill shapes and a dial for the speed.
    The map's colours for each look are in src/theme/palette.ts. */
@@ -192,7 +191,6 @@
 @media (max-width: 480px) {
   .pretrip { margin-right: 66px; width: auto; }
 }
-:root[data-skin="jet"] .pretrip { border-radius: 4px; }
 .voice-rows[hidden] { display: none; }
 .talk-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 4px 0; }
 @media (max-width: 380px) { .talk-topics { grid-template-columns: 1fr; } }
@@ -233,189 +231,84 @@
   .theme-card .tc-swatches { grid-row: span 2; }
 }
 
-/* ================================================================ Fighter jet */
-:root[data-skin="jet"] {
-  --font-ui: "B612", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
-  --font-cond: "B612", "Arial Narrow", "Noto Sans JP", sans-serif;
-  --font-mono: "B612 Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  /* Day: dark inks on light grey-green, the instruments in deep HUD green. */
-  --bg: #dfe3dc;
-  --surface: rgba(236, 240, 234, 0.9);
-  --surface-solid: #eef1ec;
-  --surface-2: #dde3da;
-  --ink: #0d1a12;
-  --muted: #4c5e52;
-  --line: rgba(16, 60, 32, 0.22);
-  --sign: #101a14;
-  --sign-2: #1a2a20;
-  --sign-ink: #e3ffe9;
-  --sign-fg: #2fd66e;
-  --hud: #2fd66e;
-  --hud-ink: #0b6b33;
-  --cue: #2fd66e;
-  --cue-ink: #04140a;
-  --route: #0f8a45;
+/* ================================================================ Fuchsia */
+/* JunctionNav's shapes and type in fuchsia: the route line the brightest thing on the map,
+   banners and buttons in the same colour, plain greys everywhere else. */
+:root[data-skin="fuchsia"] {
+  /* Day: fuchsia and white on light grey. */
+  --bg: #f4f3f4;
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-2: #f1eef1;
+  --ink: #16111a;
+  --muted: #645b69;
+  --line: rgba(40, 10, 44, 0.12);
+  --sign: #a21caf;
+  --sign-2: #c026d3;
+  --sign-ink: #ffffff;
+  --sign-fg: #a21caf;
+  --hud: #fbe8fd;
+  --cue: #ffffff;
+  --cue-ink: #86198f;
+  --route: #c026d3;
   --route-ink: #ffffff;
-  --route-glow: rgba(15, 138, 69, 0.25);
-  --soft: #d3e8d9;
-  --overlay: rgba(10, 20, 14, 0.72);
-  --ok: #0f7a3c;
-  --warn: #a35a00;
-  --amber: #e08a00;
-  --danger: #d4202f;
-  --pin: #d4202f;
-  --user-pin: #0b7fa8;
-  --down: #101a14;
-  --down-ink: #e3ffe9;
-  --scrim: rgba(6, 12, 8, 0.5);
-  --shadow: 0 6px 18px rgba(10, 30, 16, 0.18);
-  --edge: inset 0 0 0 1px rgba(15, 138, 69, 0.45);
-  --radius: 4px;
+  --route-glow: rgba(192, 38, 211, 0.28);
+  --soft: #fae8ff;
+  --overlay: rgba(26, 12, 28, 0.72);
+  --pin: #dc2626;
+  --shadow: 0 10px 28px rgba(70, 20, 74, 0.14), 0 1px 2px rgba(70, 20, 74, 0.08);
+  --edge: inset 0 0 0 1px rgba(40, 10, 44, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
-:root[data-skin="jet"][data-theme="dark"] {
-  /* Night: phosphor green on black. */
-  --bg: #030604;
-  --surface: rgba(4, 12, 7, 0.8);
-  --surface-solid: #06100a;
-  --surface-2: #0b1a11;
-  --ink: #c8ffd9;
-  --muted: #6fae86;
-  --line: rgba(70, 255, 140, 0.22);
-  --sign: #020804;
-  --sign-2: #062012;
-  --sign-ink: #b9ffcf;
-  --sign-fg: #46ff8c;
-  --hud: #46ff8c;
-  --hud-ink: #46ff8c;
-  --cue: #46ff8c;
-  --cue-ink: #031007;
-  --route: #46ff8c;
-  --route-ink: #031007;
-  --route-glow: rgba(70, 255, 140, 0.4);
-  --soft: rgba(70, 255, 140, 0.12);
-  --overlay: rgba(2, 6, 3, 0.8);
-  --ok: #46ff8c;
-  --warn: #ffcc33;
-  --amber: #ffc21a;
-  --danger: #ff3b3b;
-  --pin: #ff5c5c;
-  --user-pin: #4ce0ff;
-  --down: #c8ffd9;
-  --down-ink: #031007;
-  --scrim: rgba(0, 0, 0, 0.7);
-  --shadow: 0 0 18px rgba(0, 0, 0, 0.65);
-  --edge: inset 0 0 0 1px rgba(70, 255, 140, 0.42);
+:root[data-skin="fuchsia"][data-theme="dark"] {
+  /* Night: near-black and deep plum, the route glowing pink. */
+  --bg: #0d0b0e;
+  --surface: rgba(30, 16, 34, 0.9);
+  --surface-solid: #1c1020;
+  --surface-2: #2a1830;
+  --ink: #f9f3fa;
+  --muted: #b3a5b8;
+  --line: rgba(240, 170, 250, 0.16);
+  --sign: #2a0a2e;
+  --sign-2: #4a0f52;
+  --sign-ink: #ffffff;
+  --sign-fg: #f0abfc;
+  --hud: #e879f9;
+  --cue: #f472d0;
+  --cue-ink: #0d0910;
+  --route: #f472d0;
+  --route-ink: #0d0910;
+  --route-glow: rgba(244, 114, 208, 0.42);
+  --soft: rgba(244, 114, 208, 0.16);
+  --overlay: rgba(14, 8, 16, 0.76);
+  --pin: #f87171;
+  --edge: inset 0 0 0 1px rgba(240, 170, 250, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-skin="jet"]:not([data-theme="light"]) {
-    --bg: #030604;
-    --surface: rgba(4, 12, 7, 0.8);
-    --surface-solid: #06100a;
-    --surface-2: #0b1a11;
-    --ink: #c8ffd9;
-    --muted: #6fae86;
-    --line: rgba(70, 255, 140, 0.22);
-    --sign: #020804;
-    --sign-2: #062012;
-    --sign-ink: #b9ffcf;
-    --sign-fg: #46ff8c;
-    --hud: #46ff8c;
-    --hud-ink: #46ff8c;
-    --cue: #46ff8c;
-    --cue-ink: #031007;
-    --route: #46ff8c;
-    --route-ink: #031007;
-    --route-glow: rgba(70, 255, 140, 0.4);
-    --soft: rgba(70, 255, 140, 0.12);
-    --ok: #46ff8c;
-    --amber: #ffc21a;
-    --danger: #ff3b3b;
-    --edge: inset 0 0 0 1px rgba(70, 255, 140, 0.42);
+  :root[data-skin="fuchsia"]:not([data-theme="light"]) {
+    --bg: #0d0b0e;
+    --surface: rgba(30, 16, 34, 0.9);
+    --surface-solid: #1c1020;
+    --surface-2: #2a1830;
+    --ink: #f9f3fa;
+    --muted: #b3a5b8;
+    --line: rgba(240, 170, 250, 0.16);
+    --sign: #2a0a2e;
+    --sign-2: #4a0f52;
+    --sign-ink: #ffffff;
+    --sign-fg: #f0abfc;
+    --hud: #e879f9;
+    --cue: #f472d0;
+    --cue-ink: #0d0910;
+    --route: #f472d0;
+    --route-ink: #0d0910;
+    --route-glow: rgba(244, 114, 208, 0.42);
+    --soft: rgba(244, 114, 208, 0.16);
+    --overlay: rgba(14, 8, 16, 0.76);
+    --pin: #f87171;
+    --edge: inset 0 0 0 1px rgba(240, 170, 250, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     color-scheme: dark;
   }
-}
-/* Thin lit outlines and square corners. */
-:root[data-skin="jet"] .card { border-radius: 4px; }
-:root[data-skin="jet"] .btn { border-radius: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-size: 13.5px; }
-:root[data-skin="jet"] .btn-primary { background: color-mix(in srgb, var(--route) 18%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--route), 0 0 14px var(--route-glow); }
-:root[data-skin="jet"] .icon-btn { border-radius: 4px; }
-:root[data-skin="jet"] .icon-btn.danger { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger), 0 0 12px color-mix(in srgb, var(--danger) 35%, transparent); }
-/* The banner as the HUD's upper readout: dark glass, lit green figures, a fine bracket frame. */
-:root[data-skin="jet"] .banner {
-  background:
-    linear-gradient(var(--hud), var(--hud)) left 8px bottom 6px / 12px 1.5px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) left 8px bottom 6px / 1.5px 8px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) right 8px bottom 6px / 12px 1.5px no-repeat,
-    linear-gradient(var(--hud), var(--hud)) right 8px bottom 6px / 1.5px 8px no-repeat,
-    linear-gradient(180deg, var(--sign-2), var(--sign) 75%);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--hud) 45%, transparent);
-}
-:root[data-skin="jet"] .b-dist, :root[data-skin="jet"] .b-time, :root[data-skin="jet"] .eta-main { font-family: var(--font-mono); letter-spacing: 0; }
-:root[data-skin="jet"] .b-dist { font-size: 20px; color: var(--sign-fg); }
-:root[data-skin="jet"] .b-primary { font-size: clamp(18px, 4.6vw, 23px); letter-spacing: 0.01em; }
-:root[data-skin="jet"] .eta-main { font-size: 22px; color: var(--hud-ink); }
-:root[data-skin="jet"] .eta-main small, :root[data-skin="jet"] .eta-sub { text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
-:root[data-skin="jet"] .traffic-chip, :root[data-skin="jet"] .toll-chip, :root[data-skin="jet"] .cam-chip, :root[data-skin="jet"] .alert-chip, :root[data-skin="jet"] .faster, :root[data-skin="jet"] .traffic-card { border-radius: 4px; }
-:root[data-skin="jet"] .alert-find, :root[data-skin="jet"] .alert-ico { border-radius: 3px; }
-:root[data-skin="jet"] .alert-line { text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
-:root[data-skin="jet"] .cam-ico-wrap { border-radius: 3px; transform: rotate(45deg) scale(0.86); }
-:root[data-skin="jet"] .cam-ico-wrap .cam-ico { transform: rotate(-45deg); }
-:root[data-skin="jet"] .cam-line, :root[data-skin="jet"] .toll-line { text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px; }
-:root[data-skin="jet"] .cam-dist, :root[data-skin="jet"] .toll-dist { font-family: var(--font-mono); font-size: 15px; }
-:root[data-skin="jet"] .recenter { border-radius: 4px; }
-:root[data-skin="jet"] .sim .sim-label { color: var(--hud-ink); }
-:root[data-skin="jet"] .theme-card, :root[data-skin="jet"] .settings select, :root[data-skin="jet"] .settings input { border-radius: 4px; }
-
-/* The speed as a HUD speed tape. */
-:root[data-skin="jet"] .speed {
-  width: 84px;
-  height: 150px;
-  border-radius: 4px;
-  padding: 0;
-  font: inherit;
-  background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
-  color: var(--hud-ink);
-  box-shadow: var(--shadow), inset 0 0 0 1px color-mix(in srgb, var(--hud-ink) 40%, transparent);
-  animation: none;
-}
-:root[data-skin="jet"] .speed .spd-num, :root[data-skin="jet"] .speed .spd-sign { display: none; }
-/* Near and over the limit the tape itself says so (amber band, red box); the panel only glows. */
-:root[data-skin="jet"] .app[data-view] .speed[data-state="near"] { box-shadow: var(--shadow), inset 0 0 0 1.5px var(--amber), 0 0 14px color-mix(in srgb, var(--amber) 40%, transparent); }
-:root[data-skin="jet"] .app[data-view] .speed[data-state="over"] {
-  background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
-  box-shadow: var(--shadow), inset 0 0 0 1.5px var(--danger), 0 0 18px color-mix(in srgb, var(--danger) 55%, transparent);
-  animation: none;
-}
-:root[data-skin="jet"] .spd-tape { width: 84px; height: 150px; overflow: visible; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--hud-ink) 50%, transparent)); }
-.spd-tape .tp-scale path, .spd-tape .tp-frame { stroke: currentColor; stroke-width: 1.4; fill: none; }
-.spd-tape text { fill: currentColor; font: 700 11px var(--font-mono, monospace); }
-.spd-tape .tp-labels text { font-weight: 400; font-size: 10.5px; }
-.spd-tape .tp-num { font-size: 21px; font-weight: 700; }
-.spd-tape .tp-box { fill: color-mix(in srgb, var(--surface-solid) 92%, transparent); stroke: currentColor; stroke-width: 1.6; }
-.spd-tape .tp-pole { fill: url(#tp-stripes); }
-.spd-tape .tp-amber { fill: var(--amber); }
-.spd-tape .tp-dim { opacity: 0.5; }
-.spd-tape .tp-unit, .spd-tape .tp-hdg { font-weight: 400; font-size: 10px; }
-.spd-tape[data-state="near"] .tp-box { stroke: var(--amber); }
-.spd-tape[data-state="near"] .tp-num, .spd-tape[data-state="near"] .tp-lim { fill: var(--amber); }
-.spd-tape[data-state="over"] .tp-box { stroke: var(--danger); fill: color-mix(in srgb, var(--danger) 30%, var(--surface-solid)); animation: tp-blink 0.8s steps(2, jump-none) infinite; }
-.spd-tape[data-state="over"] .tp-num, .spd-tape[data-state="over"] .tp-lim { fill: var(--danger); }
-:root[data-skin="jet"][data-theme="dark"] .spd-tape[data-state="over"] .tp-num { fill: #ffffff; }
-@keyframes tp-blink { 50% { fill: transparent; } }
-@media (prefers-reduced-motion: reduce) { .spd-tape[data-state="over"] .tp-box { animation: none; } }
-/* Beside the arrival card on wide screens, clear of the map's credit line. */
-@media (min-width: 481px) {
-  :root[data-skin="jet"] .foot .speed { margin-bottom: 16px; }
-}
-/* Room for the taller instrument. */
-:root[data-skin="jet"] .app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 188px); }
-:root[data-skin="jet"] .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 256px); }
-@media (max-width: 480px) {
-  :root[data-skin="jet"] .foot .speed { width: 84px; height: 150px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
-  :root[data-skin="jet"] .app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 246px); }
-  :root[data-skin="jet"] .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 314px); }
-  :root[data-skin="jet"] :is(.traffic-chip, .traffic-card, .toll-chip, .cam-chip, .alert-chip, .faster, .nav-stack > .sim) { margin-right: 96px; }
 }
 
 /* ================================================================ Casual */

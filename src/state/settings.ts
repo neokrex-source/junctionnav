@@ -249,7 +249,9 @@ export function loadSettings(): Settings {
       // The junction view is the 3D view alone now (it had a zoomed map mode, and both side by side).
       delete (merged as Partial<Settings> & { jvMode?: unknown }).jvMode;
       if (saved.avoidTolls) merged.avoid.tolls = true; // older versions
-      if (!['junction', 'jet', 'casual'].includes(merged.theme)) merged.theme = DEFAULTS.theme;
+      // Fighter jet is gone: its fuchsia route lives on in the Fuchsia look.
+      if ((merged.theme as string) === 'jet') merged.theme = 'fuchsia';
+      if (!['junction', 'fuchsia', 'casual'].includes(merged.theme)) merged.theme = DEFAULTS.theme;
       // A language this version does not have (from a newer or broken copy of the settings).
       if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
       if (!Array.isArray(merged.talkTopics)) merged.talkTopics = [...DEFAULTS.talkTopics];

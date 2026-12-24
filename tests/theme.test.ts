@@ -102,8 +102,8 @@ describe('the three looks', () => {
     return Math.hypot(((x >> 16) & 255) - ((y >> 16) & 255), ((x >> 8) & 255) - ((y >> 8) & 255), (x & 255) - (y & 255));
   };
 
-  it('are JunctionNav, Fighter jet and Casual, each with a day and a night', () => {
-    expect(ids).toEqual(['junction', 'jet', 'casual']);
+  it('are JunctionNav, Fuchsia and Casual, each with a day and a night', () => {
+    expect(ids).toEqual(['junction', 'fuchsia', 'casual']);
     for (const id of ids) {
       const t = THEMES[id];
       expect(t.day.night).toBe(false);
@@ -169,20 +169,21 @@ describe('the three looks', () => {
       setThemeId('junction');
       expect(jvPalette(false)).toBe(JV_DAY);
       expect(jvPalette(true)).toBe(JV_NIGHT);
-      setThemeId('jet');
-      const jet = jvPalette(true);
-      expect(jet).not.toBe(JV_NIGHT);
-      expect(jvPalette(true)).toBe(jet);
-      expect(jet.tree).toBe(JV_NIGHT.tree);
-      expect(jet.asphalt).not.toBe(JV_NIGHT.asphalt);
+      setThemeId('fuchsia');
+      const fu = jvPalette(true);
+      expect(fu).not.toBe(JV_NIGHT);
+      expect(jvPalette(true)).toBe(fu);
+      expect(fu.tree).toBe(JV_NIGHT.tree);
+      expect(fu.asphalt).not.toBe(JV_NIGHT.asphalt);
       // Same lightness: only the cast moved.
       const light = (c: string) => {
         const n = parseInt(c.slice(1), 16);
         const v = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
         return (Math.max(...v) + Math.min(...v)) / 510;
       };
-      expect(Math.abs(light(jet.asphalt) - light(JV_NIGHT.asphalt))).toBeLessThan(0.01);
-      expect(jet.arrow).toBe('#ffb020');
+      expect(Math.abs(light(fu.asphalt) - light(JV_NIGHT.asphalt))).toBeLessThan(0.01);
+      // The route through the junction stays orange.
+      expect(fu.arrow).toBe(JV_NIGHT.arrow);
       setThemeId('casual');
       expect(jvPalette(false).skyTop).toBe('#7cc4f2');
       expect(inTheme(JV_DAY, false)).not.toBe(JV_DAY);
@@ -199,8 +200,11 @@ describe('the three looks', () => {
       removeItem: (k: string) => void store.delete(k),
     };
     expect(loadSettings().theme).toBe('junction');
+    localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'fuchsia' }));
+    expect(loadSettings().theme).toBe('fuchsia');
+    // Fighter jet is gone: who had it gets Fuchsia, its fuchsia route.
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'jet' }));
-    expect(loadSettings().theme).toBe('jet');
+    expect(loadSettings().theme).toBe('fuchsia');
     localStorage.setItem('junctionnav.settings.v1', JSON.stringify({ theme: 'disco' }));
     expect(loadSettings().theme).toBe('junction');
     // Speed alerts are on by default: tone and voice, 5 km/h before the limit, cameras too.

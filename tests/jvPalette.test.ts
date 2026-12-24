@@ -47,9 +47,9 @@ describe('junction view colours: the route’s lanes apart from the other ways',
     });
   }
 
-  it('in the Fighter jet and Casual looks too', () => {
+  it('in the Fuchsia and Casual looks too', () => {
     try {
-      for (const look of ['jet', 'casual'] as const) {
+      for (const look of ['fuchsia', 'casual'] as const) {
         setThemeId(look);
         for (const night of [false, true]) {
           const P = jvPalette(night);

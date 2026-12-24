@@ -119,11 +119,9 @@ export const NIGHT: JvPalette = {
 
 /** The sky, fog and route arrow of the other looks (the rest takes the look's cast, src/theme/tint.ts). */
 const DAY_SET: Parameters<typeof inTheme<JvPalette>>[2] = {
-  jet: { skyTop: '#86a596', skyHorizon: '#e6ece6', fog: '#e6ece6', arrow: '#d97706', laneEdge: '#fff7ed', lanes: '#92400e' },
   casual: { skyTop: '#7cc4f2', skyHorizon: '#fff3e4', fog: '#fff3e4', arrow: '#f97316', laneEdge: '#fff7ed', lanes: '#9a3412' },
 };
 const NIGHT_SET: Parameters<typeof inTheme<JvPalette>>[2] = {
-  jet: { skyTop: '#010302', skyHorizon: '#0a2a18', fog: '#0a2a18', arrow: '#ffb020', arrowEdge: '#fff1c9', marking: '#c8ffd9', laneEdge: '#ffc857', lanes: '#b45309' },
   casual: { skyTop: '#0a0f20', skyHorizon: '#2a3462', fog: '#2a3462', laneEdge: '#fdba74', lanes: '#c2410c' },
 };
 

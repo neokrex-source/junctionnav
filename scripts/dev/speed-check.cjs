@@ -8,8 +8,8 @@
  *  - The speed camera: on the map, a chip with distance and limit, "Speed camera in 500 metres".
  *  - The average speed check: its chip, the start and the end announced.
  *  - Settings: tone only, the sign only, off; camera warnings off.
- *  - JunctionNav, Fighter jet and Casual by day and night: the page's colours, the map's, the
- *    jet's speed tape with its limit band and the casual dial. Screenshots of each.
+ *  - JunctionNav, Fuchsia and Casual by day and night: the page's colours, the map's, the
+ *    route's, the speed bubble and the casual dial. Screenshots of each.
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-speed
  *   npx vite preview --outDir dist-speed --port 4183 &
@@ -179,7 +179,7 @@ const state = (page) =>
 
   /* ---------------------------------------------------------------- the three themes */
   const looks = {};
-  for (const theme of ['junction', 'jet', 'casual'])
+  for (const theme of ['junction', 'fuchsia', 'casual'])
     for (const appearance of ['day', 'night']) {
       const { ctx, page, errors } = await open(browser, { theme, appearance });
       await drive(page, 'camera', 97, -520);
@@ -199,9 +199,6 @@ const state = (page) =>
           land: m.getPaintProperty(m.getStyle().layers[0].id, 'background-color'),
           route: JSON.stringify(m.getPaintProperty('route-line', 'line-gradient')),
           bar: document.querySelector('meta[name="theme-color"]').content,
-          tape: !!el.querySelector('.spd-tape'),
-          pole: !!el.querySelector('.tp-pole'),
-          lim: el.querySelector('.tp-lim')?.textContent ?? null,
           dial: !!el.querySelector('.spd-dial'),
           signShown: !!el.querySelector('.spd-sign') && getComputedStyle(el.querySelector('.spd-sign')).display !== 'none',
           size: [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)],
@@ -223,12 +220,12 @@ const state = (page) =>
     }
   const all = Object.values(looks);
   check('each look and time of day has its own page colours and its own map', new Set(all.map((l) => l.bg)).size === 6 && new Set(all.map((l) => l.land)).size === 6, all.map((l) => [l.bg, l.land]));
-  check('the page says which look it is', ['junction', 'jet', 'casual'].every((t) => looks[`${t}-day`].skin === t && looks[`${t}-day`].theme === 'light' && looks[`${t}-night`].theme === 'dark'), all.map((l) => [l.skin, l.theme]));
-  check('each look has its own typeface', looks['junction-day'].font === 'Saira' && looks['jet-day'].font === 'B612' && looks['casual-day'].font === 'Nunito', all.map((l) => l.font));
-  check('the route colour differs between looks', new Set(['junction', 'jet', 'casual'].map((t) => looks[`${t}-night`].route)).size === 3);
-  check('Fighter jet: a speed tape with the limit band and LIM 90, no road sign', looks['jet-day'].tape && looks['jet-night'].pole && looks['jet-night'].lim === 'LIM 90' && !looks['jet-night'].signShown && looks['jet-night'].size[1] >= 140, looks['jet-night']);
-  check('Casual: a dial with the limit as a road sign', looks['casual-day'].dial && looks['casual-night'].dial && looks['casual-day'].signShown && !looks['casual-day'].tape, looks['casual-day']);
-  check('JunctionNav: the speed bubble with the limit as a road sign', !looks['junction-day'].tape && !looks['junction-day'].dial && looks['junction-day'].signShown, looks['junction-day']);
+  check('the page says which look it is', ['junction', 'fuchsia', 'casual'].every((t) => looks[`${t}-day`].skin === t && looks[`${t}-day`].theme === 'light' && looks[`${t}-night`].theme === 'dark'), all.map((l) => [l.skin, l.theme]));
+  check('JunctionNav and Fuchsia set in Saira, Casual in Nunito', looks['junction-day'].font === 'Saira' && looks['fuchsia-day'].font === 'Saira' && looks['casual-day'].font === 'Nunito', all.map((l) => l.font));
+  check('the route colour differs between looks', new Set(['junction', 'fuchsia', 'casual'].map((t) => looks[`${t}-night`].route)).size === 3);
+  check('Fuchsia: the accent and the route in fuchsia, by day and by night', looks['fuchsia-day'].accent === '#c026d3' && looks['fuchsia-night'].accent === '#f472d0' && /c026d3/i.test(looks['fuchsia-day'].route) && /f472d0/i.test(looks['fuchsia-night'].route), [looks['fuchsia-day'], looks['fuchsia-night']].map((l) => [l.accent, l.route]));
+  check('Casual: a dial with the limit as a road sign', looks['casual-day'].dial && looks['casual-night'].dial && looks['casual-day'].signShown, looks['casual-day']);
+  check('JunctionNav and Fuchsia: the speed bubble with the limit as a road sign', ['junction', 'fuchsia'].every((t) => !looks[`${t}-day`].dial && looks[`${t}-day`].signShown && looks[`${t}-night`].signShown), [looks['junction-day'], looks['fuchsia-day']]);
   check('the speed instrument does not cover the map controls or the cards in any look', all.every((l) => l.overlap.length === 0), Object.fromEntries(Object.entries(looks).map(([k, l]) => [k, l.overlap])));
   check('the speed camera chip shows in full in every look', all.every((l) => l.chipFits), Object.fromEntries(Object.entries(looks).map(([k, l]) => [k, l.chipFits])));
   check('the browser bar takes each look’s colour', new Set(all.map((l) => l.bar)).size === 6, all.map((l) => l.bar));
@@ -240,15 +237,15 @@ const state = (page) =>
     await page.waitForSelector('#set-tab-map');
     await page.click('#set-tab-map');
     const cards = await page.$$eval('.theme-card .tc-name', (e) => e.map((x) => x.textContent));
-    check('Settings offers JunctionNav, Fighter jet and Casual', JSON.stringify(cards) === JSON.stringify(['JunctionNav', 'Fighter jet', 'Casual']), cards);
-    await page.click('#theme-jet');
+    check('Settings offers JunctionNav, Fuchsia and Casual (no Fighter jet)', JSON.stringify(cards) === JSON.stringify(['JunctionNav', 'Fuchsia', 'Casual']), cards);
+    await page.click('#theme-fuchsia');
     await sleep(300);
     const preview = await page.evaluate(() => document.documentElement.dataset.skin);
     await page.screenshot({ path: join(OUT, 'settings-theme.png') });
     await page.click('button[value="cancel"]');
     await sleep(300);
     const back = await page.evaluate(() => [document.documentElement.dataset.skin, window.__app.settings.theme]);
-    check('picking one shows it at once, and Cancel puts the old one back', preview === 'jet' && back[0] === 'junction' && back[1] === 'junction', { preview, back });
+    check('picking one shows it at once, and Cancel puts the old one back', preview === 'fuchsia' && back[0] === 'junction' && back[1] === 'junction', { preview, back });
     void page.evaluate(() => window.__app.editSettings()).catch(() => {});
     await page.waitForSelector('#set-tab-map');
     await page.click('#set-tab-map');

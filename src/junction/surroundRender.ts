@@ -73,10 +73,10 @@ export const SURROUND_NIGHT: SurroundPalette = {
   sunIntensity: 0.35,
 };
 
-/** The surroundings' colours in the current look (water stays water in the jet's green night). */
+/** The surroundings' colours in the current look. */
 export function surroundPalette(night: boolean): SurroundPalette {
   if (!night) return inTheme(SURROUND_DAY, false);
-  return inTheme(SURROUND_NIGHT, true, { jet: { areas: { ...inTheme(SURROUND_NIGHT, true).areas, water: '#031019' }, river: '#0a2a3a', hemiSky: '#a3efc0' }, casual: { hemiSky: '#aab8ef' } });
+  return inTheme(SURROUND_NIGHT, true, { casual: { hemiSky: '#aab8ef' } });
 }
 
 /** World coordinates: x = east, y = up, z = south. */

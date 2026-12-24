@@ -119,7 +119,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     const themeCards = h('div', { class: 'theme-pick', role: 'radiogroup', 'aria-label': 'Theme' });
     const THEME_NOTES: Record<ThemeId, string> = {
       junction: 'Purple and white by day, deep purple by night',
-      jet: 'Head-up display instruments: speed tape, heading, the route as a magenta line',
+      fuchsia: 'A bright fuchsia route on plain grey roads, by day and by night: the easiest to see',
       casual: 'Warm cream and coral by day, cosy navy by night, rounded and friendly',
     };
     for (const id of Object.keys(THEMES) as ThemeId[]) {
