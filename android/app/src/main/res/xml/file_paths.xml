@@ -2,4 +2,7 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
+    <!-- The drive camera's parts, for opening one in the phone's own video player. -->
+    <external-files-path name="drivecam" path="drivecam/" />
+    <files-path name="drivecam_internal" path="drivecam/" />
 </paths>

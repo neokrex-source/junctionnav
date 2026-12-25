@@ -1,8 +1,10 @@
 package io.github.neokrexsource.junctionnav;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
@@ -15,6 +17,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -164,6 +167,7 @@ public class DriveCamPlugin extends Plugin {
                     if (!f.isFile()) continue;
                     JSObject g = new JSObject();
                     g.put("url", "/_drivecam_/" + d.getName() + "/" + f.getName());
+                    g.put("thumb", "/_drivecam_/" + d.getName() + "/" + DriveCamThumbs.of(f).getName());
                     g.put("start", seg.optLong("start"));
                     g.put("durationMs", seg.optLong("durationMs"));
                     g.put("bytes", f.length());
@@ -197,6 +201,69 @@ public class DriveCamPlugin extends Plugin {
         }
         DriveCamStore.deleteDir(new File(DriveCamStore.root(getContext()), id));
         call.resolve();
+    }
+
+    /**
+     * Before a drive is played: each part with its index first (Mp4FastStart), so the app's player
+     * can start it from its first bytes: one part (`file`, as the replay asks just before playing
+     * it) or all of them. Parts recorded by this version are already so (done as each is
+     * finished); older ones are rewritten now, about a second for a five-minute part.
+     */
+    @PluginMethod
+    public void prepare(PluginCall call) {
+        String id = call.getString("id", "");
+        String only = call.getString("file", "");
+        if (!id.matches("\\d{8}-\\d{6}") || !(only.isEmpty() || only.matches("seg-\\d{3,4}\\.mp4"))) {
+            call.reject("No such drive.");
+            return;
+        }
+        File dir = new File(DriveCamStore.root(getContext()), id);
+        new Thread(() -> {
+            int done = 0;
+            int failed = 0;
+            JSONArray segs = DriveCamStore.readSession(dir).optJSONArray("segments");
+            for (int i = 0; segs != null && i < segs.length(); i++) {
+                JSONObject seg = segs.optJSONObject(i);
+                if (seg == null) continue;
+                if (!only.isEmpty() && !only.equals(seg.optString("file"))) continue;
+                File f = new File(dir, seg.optString("file"));
+                if (!f.isFile()) continue;
+                try {
+                    if (Mp4FastStart.apply(f)) done++;
+                } catch (IOException e) {
+                    failed++;
+                }
+            }
+            JSObject r = new JSObject();
+            r.put("converted", done);
+            r.put("failed", failed);
+            call.resolve(r);
+        }).start();
+    }
+
+    /** Opens one part in the phone's own video player (for a part the app's player cannot play). */
+    @PluginMethod
+    public void openVideo(PluginCall call) {
+        String id = call.getString("id", "");
+        String file = call.getString("file", "");
+        if (!id.matches("\\d{8}-\\d{6}") || !file.matches("seg-\\d{3,4}\\.mp4")) {
+            call.reject("No such part.");
+            return;
+        }
+        File f = new File(new File(DriveCamStore.root(getContext()), id), file);
+        if (!f.isFile()) {
+            call.reject("That part is no longer kept.");
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent pick = Intent.createChooser(view, "Play with").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(pick);
+            call.resolve();
+        } catch (ActivityNotFoundException | IllegalArgumentException e) {
+            call.reject("No video player on the phone could open it: " + e.getMessage());
+        }
     }
 
     /** Copies a drive's segments to the phone's videos (Movies/JunctionNav), where they stay past three hours. */

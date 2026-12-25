@@ -236,6 +236,10 @@ public class DriveCamService extends LifecycleService {
             // Not with these keys.
         }
         DriveCamStore.writeSession(sessionDir, session);
+        // Any rewrite a crash cut short leaves its half-written copy: gone.
+        DriveCamStore.WORK.execute(() -> {
+            for (File d : DriveCamStore.sessions(this)) Mp4FastStart.cleanUp(d);
+        });
         try {
             track = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(new File(sessionDir, "track.jsonl"), true), StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -298,6 +302,15 @@ public class DriveCamService extends LifecycleService {
             if (kept) {
                 addSegment(name, segStart > 0 ? segStart : System.currentTimeMillis() - ms, ms, bytes);
                 DriveCamStore.shrinkReserve(this, bytes);
+                // The index in front, so the app's player can start from the first bytes, and the still for the lists.
+                DriveCamStore.WORK.execute(() -> {
+                    try {
+                        Mp4FastStart.apply(file);
+                    } catch (IOException ignored) {
+                        // Left with its index at the end: the replay tries again before playing it.
+                    }
+                    DriveCamThumbs.get(file);
+                });
             } else if (file.isFile()) {
                 file.delete();
             }

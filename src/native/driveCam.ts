@@ -13,6 +13,8 @@ interface NativePlugin {
   list(): Promise<{ drives: DriveRecording[]; storedMs: number; stored: number }>;
   remove(o: object): Promise<void>;
   saveToPhone(o: object): Promise<{ saved: number }>;
+  prepare(o: object): Promise<{ converted: number; failed: number }>;
+  openVideo(o: object): Promise<void>;
   addListener(ev: 'state', cb: (s: DriveCamState) => void): Promise<unknown>;
   requestPermissions(o: { permissions: string[] }): Promise<unknown>;
 }
@@ -34,6 +36,8 @@ export async function driveCam(): Promise<DriveCamApi | null> {
     list: () => p.list(),
     remove: (o) => p.remove(o),
     saveToPhone: (o) => p.saveToPhone(o),
+    prepare: (o) => p.prepare(o),
+    openVideo: (o) => p.openVideo(o),
     onState: (cb) => void p.addListener('state', cb),
     requestNotifications: async () => {
       await p.requestPermissions({ permissions: ['notifications'] }).catch(() => null);

@@ -2,13 +2,15 @@
  * Browser check of the drive camera's screens, with a stand-in for the phone's recorder
  * (window.__driveCamFake): the question before a drive, the REC chip and its two-tap stop, the
  * camera button, the note when 3 hours do not fit, Settings → Camera, the
- * recordings list (play, save, delete) and the replay (two video segments one after the other,
- * the car on its track on the map, the time bar, a tap on the track). Also that the voice says
+ * recordings list (a still from each drive; play, save, delete) and the replay (two video segments
+ * one after the other, each made ready by the phone first, a still for each part to jump to, the
+ * car on its track on the map, the time bar, a tap on the track; a part that will not play tried
+ * once more, then offered to the phone's own player). Also that the voice says
  * only the turn and how far, never the lanes. The recorder itself is checked on the Android
  * emulator (scripts/android/smoke.cjs).
  *
  *   VITE_AUTH_REQUIRED=false npx vite build --outDir dist-alert && npx vite preview --outDir dist-alert --port 4184
- *   node scripts/dev/drivecam-check.cjs http://localhost:4184/ <shots dir> <dir with seg-001.webm, seg-002.webm>
+ *   node scripts/dev/drivecam-check.cjs http://localhost:4184/ <shots dir> <dir with seg-001.webm, seg-002.webm and a still of each, seg-001.jpg, seg-002.jpg>
  */
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -73,7 +75,8 @@ function fakeRecorder([ID, T0]) {
                 bytes: 453_241,
                 recording: false,
                 segments: [
-                  { url: `/_drivecam_/${ID}/seg-001.webm`, start: T0, durationMs: 6000, bytes: 226_737 },
+                  // The phone names the still; for the second the page finds it beside the video.
+                  { url: `/_drivecam_/${ID}/seg-001.webm`, start: T0, durationMs: 6000, bytes: 226_737, thumb: `/_drivecam_/${ID}/seg-001.jpg` },
                   { url: `/_drivecam_/${ID}/seg-002.webm`, start: T0 + 6300, durationMs: 6000, bytes: 226_504 },
                 ],
                 track: `/_drivecam_/${ID}/track.jsonl`,
@@ -89,6 +92,13 @@ function fakeRecorder([ID, T0]) {
       f.calls.push(`save ${id}`);
       return { saved: 2 };
     },
+    prepare: async ({ id, file }) => {
+      f.calls.push(`prepare ${id} ${file}`);
+      return { converted: 0, failed: 0 };
+    },
+    openVideo: async ({ id, file }) => {
+      f.calls.push(`open ${id} ${file}`);
+    },
     onState: (cb) => listeners.push(cb),
   };
   window.__driveCamFake = f;
@@ -99,10 +109,13 @@ async function open(browser, settings) {
   const media = { requests: [] };
   await ctx.route('**/*', async (r) => {
     const url = r.request().url();
-    const m = url.match(/\/_drivecam_\/(\d{8}-\d{6})\/(seg-\d{3}\.webm|track\.jsonl)$/);
+    const m = url.match(/\/_drivecam_\/(\d{8}-\d{6})\/(seg-\d{3}\.(?:webm|jpg)|track\.jsonl)$/);
     if (m) {
       media.requests.push(m[2]);
       if (m[2] === 'track.jsonl') return r.fulfill({ status: 200, contentType: 'application/x-ndjson', body: TRACK });
+      if (m[2].endsWith('.jpg')) return r.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(join(MEDIA, m[2])) });
+      // A part that cannot be played (for the fallback): not a video at all.
+      if (media.broken === m[2]) return r.fulfill({ status: 200, headers: { 'content-type': 'video/webm' }, body: Buffer.from('not a video') });
       // As the app's own server does (DriveCamWebClient): byte ranges, so the player can seek.
       const body = fs.readFileSync(join(MEDIA, m[2]));
       const range = /bytes=(\d*)-(\d*)/.exec(r.request().headers().range ?? '');
@@ -229,8 +242,17 @@ async function open(browser, settings) {
   /* ------------------------------------------------ the recordings and the replay */
   await page.click('#drivecam-grp .off-actions button');
   await page.waitForSelector('dialog.dc-dlg[open] .dc-row', { timeout: 5000 }).catch(() => {});
-  const list = await page.evaluate(() => ({ head: document.querySelector('.dc-kept')?.textContent, rows: [...document.querySelectorAll('.dc-row')].map((r) => ({ meta: r.querySelector('.dc-meta')?.textContent, acts: [...r.querySelectorAll('button')].map((b) => b.textContent) })) }));
+  await page.waitForFunction(() => document.querySelector('.dc-row .dc-thumb .dc-still.has-img'), null, { timeout: 5000 }).catch(() => {});
+  const list = await page.evaluate(() => ({
+    head: document.querySelector('.dc-kept')?.textContent,
+    rows: [...document.querySelectorAll('.dc-row')].map((r) => {
+      const img = r.querySelector('.dc-thumb img');
+      const box = r.querySelector('.dc-thumb')?.getBoundingClientRect();
+      return { meta: r.querySelector('.dc-meta')?.textContent, acts: [...r.querySelectorAll('.dc-acts button')].map((b) => b.textContent), still: img ? { src: img.getAttribute('src'), w: img.naturalWidth, shown: r.querySelector('.dc-still.has-img') !== null } : null, dur: r.querySelector('.dc-dur')?.textContent, size: box ? [Math.round(box.width), Math.round(box.height)] : null };
+    }),
+  }));
   check('the recordings: how much of 3 hours is kept, each drive with its length, size and parts', /^Kept: 12 s of 3 h 00 min · 453 kB$/.test(list.head ?? '') && list.rows.length === 1 && /^12 s · 453 kB · 2 parts · 720p$/.test(list.rows[0].meta ?? '') && JSON.stringify(list.rows[0].acts) === JSON.stringify(['Play', 'Save to phone', 'Delete']), list);
+  check('each drive shows a still from its video (made by the phone), its length over it', list.rows[0].still?.src === `/_drivecam_/${ID}/seg-001.jpg` && list.rows[0].still.w > 100 && list.rows[0].still.shown && list.rows[0].dur === '0:12' && list.rows[0].size?.[0] === 116 && list.rows[0].size?.[1] >= 64, list.rows[0]);
   await page.screenshot({ path: join(OUT, '4-recordings.png') });
   await page.click('.dc-row button[data-act="save"]');
   await sleep(300);
@@ -255,6 +277,12 @@ async function open(browser, settings) {
     track: !!document.querySelector('.dc-map canvas'),
   }));
   const car0 = await carAt();
+  const strip = await page.evaluate(() => ({
+    poster: document.querySelector('.dc-video')?.getAttribute('poster'),
+    parts: [...document.querySelectorAll('.dc-parts .dc-part')].map((b) => ({ on: b.classList.contains('is-on'), img: b.querySelector('img')?.getAttribute('src'), loaded: !!b.querySelector('.dc-still.has-img'), t: b.querySelector('.dc-part-t')?.textContent })),
+  }));
+  check('the replay shows the part\u2019s still until it plays, and a still for each part, the first marked', strip.poster === `/_drivecam_/${ID}/seg-001.jpg` && strip.parts.length === 2 && strip.parts[0].on && !strip.parts[1].on && strip.parts[1].img === `/_drivecam_/${ID}/seg-002.jpg` && strip.parts.every((p) => p.loaded && /^\d{2}:\d{2}/.test(p.t ?? '')), strip);
+  check('each part is made ready by the phone (its index put first) before it plays', (await calls()).includes(`prepare ${ID} seg-001.webm`), await calls());
   check('the replay: the first part loads, the track is drawn, the car at its start, 12 s and 0.2 km', /^12 s · 0\.2 km$/.test(first.dist ?? '') && /seg-001\.webm$/.test(first.src ?? '') && /^0:00 \/ 0:12$/.test(first.pos ?? '') && first.speed === '54 km/h' && first.track && car0, { first, car0, media: media.requests });
   await page.screenshot({ path: join(OUT, '5-replay.png') });
   await page.click('.dc-play');
@@ -294,9 +322,40 @@ async function open(browser, settings) {
   const tapped = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, pos: document.querySelector('.dc-pos')?.textContent, follow: document.querySelector('.dc-follow-box')?.checked }));
   check('a tap on the track goes to the moment the car was there (and stops following)', tapped.follow === false && (tapped.src !== undefined) && Math.abs((tapped.t ?? 0) - before) > 0.2, { before, tapped });
   await page.screenshot({ path: join(OUT, '6-replay-moved.png') });
+  // A tap on the first part's still: back to its start, playing.
+  await page.click('.dc-parts .dc-part:nth-child(1)');
+  await page.waitForFunction(() => /seg-001\.webm$/.test(document.querySelector('.dc-video')?.getAttribute('src') ?? '') && !document.querySelector('.dc-video').paused, null, { timeout: 5000 }).catch(() => {});
+  const viaStill = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, paused: document.querySelector('.dc-video')?.paused, on: [...document.querySelectorAll('.dc-part')].map((b) => b.classList.contains('is-on')) }));
+  check('a tap on a part\u2019s still plays from there, and marks it', /seg-001\.webm$/.test(viaStill.src ?? '') && viaStill.t < 3 && !viaStill.paused && JSON.stringify(viaStill.on) === '[true,false]', viaStill);
+  check('the second part was made ready too before it played', (await calls()).includes(`prepare ${ID} seg-002.webm`), await calls());
   await page.click('.dc-close');
   await sleep(300);
   check('closing the replay leaves the app as it was', (await page.evaluate(() => !document.querySelector('.dc-replay'))) && errors.length === 0, errors.slice(0, 3));
+
+  // A part the app's player cannot play: tried once more (made ready again), then offered to the phone's own player.
+  media.broken = 'seg-002.webm';
+  await page.evaluate(() => void window.__app.openRecordings());
+  await page.waitForSelector('dialog.dc-dlg[open] .dc-row', { timeout: 5000 });
+  await page.click('.dc-row .dc-thumb');
+  await page.waitForSelector('.dc-replay', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('.dc-video')?.readyState >= 1, null, { timeout: 10_000 }).catch(() => {});
+  const preparedBefore = (await calls()).filter((c) => c === `prepare ${ID} seg-002.webm`).length;
+  await page.click('.dc-parts .dc-part:nth-child(2)');
+  await page.waitForFunction(() => !document.querySelector('.dc-note')?.hidden && /could not be played/.test(document.querySelector('.dc-note')?.textContent ?? ''), null, { timeout: 10_000 }).catch(() => {});
+  const unplayable = await page.evaluate(() => ({ note: document.querySelector('.dc-note')?.hidden ? null : document.querySelector('.dc-note')?.textContent, buttons: [...document.querySelectorAll('.dc-note button')].map((b) => b.textContent) }));
+  const preparedAfter = (await calls()).filter((c) => c === `prepare ${ID} seg-002.webm`).length;
+  check('a part that will not play: tried once more, then a note offering the phone\u2019s own player (no next part after the last)', preparedAfter - preparedBefore === 2 && /^Part 2 could not be played here\.The phone’s own video player can open it\./.test(unplayable.note ?? '') && JSON.stringify(unplayable.buttons) === '["Open in video player"]', { unplayable, preparedBefore, preparedAfter });
+  await page.screenshot({ path: join(OUT, '7-replay-fallback.png') });
+  await page.click('.dc-note button');
+  await sleep(300);
+  check('"Open in video player" hands that part to the phone', (await calls()).includes(`open ${ID} seg-002.webm`), await calls());
+  // Back to a part that plays: the note goes.
+  await page.click('.dc-parts .dc-part:nth-child(1)');
+  await page.waitForFunction(() => document.querySelector('.dc-note')?.hidden && /seg-001\.webm$/.test(document.querySelector('.dc-video')?.getAttribute('src') ?? ''), null, { timeout: 8000 }).catch(() => {});
+  check('a part that plays again clears the note', await page.evaluate(() => document.querySelector('.dc-note')?.hidden === true), await page.evaluate(() => document.querySelector('.dc-note')?.textContent));
+  media.broken = null;
+  await page.click('.dc-close');
+  await sleep(300);
 
   // Delete: two taps.
   await page.evaluate(() => void window.__app.openRecordings());

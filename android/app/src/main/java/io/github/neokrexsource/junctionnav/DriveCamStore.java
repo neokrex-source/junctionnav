@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -36,6 +38,8 @@ final class DriveCamStore {
     static final long SEGMENT_MS = 5L * 60_000L;
     /** Room beyond the reserve for the segment being written and the track (bytes). */
     static final long MARGIN = 64L * 1024 * 1024;
+    /** Work on finished parts, one after another: the index put first, the still made. */
+    static final ExecutorService WORK = Executors.newSingleThreadExecutor();
 
     private DriveCamStore() {}
 
@@ -163,6 +167,7 @@ final class DriveCamStore {
                         File f = new File(d, seg.optString("file"));
                         freed += f.length();
                         f.delete();
+                        DriveCamThumbs.of(f).delete();
                         total -= seg.optLong("durationMs");
                     } else {
                         left.put(seg);

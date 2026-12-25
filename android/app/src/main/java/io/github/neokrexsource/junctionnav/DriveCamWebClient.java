@@ -6,6 +6,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebViewClient;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -17,12 +18,13 @@ import java.util.regex.Pattern;
 
 /**
  * Serves the drive camera's recordings to the page at /_drivecam_/DRIVE/FILE, answering byte
- * ranges as asked (206 Partial Content), so the video player can read the end of an MP4, where
- * its index is, and seek anywhere. Everything else goes to Capacitor as before.
+ * ranges as asked (206 Partial Content), so the video player can seek anywhere (the parts have
+ * their index first, see Mp4FastStart), and each part's still (seg-001.jpg, made the first time it
+ * is asked for, see DriveCamThumbs). Everything else goes to Capacitor as before.
  */
 public class DriveCamWebClient extends BridgeWebViewClient {
 
-    private static final Pattern PATH = Pattern.compile("^/_drivecam_/(\\d{8}-\\d{6})/((?:seg-\\d{3}\\.mp4)|(?:track\\.jsonl))$");
+    private static final Pattern PATH = Pattern.compile("^/_drivecam_/(\\d{8}-\\d{6})/((?:seg-\\d{3,4}\\.(?:mp4|jpg))|(?:track\\.jsonl))$");
     private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)");
     private final Context ctx;
 
@@ -43,9 +45,22 @@ public class DriveCamWebClient extends BridgeWebViewClient {
         headers.put("Cache-Control", "no-store");
         headers.put("Accept-Ranges", "bytes");
         Matcher m = PATH.matcher(request.getUrl().getPath());
-        if (!m.matches()) return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
-        File f = new File(new File(DriveCamStore.root(ctx), m.group(1)), m.group(2));
-        if (!f.isFile()) return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
+        if (!m.matches()) return empty(404, "Not Found", headers);
+        File dir = new File(DriveCamStore.root(ctx), m.group(1));
+        if (m.group(2).endsWith(".jpg")) {
+            // A part's still: made from the part the first time it is asked for, then kept.
+            File thumb = DriveCamThumbs.get(new File(dir, m.group(2).replace(".jpg", ".mp4")));
+            if (thumb == null) return empty(404, "Not Found", headers);
+            try {
+                headers.put("Content-Length", String.valueOf(thumb.length()));
+                headers.put("Cache-Control", "private, max-age=3600");
+                return new WebResourceResponse("image/jpeg", null, 200, "OK", headers, new FileInputStream(thumb));
+            } catch (IOException e) {
+                return empty(500, "Error", headers);
+            }
+        }
+        File f = new File(dir, m.group(2));
+        if (!f.isFile()) return empty(404, "Not Found", headers);
         String mime = f.getName().endsWith(".mp4") ? "video/mp4" : "application/x-ndjson";
         long size = f.length();
         try {
@@ -69,7 +84,7 @@ public class DriveCamWebClient extends BridgeWebViewClient {
             }
             if (from >= size || from > to) {
                 headers.put("Content-Range", "bytes */" + size);
-                return new WebResourceResponse(mime, null, 416, "Range Not Satisfiable", headers, null);
+                return empty(416, "Range Not Satisfiable", headers);
             }
             long len = to - from + 1;
             InputStream in = new FileInputStream(f);
@@ -83,8 +98,17 @@ public class DriveCamWebClient extends BridgeWebViewClient {
             headers.put("Content-Length", String.valueOf(len));
             return new WebResourceResponse(mime, null, 206, "Partial Content", headers, new Bounded(in, len));
         } catch (IOException | NumberFormatException e) {
-            return new WebResourceResponse("text/plain", "utf-8", 500, "Error", headers, null);
+            return empty(500, "Error", headers);
         }
+    }
+
+    /**
+     * An answer with no body. Given as an empty stream, not null: with null some web views take
+     * the request as not answered at all and the player fails instead of reading the status.
+     */
+    static WebResourceResponse empty(int status, String reason, Map<String, String> headers) {
+        headers.put("Content-Length", "0");
+        return new WebResourceResponse("text/plain", "utf-8", status, reason, headers, new ByteArrayInputStream(new byte[0]));
     }
 
     /** At most `left` bytes of a stream. */

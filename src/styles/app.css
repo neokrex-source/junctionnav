@@ -2043,8 +2043,24 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
 
 /* The recordings. */
 .dc-list { display: grid; gap: 8px; margin: 8px 0; }
-.dc-row { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.dc-row { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px; border-radius: 12px; background: var(--soft); }
+.dc-body { display: grid; gap: 4px; min-width: 0; }
 .dc-row strong { display: flex; align-items: center; gap: 8px; }
+/* A still from the drive, its length over it; a camera on dark until the still comes. */
+.dc-thumb { all: unset; position: relative; display: block; width: 116px; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.dc-thumb:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+.dc-thumb:disabled { cursor: default; opacity: 0.6; }
+.dc-still { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: #1b1a22; color: #8b869c; }
+.dc-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s; }
+.dc-still.has-img img { opacity: 1; }
+.dc-still.has-img svg { visibility: hidden; }
+.dc-dur { position: absolute; right: 4px; bottom: 4px; padding: 2px 5px; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #fff; font: 600 11.5px/1.1 var(--font-cond); font-variant-numeric: tabular-nums; }
+.dc-thumb::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; translate: -35% -50%; border-style: solid; border-width: 9px 0 9px 15px; border-color: transparent transparent transparent rgba(255, 255, 255, 0.92); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+.dc-thumb:disabled::after { display: none; }
+@media (max-width: 360px) {
+  .dc-row { grid-template-columns: 96px minmax(0, 1fr); }
+  .dc-thumb { width: 96px; }
+}
 .dc-live { font: 700 11px/1 var(--font-cond); padding: 3px 6px; border-radius: 5px; background: #b91c1c; color: #fff; letter-spacing: 0.05em; }
 .dc-meta { color: var(--muted); font-size: 13px; }
 .dc-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
@@ -2069,7 +2085,7 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
 }
 .dc-replay[open] {
   display: grid;
-  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto auto 1fr;
   background: #0b0a10;
   color: #fff;
   padding-top: env(safe-area-inset-top, 0px);
@@ -2079,7 +2095,26 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
 .dc-info strong { font-size: 15px; }
 .dc-dist { color: #c4bdd3; font-size: 12.5px; }
 .dc-close { color: #fff; background: rgba(255, 255, 255, 0.12); }
-.dc-stage { background: #000; display: grid; place-items: center; }
+.dc-stage { position: relative; background: #000; display: grid; place-items: center; }
+/* Over the video: "getting it ready", or a part that cannot be played here and what to do. */
+.dc-note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; background: rgba(11, 10, 16, 0.78); color: #f1eef7; font-size: 14px; }
+.dc-note[hidden] { display: none; }
+.dc-note strong { font-size: 15px; }
+.dc-note-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.dc-note .btn { padding: 7px 14px; font-size: 14px; background: #fff; color: #0b0a10; border-color: transparent; }
+.dc-note .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); }
+.dc-spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; animation: dc-spin 0.9s linear infinite; }
+@keyframes dc-spin { to { rotate: 360deg; } }
+/* A still for each part, under the time bar: tap one to play from it. */
+.dc-parts { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dc-parts::-webkit-scrollbar { display: none; }
+.dc-parts[hidden] { display: none; }
+.dc-part { all: unset; flex: none; display: grid; gap: 3px; width: 92px; cursor: pointer; }
+.dc-part .dc-still { aspect-ratio: 16 / 9; height: auto; border-radius: 7px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.dc-part.is-on .dc-still { box-shadow: 0 0 0 2px #ea580c; }
+.dc-part-t { color: #c4bdd3; font: 600 12px/1.1 var(--font-cond); font-variant-numeric: tabular-nums; text-align: center; }
+.dc-part.is-on .dc-part-t { color: #fdba74; }
+.dc-part:focus-visible .dc-still { outline: 2px solid #fff; outline-offset: 2px; }
 .dc-video { width: 100%; max-height: 42vh; aspect-ratio: 16 / 9; background: #000; object-fit: contain; display: block; }
 .dc-ctrls { display: flex; align-items: center; gap: 12px; padding: 8px 12px 0; }
 .dc-play { min-width: 74px; background: #fff; color: #0b0a10; }
@@ -2092,12 +2127,13 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
 .dc-car { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
 .dc-car.is-stale { opacity: 0.5; }
 @media (orientation: landscape) and (min-width: 700px) {
-  .dc-replay[open] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; }
+  .dc-replay[open] { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; }
   .dc-top { grid-column: 1 / -1; }
   .dc-stage { grid-column: 1; grid-row: 2; }
   .dc-ctrls { grid-column: 1; grid-row: 3; }
   .dc-bar { grid-column: 1; grid-row: 4; align-self: start; }
-  .dc-map { grid-column: 2; grid-row: 2 / span 3; }
+  .dc-parts { grid-column: 1; grid-row: 5; align-self: start; }
+  .dc-map { grid-column: 2; grid-row: 2 / span 4; }
   .dc-video { max-height: 70vh; }
 }
 

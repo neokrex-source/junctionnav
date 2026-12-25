@@ -87,6 +87,18 @@ export interface DriveSegment {
   start: number;
   durationMs: number;
   bytes: number;
+  /** A still from it (/_drivecam_/drive/seg-001.jpg), made on the phone the first time it is asked for. */
+  thumb?: string;
+}
+
+/** A part's still: the one the phone gives, else beside the video with the same name. */
+export function thumbOf(s: DriveSegment): string {
+  return s.thumb ?? s.url.replace(/\.(mp4|webm)$/, '.jpg');
+}
+
+/** A part's file name (seg-001.mp4). */
+export function fileOf(s: DriveSegment): string {
+  return s.url.slice(s.url.lastIndexOf('/') + 1);
 }
 
 export interface DriveRecording {
@@ -112,6 +124,10 @@ export interface DriveCamApi {
   list(): Promise<{ drives: DriveRecording[]; storedMs: number; stored: number }>;
   remove(o: { id: string }): Promise<void>;
   saveToPhone(o: { id: string }): Promise<{ saved: number }>;
+  /** Before playing a part (or all, without `file`): its index first, so the app's player can start it from its first bytes. */
+  prepare?(o: { id: string; file?: string }): Promise<{ converted: number; failed: number }>;
+  /** One part in the phone's own video player. */
+  openVideo?(o: { id: string; file: string }): Promise<void>;
   onState(cb: (s: DriveCamState) => void): void;
   requestNotifications?(): Promise<void>;
 }

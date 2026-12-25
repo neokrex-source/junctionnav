@@ -14,6 +14,52 @@ const KL = [101.6869, 3.1478];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
 
+/**
+ * An MP4 with its index (moov) moved to the end, as a phone's camera writes it: the chunk offsets
+ * (stco, co64) moved back by the index's size. For checking that the app puts it first again.
+ */
+function indexLast(b) {
+  const boxes = (buf, start, end) => {
+    const out = [];
+    for (let at = start; at < end; ) {
+      let size = buf.readUInt32BE(at);
+      let head = 8;
+      const type = buf.toString('latin1', at + 4, at + 8);
+      if (size === 1) {
+        size = Number(buf.readBigUInt64BE(at + 8));
+        head = 16;
+      } else if (size === 0) size = end - at;
+      out.push({ type, at, size, head });
+      at += size;
+    }
+    return out;
+  };
+  const top = boxes(b, 0, b.length);
+  const moov = top.find((x) => x.type === 'moov');
+  const mdat = top.findIndex((x) => x.type === 'mdat');
+  if (!moov || top.indexOf(moov) > mdat) throw new Error(`not index-first: ${top.map((x) => x.type).join(',')}`);
+  const idx = Buffer.from(b.subarray(moov.at, moov.at + moov.size));
+  const walk = (start, end) => {
+    for (const x of boxes(idx, start, end)) {
+      if (['moov', 'trak', 'mdia', 'minf', 'stbl'].includes(x.type)) walk(x.at + x.head, x.at + x.size);
+      else if (x.type === 'stco' || x.type === 'co64') {
+        const n = idx.readUInt32BE(x.at + x.head + 4);
+        for (let k = 0; k < n; k++) {
+          if (x.type === 'stco') {
+            const p = x.at + x.head + 8 + 4 * k;
+            idx.writeUInt32BE(idx.readUInt32BE(p) - moov.size, p);
+          } else {
+            const p = x.at + x.head + 8 + 8 * k;
+            idx.writeBigUInt64BE(idx.readBigUInt64BE(p) - BigInt(moov.size), p);
+          }
+        }
+      }
+    }
+  };
+  walk(moov.head, moov.size);
+  return Buffer.concat([...top.filter((x) => x !== moov).map((x) => b.subarray(x.at, x.at + x.size)), idx]);
+}
+
 const report = { version, checks: {}, info: {}, problems: [] };
 const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 
@@ -709,6 +755,71 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
       rp.closedByBack = await page.evaluate(() => !document.querySelector('dialog.dc-replay'));
       check('drive camera: the replay plays with the car on the map, and back closes it', rp.open && rp.t > 1 && /km/.test(rp.dist ?? '') && rp.car && rp.closedByBack, rp);
       await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+      // Each finished part has its index first (so the app's player starts from the first bytes) and a still, both made on the phone.
+      const seg = drive.segments[0];
+      const head = (url) =>
+        page.evaluate(async (url) => {
+          const b = new Uint8Array(await (await fetch(url, { headers: { Range: 'bytes=0-511' } })).arrayBuffer());
+          const dv = new DataView(b.buffer);
+          const n = dv.getUint32(0);
+          return [String.fromCharCode(...b.slice(4, 8)), String.fromCharCode(...b.slice(n + 4, n + 8))];
+        }, url);
+      const still = (url) =>
+        page.evaluate(async (url) => {
+          const r = await fetch(url);
+          const bmp = await createImageBitmap(await r.blob()).catch(() => null);
+          return { status: r.status, type: r.headers.get('content-type'), w: bmp?.width ?? 0, h: bmp?.height ?? 0 };
+        }, url);
+      const fast = { boxes: await head(seg.url), thumb: await still(seg.thumb) };
+      report.info.driveCamFastStart = fast;
+      check('drive camera: each part is rewritten with its index first, and has a still (made on the phone)', fast.boxes[0] === 'ftyp' && fast.boxes[1] === 'moov' && fast.thumb.status === 200 && fast.thumb.type === 'image/jpeg' && fast.thumb.w >= 100 && fast.thumb.w <= 360, fast);
+      // A part from before this version (its index last, as the camera writes it): made ready, then it plays and seeks.
+      try {
+        const oldId = '20200102-030405';
+        // Kept out of the report folder (it is published with the screenshots).
+        const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dc-'));
+        const local = path.join(tmp, 'dc-part.mp4');
+        adb('pull', `${dir}/${drive.id}/${seg.url.split('/').pop()}`, local);
+        const moved = indexLast(fs.readFileSync(local));
+        fs.writeFileSync(path.join(tmp, 'dc-old.mp4'), moved);
+        fs.writeFileSync(path.join(tmp, 'dc-old.json'), JSON.stringify({ id: oldId, quality: '480p', start: seg.start, end: seg.start + seg.durationMs, segments: [{ file: 'seg-001.mp4', start: seg.start, durationMs: seg.durationMs, bytes: moved.length }] }));
+        await device.shell(`mkdir -p ${dir}/${oldId}`);
+        adb('push', path.join(tmp, 'dc-old.mp4'), `${dir}/${oldId}/seg-001.mp4`);
+        adb('push', path.join(tmp, 'dc-old.json'), `${dir}/${oldId}/session.json`);
+        const url = `/_drivecam_/${oldId}/seg-001.mp4`;
+        const before = await head(url);
+        const prep = await dc('prepare', { id: oldId, file: 'seg-001.mp4' });
+        const after = await head(url);
+        const again = await dc('prepare', { id: oldId });
+        const plays = await page.evaluate(async (url) => {
+          const v = document.createElement('video');
+          v.muted = true;
+          v.preload = 'auto';
+          v.src = url;
+          const out = {};
+          await new Promise((res, rej) => {
+            v.onloadedmetadata = res;
+            v.onerror = () => rej(new Error(`video error ${v.error?.code}`));
+            setTimeout(() => rej(new Error('no metadata in 20 s')), 20_000);
+          }).catch((e) => (out.error = e.message));
+          out.duration = v.duration;
+          if (v.duration > 5) {
+            v.currentTime = v.duration - 2;
+            await new Promise((res) => {
+              v.onseeked = res;
+              setTimeout(res, 10_000);
+            });
+            out.seekedTo = v.currentTime;
+          }
+          return out;
+        }, url);
+        const oldStill = await still(`/_drivecam_/${oldId}/seg-001.jpg`);
+        report.info.driveCamOldPart = { before, prep, after, again, plays, still: oldStill };
+        check('drive camera: an older part (index last) is made ready before playing, then plays and seeks', before[1] === 'mdat' || before[1] === 'free' ? prep.ok && prep.r.converted === 1 && after[1] === 'moov' && again.ok && again.r.converted === 0 && !plays.error && plays.duration > 10 && plays.seekedTo > plays.duration - 3 && oldStill.status === 200 : false, report.info.driveCamOldPart);
+        await dc('remove', { id: oldId });
+      } catch (e) {
+        check('drive camera: an older part (index last) is made ready before playing, then plays and seeks', false, String(e?.message ?? e).slice(0, 400));
+      }
       const gone = await dc('remove', { id: drive.id });
       const left = await dc('list');
       check('drive camera: a recording can be deleted', gone.ok && left.ok && !left.r.drives.some((x) => x.id === drive.id), { gone, left: left.ok ? left.r.drives.length : left });

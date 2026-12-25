@@ -1,13 +1,18 @@
 /**
- * The drive camera's recordings: the list (when, how long, how big; play, save to the phone,
- * delete) and the replay: the video above, the map below with the drive's track and the car where
- * it was at that moment of the video. Drag the time bar, or tap the track on the map, to go to a
- * moment; the video carries on from one five-minute segment to the next by itself.
+ * The drive camera's recordings: the list (a still from each drive, when, how long, how big;
+ * play, save to the phone, delete) and the replay: the video above, the map below with the
+ * drive's track and the car where it was at that moment of the video. Drag the time bar, tap a
+ * part's still, or tap the track on the map, to go to a moment; the video carries on from one
+ * five-minute part to the next by itself.
+ *
+ * Each part is made ready on the phone just before it plays (its index put first, so the app's
+ * player can start from its first bytes; recordings made by this version already are). A part
+ * that still will not play is tried once more, then offered to the phone's own video player.
  */
 import maplibregl, { type StyleSpecification } from 'maplibre-gl';
 import type { LngLat } from '../geo/geo';
 import { nearestPoint, parseTrack, sampleAt, Timeline, trackLength, type TrackPoint } from '../drivecam/track';
-import { formatBytes, formatClock, formatSpan, KEEP_MS, type DriveCamApi, type DriveRecording } from '../drivecam/types';
+import { fileOf, formatBytes, formatClock, formatSpan, KEEP_MS, thumbOf, type DriveCamApi, type DriveRecording } from '../drivecam/types';
 import { h, toast } from './dom';
 
 export interface ReplayDeps {
@@ -19,6 +24,21 @@ export interface ReplayDeps {
 
 const dateFmt = (t: number) => new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const timeFmt = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const hmFmt = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const CAMERA_ICON =
+  '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 7.5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 2 15V9a1.5 1.5 0 0 1 1.5-1.5Zm12.5 3.2 5-2.7v8l-5-2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
+/** A still in a frame: the image, or (none yet, or it cannot be made) a camera on dark. */
+function still(src: string | null, cls: string): HTMLElement {
+  const box = h('span', { class: `${cls} dc-still`, html: CAMERA_ICON });
+  if (src) {
+    const img = h('img', { src, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) as HTMLImageElement;
+    img.addEventListener('load', () => box.classList.add('has-img'));
+    img.addEventListener('error', () => img.remove());
+    box.append(img);
+  }
+  return box;
+}
 
 /** The recordings kept, newest first, in a dialog. */
 export async function openRecordings(deps: ReplayDeps): Promise<void> {
@@ -54,17 +74,27 @@ export async function openRecordings(deps: ReplayDeps): Promise<void> {
       play.disabled = !d.segments.length;
       save.disabled = !d.segments.length || d.recording;
       del.disabled = d.recording;
+      // A still from the drive's first part, its length over it; a tap plays it.
+      const thumb = h('button', { type: 'button', class: 'dc-thumb', 'data-act': 'thumb', 'aria-label': 'Play this drive' }, still(d.segments[0] ? thumbOf(d.segments[0]) : null, 'dc-thumb-img'), h('span', { class: 'dc-dur' }, formatClock(d.durationMs))) as HTMLButtonElement;
+      thumb.disabled = !d.segments.length;
       const row = h(
         'div',
         { class: `dc-row${d.recording ? ' is-recording' : ''}`, 'data-id': d.id },
-        h('strong', {}, dateFmt(d.start || Date.now()), d.recording ? h('span', { class: 'dc-live' }, 'Recording') : null),
-        h('span', { class: 'dc-meta' }, `${formatSpan(d.durationMs)} \u00b7 ${formatBytes(d.bytes)} \u00b7 ${d.segments.length} part${d.segments.length === 1 ? '' : 's'}${d.quality ? ` \u00b7 ${d.quality}` : ''}`),
-        h('span', { class: 'dc-acts' }, play, save, del),
+        thumb,
+        h(
+          'div',
+          { class: 'dc-body' },
+          h('strong', {}, dateFmt(d.start || Date.now()), d.recording ? h('span', { class: 'dc-live' }, 'Recording') : null),
+          h('span', { class: 'dc-meta' }, `${formatSpan(d.durationMs)} \u00b7 ${formatBytes(d.bytes)} \u00b7 ${d.segments.length} part${d.segments.length === 1 ? '' : 's'}${d.quality ? ` \u00b7 ${d.quality}` : ''}`),
+          h('span', { class: 'dc-acts' }, play, save, del),
+        ),
       );
-      play.addEventListener('click', () => {
+      const start = () => {
         dlg.close();
         void openReplay(d, deps);
-      });
+      };
+      play.addEventListener('click', start);
+      thumb.addEventListener('click', start);
       save.addEventListener('click', async () => {
         save.disabled = true;
         save.textContent = 'Saving…';
@@ -105,6 +135,18 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
   let track: TrackPoint[] = [];
   const video = h('video', { class: 'dc-video', playsinline: '', muted: '', preload: 'auto' }) as HTMLVideoElement;
   video.muted = true;
+  if (d.segments[0]) video.poster = thumbOf(d.segments[0]);
+  // Over the video: "getting it ready", or a part that cannot be played here and what to do.
+  const note = h('div', { class: 'dc-note', hidden: true });
+  // A still for each part, to see and jump to (with more than one part).
+  const parts = h('div', { class: 'dc-parts', role: 'list', 'aria-label': 'Parts of the recording' });
+  const partBtns = d.segments.map((sg, i) => {
+    const b = h('button', { type: 'button', class: 'dc-part', role: 'listitem', 'aria-label': `Part ${i + 1}, ${hmFmt(sg.start)}` }, still(thumbOf(sg), 'dc-part-img'), h('span', { class: 'dc-part-t' }, hmFmt(sg.start))) as HTMLButtonElement;
+    b.addEventListener('click', () => void go(i, 0, true));
+    parts.append(b);
+    return b;
+  });
+  parts.hidden = d.segments.length < 2;
   const playBtn = h('button', { type: 'button', class: 'btn dc-play', 'aria-label': 'Play' }, 'Play') as HTMLButtonElement;
   const bar = h('input', { type: 'range', class: 'dc-bar', min: '0', max: String(Math.max(1, Math.round(timeline.total))), step: '100', value: '0', 'aria-label': 'Position in the recording' }) as HTMLInputElement;
   const clock = h('span', { class: 'dc-clock' }, '');
@@ -121,9 +163,10 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     'dialog',
     { class: 'dc-replay', 'aria-label': 'Drive replay' },
     h('div', { class: 'dc-top' }, info, close),
-    h('div', { class: 'dc-stage' }, video),
+    h('div', { class: 'dc-stage' }, video, note),
     h('div', { class: 'dc-ctrls' }, playBtn, h('div', { class: 'dc-times' }, clock, speed, pos), h('label', { class: 'dc-follow' }, follow, 'Follow')),
     bar,
+    parts,
     mapBox,
   ) as HTMLDialogElement;
   document.body.append(root);
@@ -156,11 +199,38 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     if (follow.checked && !map.isMoving()) map.easeTo({ center: s.lngLat, duration: 400 });
   };
 
-  /** Loads a segment (if another) and goes to a time in it. */
-  const go = (index: number, seconds: number, play: boolean) =>
-    new Promise<void>((res) => {
-      const s = d.segments[index];
-      if (!s) return res();
+  const showNote = (...content: (string | Node)[]) => {
+    note.replaceChildren(...content);
+    note.hidden = !content.length;
+  };
+  // Each part made ready once (its index first) before it plays; quick for parts already so.
+  const prepared = new Set<number>();
+  const prepare = async (index: number) => {
+    if (prepared.has(index) || !deps.api.prepare) return;
+    const slow = window.setTimeout(() => showNote(h('span', { class: 'dc-spin' }), 'Getting the video ready\u2026'), 300);
+    await deps.api.prepare({ id: d.id, file: fileOf(d.segments[index]) }).catch(() => null);
+    window.clearTimeout(slow);
+    if (note.querySelector('.dc-spin')) showNote();
+    prepared.add(index);
+  };
+  const markPart = (index: number) => {
+    partBtns.forEach((b, i) => b.classList.toggle('is-on', i === index));
+    partBtns[index]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  };
+  let goSeq = 0;
+  let retried = -1;
+
+  /** Loads a segment (if another, made ready first) and goes to a time in it. */
+  const go = async (index: number, seconds: number, play: boolean) => {
+    const s = d.segments[index];
+    if (!s) return;
+    const my = ++goSeq;
+    if (index !== seg) {
+      await prepare(index);
+      if (my !== goSeq || closed) return;
+    }
+    showNote();
+    return new Promise<void>((res) => {
       const at = () => {
         const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : s.durationMs / 1000;
         const target = Math.min(seconds, Math.max(0, dur - 0.05));
@@ -179,10 +249,13 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
       };
       if (index === seg) return at();
       seg = index;
+      markPart(index);
+      video.poster = thumbOf(s);
       video.src = s.url;
       video.addEventListener('loadedmetadata', at, { once: true });
       video.load();
     });
+  };
 
   const tick = () => {
     if (closed) return;
@@ -208,7 +281,30 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     if (seg + 1 < d.segments.length) void go(seg + 1, 0, true);
   });
   video.addEventListener('error', () => {
-    if (!closed) toast('This part of the recording could not be played.', 4000);
+    if (closed || seg < 0 || !video.getAttribute('src')) return;
+    const index = seg;
+    const s = d.segments[index];
+    const at = video.currentTime || 0;
+    if (retried !== index) {
+      // Once more, made ready again first (a part just finished may still have been in hand).
+      retried = index;
+      prepared.delete(index);
+      seg = -1;
+      void go(index, at, true);
+      return;
+    }
+    const acts: Node[] = [];
+    if (deps.api.openVideo) {
+      const open = h('button', { type: 'button', class: 'btn' }, 'Open in video player');
+      open.addEventListener('click', () => void deps.api.openVideo?.({ id: d.id, file: fileOf(s) }).catch((e: Error) => toast(e.message, 5000)));
+      acts.push(open);
+    }
+    if (index + 1 < d.segments.length) {
+      const next = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Next part');
+      next.addEventListener('click', () => void go(index + 1, 0, true));
+      acts.push(next);
+    }
+    showNote(h('strong', {}, `Part ${index + 1} could not be played here.`), h('span', {}, deps.api.openVideo ? 'The phone\u2019s own video player can open it.' : 'Save the drive to the phone to watch it there.'), acts.length ? h('span', { class: 'dc-note-acts' }, ...acts) : '');
   });
   playBtn.addEventListener('click', () => {
     if (seg < 0) return void go(0, 0, true);
