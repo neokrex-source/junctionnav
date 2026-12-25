@@ -23,12 +23,12 @@ import { TomTomMap } from './map/tomtomMap';
 import { TT_SOURCE } from './map/tomtomStyle';
 import type { StyleSpecification } from 'maplibre-gl';
 import { OfflineClient } from './offline/client';
-import { disableOfflineMap, enableOfflineMap, offlineStyle } from './offline/offlineMap';
+import { disableOfflineMap, enableOfflineMap, offlineStyle, packGlyphs, packTileFetch } from './offline/offlineMap';
 import { downloadSize, packName, type CatalogEntry } from './offline/store';
 import { autoDecision, connectionNow, type AutoAnswer } from './offline/autoDownload';
 import { formatBytes } from './ui/offlinePanel';
 import { safeStorage } from './auth/types';
-import { HybridJunctionData, HybridPois, HybridRouter, HybridSearch, HybridSpeed, HybridTerrain, HybridTolls, HybridTunnels, isNetworkError, OfflineFirstRouter, type OfflineSwitch } from './offline/providers';
+import { HybridJunctionData, HybridPois, HybridRouter, HybridSearch, HybridSpeed, HybridTerrain, HybridTolls, HybridTunnels, isNetworkError, LocalOnly, OfflineFirstRouter, OfflineRouter, type OfflineSwitch } from './offline/providers';
 import { OfflineTerrainProvider, TerrainPackReader } from './offline/offlineTerrain';
 import { OfflineStore } from './offline/store';
 import { NavEngine, type Fix, type Progress, type Prompt } from './nav/engine';
@@ -296,9 +296,11 @@ class App {
   lib = newLibState();
   private discoverSvc = new DiscoverService({
     overpass: () => overpassList(this.settings),
-    online: () => navigator.onLine !== false,
+    // On this phone only: the places on the phone, no Overpass, Wikipedia, Wikidata or Wikivoyage.
+    online: () => navigator.onLine !== false && this.settings.offlineUse !== 'local',
     local: (cat, center, radius, lang) => this.localDiscover(cat, center, radius, lang),
     tripadvisor: () => {
+      if (this.settings.offlineUse === 'local') return null;
       const key = tripadvisorKey(this.settings);
       // In the app the request comes from the phone, so it names the site a key may be limited to.
       const headers: Record<string, string> = NATIVE && WEB_APP_URL ? { Referer: WEB_APP_URL } : {};
@@ -370,6 +372,8 @@ class App {
    * offline maps) onto TomTom's roads when the map is TomTom's.
    */
   private osmAligner = new RouteAligner(new RoadTiles({ tileJson: OFM_TILES }));
+  /** The same onto the offline maps' roads when the map is drawn from them (no tile server needed). */
+  private packAligner = new RouteAligner(new RoadTiles({ tiles: () => 'offline-tiles://{z}/{x}/{y}', schema: 'protomaps', fetch: packTileFetch }));
   private ttAligner = new RouteAligner(new RoadTiles({ tiles: () => this.ttMap.tiles, schema: 'tomtom', zoom: 15 }));
   /** TomTom map tile errors lately (other than a refused key), to tell a bad patch from a few lost tiles. */
   private ttErrors: number[] = [];
@@ -631,16 +635,24 @@ class App {
    */
   private realProviders() {
     const sw = this.offlineSw;
+    // Empty on this phone only (Settings → Offline): then no Overpass server is asked at all.
     const overpass = () => overpassList(this.settings);
+    // On this phone only, with TomTom and Google: the public routing and search servers are never
+    // asked; where TomTom cannot answer, the offline maps do (or say the trip is beyond them).
+    const local = () => this.settings.offlineUse === 'local';
     this.osrm = new OsrmRouter(this.settings.routerUrl);
+    const packRouter: Router = { name: 'Offline', route: (req) => new OfflineRouter(sw.client).route(req) };
     // TomTom first (when chosen and the key works); when it cannot answer, the offline maps where
     // they cover the trip (no routing server needed), else OSRM; the offline maps without internet.
     const ttKey = () => tomtomKey(this.settings);
-    const noTomTom = new OfflineFirstRouter(sw, () => this.osrm, () => this.settings.offlineRoutes);
+    const noTomTom = new OfflineFirstRouter(sw, () => (local() ? packRouter : this.osrm), () => local() || this.settings.offlineRoutes);
     const online = new FallbackRouter(new TomTomRouter(ttKey, () => this.L), () => noTomTom, this.ttGate);
     this.router = new AligningRouter(new HybridRouter(() => online, sw), (r) => this.alignerFor(r));
     this.jdata = new JunctionDataCache(new HybridJunctionData(new OverpassProvider(overpass()), sw));
-    this.surr = new SurroundCache(new OverpassSurroundProvider(overpass));
+    // Buildings, land use and trees around the 3D junction views come from Overpass only: none on this phone only.
+    const surround = new OverpassSurroundProvider(overpass);
+    const noSurround: SurroundData = { ways: [], rels: [], pois: [] };
+    this.surr = new SurroundCache({ fetch: (p, signal) => (local() ? Promise.resolve(noSurround) : surround.fetch(p, signal)) });
     const tunnels = new OverpassTunnelProvider(overpass);
     this.tunnels.provider = new HybridTunnels(() => tunnels, sw);
     this.roadsAhead = new OverpassRoadsAhead(overpass);
@@ -650,7 +662,11 @@ class App {
     const places = () => (this.placesSvc.available ? this.placesSvc.client : null);
     this.cats = new CategorySearch(this.withRegistered(new MergedPois(new HybridPois(new FallbackPois(new TomTomPoiProvider(ttKey, () => this.L), new OverpassPoiProvider(overpass), this.ttGate), sw), places)));
     const photon = new PhotonSearch(() => this.settings.photonUrl);
-    const search = new FallbackSearch(new TomTomPlaceSearch(ttKey), () => photon, this.ttGate);
+    const noPhoton: PlaceSearchEngine = {
+      search: () => Promise.reject(new LocalOnly('The Photon search server')),
+      reverse: () => Promise.reject(new LocalOnly('The Photon search server')),
+    };
+    const search = new FallbackSearch(new TomTomPlaceSearch(ttKey), () => (local() ? noPhoton : photon), this.ttGate);
     this.search = new CommunitySearch(new MergedSearch(new HybridSearch(() => search, sw), places, () => this.L), this.myPlaces, this.publicPlaces, () => this.L);
     this.terrain = this.realTerrain();
     this.terrainReady.clear();
@@ -687,9 +703,20 @@ class App {
    * false: OpenStreetMap's map in any case).
    */
   private baseStyle(settings = this.settings, tomtom = true): string | StyleSpecification {
-    if (this.offlineMapReady && (settings.offlineUse === 'always' || !navigator.onLine)) return offlineStyle(isNight(settings), settings.lang);
     const tt = tomtom && settings.services === 'tomtom' && settings.mapStyle === 'tech' && tomtomKey(settings) === tomtomKey(this.settings) ? this.ttMap.tiles : null;
-    return resolveStyle(settings, isNight(settings), tt);
+    if (this.packMapShown(settings, !!tt)) return offlineStyle(isNight(settings), settings.lang);
+    const style = resolveStyle(settings, isNight(settings), tt);
+    // On this phone only, TomTom's map takes its label fonts from the offline maps, not a font server.
+    return settings.offlineUse === 'local' && this.offlineMapReady && typeof style !== 'string' ? packGlyphs(style) : style;
+  }
+
+  /**
+   * The map is drawn from the offline maps: without internet, set to always use them, or on this
+   * phone only (unless TomTom's map is shown, `tomtomMap`).
+   */
+  private packMapShown(settings = this.settings, tomtomMap = this.mapIsTomTom): boolean {
+    if (!this.offlineMapReady) return false;
+    return settings.offlineUse === 'always' || !navigator.onLine || (settings.offlineUse === 'local' && !tomtomMap);
   }
 
   /** The map shown is drawn from TomTom's tiles. */
@@ -704,11 +731,13 @@ class App {
     if (this.demo || ARTIFACT) return null;
     const map = this.mapIsTomTom ? 'tomtom' : 'osm';
     if (routeData(r) === map) return null;
-    return map === 'tomtom' ? this.ttAligner : this.osmAligner;
+    if (map === 'tomtom') return this.ttAligner;
+    return this.packMapShown() ? this.packAligner : this.osmAligner;
   }
 
   /** The aligner still finishing a route, if any. */
   private alignerOf(r: Route): RouteAligner | null {
+    if (this.packAligner.pending(r)) return this.packAligner;
     if (this.osmAligner.pending(r)) return this.osmAligner;
     if (this.ttAligner.pending(r)) return this.ttAligner;
     return null;
@@ -2581,7 +2610,7 @@ class App {
         roads: async (names, center, radius) => {
           const offline = () => this.offlineClient.roads(names, center, radius);
           const sw = this.offlineSw;
-          if (sw.available() && (sw.mode() === 'always' || !navigator.onLine)) return offline();
+          if (sw.available() && (sw.mode() === 'always' || sw.mode() === 'local' || !navigator.onLine)) return offline();
           try {
             return await runOverpass(overpassList(this.settings), buildRoadQuery(names, center, radius));
           } catch (e) {
@@ -6065,7 +6094,7 @@ class App {
     if (!next.trafficMap) this.hideFaster();
     if (this.view === 'traffic' || this.navOverlay === 'traffic') this.renderSheet();
     if (!this.demo) {
-      if (prev.routerUrl !== next.routerUrl || prev.overpassUrls !== next.overpassUrls) this.realProviders();
+      if (prev.routerUrl !== next.routerUrl || prev.overpassUrls !== next.overpassUrls || prev.offlineUse !== next.offlineUse) this.realProviders();
       const changed = (a: string | StyleSpecification, b: string | StyleSpecification) => (typeof a === 'string' || typeof b === 'string' ? a !== b : JSON.stringify(a) !== JSON.stringify(b));
       if (changed(this.baseStyle(next), this.baseStyle(prev))) this.refreshMapSource(true);
     }

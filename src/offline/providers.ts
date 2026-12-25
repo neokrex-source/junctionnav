@@ -1,6 +1,10 @@
 /**
  * Online services with an offline fallback. In "auto" mode the online service is used and the
  * offline pack takes over when there is no connection; in "always" mode the pack is used first.
+ * In "local" mode (on this phone, with TomTom and Google) the pack answers everything the public
+ * servers did (junction detail, tunnels, tolls, speed limits, terrain), and routing, search and
+ * places still ask TomTom first, falling back to the pack: the public routing, Overpass and
+ * Photon servers stand in as ones that never answer, so the pack takes over (see main.ts).
  */
 import type { LngLat } from '../geo/geo';
 import type { JunctionDataProvider, OsmData, OsmWay } from '../junction/osmdata';
@@ -15,7 +19,7 @@ import type { Place, PlaceSearchEngine } from '../search/places';
 import type { OfflineClient } from './client';
 import type { OfflinePlace } from './places';
 
-export type OfflineUse = 'auto' | 'always';
+export type OfflineUse = 'auto' | 'always' | 'local';
 
 export interface OfflineSwitch {
   /** The pack is installed and loaded. */
@@ -28,11 +32,28 @@ export function isNetworkError(e: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   const m = String((e as Error)?.message ?? e);
   // Also busy or broken servers (rate limits, 5xx): the offline maps can answer instead.
-  return e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network|Overpass unavailable|timed? ?out|\((429|5\d\d)\)/i.test(m);
+  if (e instanceof LocalOnly) return true;
+  return e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network|Overpass unavailable|Surroundings unavailable|Place search unavailable|timed? ?out|\((429|5\d\d)\)/i.test(m);
 }
 
 function useOfflineFirst(sw: OfflineSwitch): boolean {
-  return sw.available() && (sw.mode() === 'always' || (typeof navigator !== 'undefined' && navigator.onLine === false));
+  return sw.available() && (sw.mode() === 'always' || sw.mode() === 'local' || (typeof navigator !== 'undefined' && navigator.onLine === false));
+}
+
+/**
+ * The pack first, except where TomTom answers first in "local" mode (routing, search, places):
+ * there the online path is TomTom with the pack behind it, and no public server.
+ */
+function packFirst(sw: OfflineSwitch): boolean {
+  return useOfflineFirst(sw) && !(sw.mode() === 'local' && (typeof navigator === 'undefined' || navigator.onLine !== false));
+}
+
+/** Thrown in place of asking a public server in "local" mode, so the pack takes over. */
+export class LocalOnly extends Error {
+  constructor(what: string) {
+    super(`${what} is not asked on this phone-only setting.`);
+    this.name = 'LocalOnly';
+  }
 }
 
 /** OSRM-shaped routing on the offline graph. */
@@ -110,11 +131,11 @@ export class HybridRouter implements Router {
     private sw: OfflineSwitch,
   ) {}
   get name() {
-    return useOfflineFirst(this.sw) ? 'Offline' : this.online().name;
+    return packFirst(this.sw) ? 'Offline' : this.online().name;
   }
   async route(req: RouteRequest, signal?: AbortSignal): Promise<RouteResult> {
     const off = new OfflineRouter(this.sw.client);
-    if (useOfflineFirst(this.sw)) {
+    if (packFirst(this.sw)) {
       try {
         return await off.route(req);
       } catch (e) {
@@ -192,7 +213,7 @@ export class HybridSearch implements PlaceSearchEngine {
     return (await this.sw.client.search(q, near, 10)).map((p) => toPlace(p, lang));
   }
   async search(q: string, near: LngLat | null, lang: string, signal?: AbortSignal): Promise<Place[]> {
-    if (useOfflineFirst(this.sw)) return this.offline(q, near, lang);
+    if (packFirst(this.sw)) return this.offline(q, near, lang);
     try {
       return await this.online().search(q, near, lang, signal);
     } catch (e) {
@@ -205,7 +226,7 @@ export class HybridSearch implements PlaceSearchEngine {
       const n = await this.sw.client.nearest(p);
       return n ? toPlace(n, 'en') : null;
     };
-    if (useOfflineFirst(this.sw)) return off();
+    if (packFirst(this.sw)) return off();
     try {
       return await this.online().reverse(p, signal);
     } catch (e) {
@@ -320,9 +341,11 @@ export class HybridTerrain implements TerrainProvider {
     return this.offlineFirst() ? this.offline.name : this.online.name;
   }
   private offlineFirst(): boolean {
-    return this.sw.available() && (this.sw.mode() === 'always' || (typeof navigator !== 'undefined' && navigator.onLine === false));
+    return this.sw.available() && (this.sw.mode() === 'always' || this.sw.mode() === 'local' || (typeof navigator !== 'undefined' && navigator.onLine === false));
   }
   async fetch(center: LngLat, radius: number, signal?: AbortSignal): Promise<TerrainPatch | null> {
+    // On this phone only: the pack's heights or none (flat ground), never the terrain servers.
+    if (this.sw.mode() === 'local') return this.sw.available() ? this.offline.fetch(center, radius).catch(() => null) : null;
     if (this.offlineFirst()) {
       const t = await this.offline.fetch(center, radius).catch(() => null);
       // Outside the pack, or an older pack without heights: online if there is a connection.
@@ -361,7 +384,7 @@ export class HybridPois implements PoiProvider {
     });
   }
   async query(cat: Category, points: LngLat[], radius: number, signal?: AbortSignal): Promise<RawPoi[]> {
-    if (useOfflineFirst(this.sw)) return this.offline(cat, points, radius);
+    if (packFirst(this.sw)) return this.offline(cat, points, radius);
     try {
       return await this.online.query(cat, points, radius, signal);
     } catch (e) {

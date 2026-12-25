@@ -105,6 +105,33 @@ export async function enableOfflineMap(store: OfflineStore): Promise<void> {
   });
 }
 
+/**
+ * A fetch for offline-tiles://z/x/y addresses, answered from the packs on the device (an empty
+ * 204 where none has the tile): for code that reads tiles itself, such as the route aligner.
+ */
+export const packTileFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const m = /^offline-tiles:\/\/(\d+)\/(\d+)\/(\d+)/.exec(url);
+  if (!m) return new Response(null, { status: 404 });
+  const data = await tileFrom(archives, +m[1], +m[2], +m[3], init?.signal ?? undefined);
+  return data.byteLength ? new Response(data, { status: 200 }) : new Response(null, { status: 204 });
+};
+
+/** The fonts the packs carry (a bold label draws in the medium weight). */
+const PACK_FONTS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'];
+
+/** A style with its label fonts from the packs instead of a font server. */
+export function packGlyphs(style: StyleSpecification): StyleSpecification {
+  const font = (f: string) => (PACK_FONTS.includes(f) ? f : /bold|semibold|black/i.test(f) ? 'Noto Sans Medium' : /italic/i.test(f) ? 'Noto Sans Italic' : 'Noto Sans Regular');
+  const layers = style.layers.map((l) => {
+    const tf = (l as { layout?: Record<string, unknown> }).layout?.['text-font'];
+    if (!Array.isArray(tf) || !tf.every((x) => typeof x === 'string')) return l;
+    const layout = { ...(l as { layout: Record<string, unknown> }).layout, 'text-font': [...new Set((tf as string[]).map(font))] };
+    return { ...l, layout } as typeof l;
+  });
+  return { ...style, glyphs: 'offline://fonts/{fontstack}/{range}.pbf', layers };
+}
+
 /** Forgets the packs (all deleted). */
 export function disableOfflineMap() {
   archives = [];

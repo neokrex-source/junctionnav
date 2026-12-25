@@ -419,6 +419,7 @@ export function openSettings(current: Settings, opts: SettingsOptions = {}): Pro
     const offlineUse = select('offlineUse', current.offlineUse, [
       ['auto', 'Use them when there is no internet'],
       ['always', 'Always use them (saves mobile data)'],
+      ['local', 'Phone only, with TomTom and Google'],
     ]);
     const pack = opts.pack ? offlinePanel(opts.pack, offlineUse, { lang: current.lang, at: opts.packAt }) : null;
     const places = opts.places ? placesPanel(opts.places, current) : null;

@@ -44,6 +44,17 @@ export function offlinePanel(store: OfflineStore, use: HTMLSelectElement, o: Off
   const keepEl = h('div', { class: 'off-keep', role: 'status', 'aria-live': 'polite', hidden: '' });
   const filter = h('input', { type: 'search', class: 'off-filter', id: 'offFilter', placeholder: 'Find a country or region', 'aria-label': 'Find a country or region', autocomplete: 'off' }) as HTMLInputElement;
   const listEl = h('div', { class: 'off-list' });
+  // What each way of using them means, under the choice.
+  const useHint = h('div', { class: 'hint off-use-hint', 'data-keep': '' });
+  const USE_HINTS: Record<string, string> = {
+    auto: 'Online services while there is a connection; the offline maps take over the moment it drops.',
+    always: 'Everything from the offline maps, online only where they have no answer. Routes have no live traffic.',
+    local:
+      'TomTom plans routes (with traffic) and searches when it can; Google links open as usual. Everything else comes from the offline maps on this phone: routes when TomTom can\u2019t, search, junction views, tunnels, tolls, speed limits, ground heights and the map. The public routing, Overpass, Photon, map and terrain servers are never asked. Buildings and trees in the 3D junction view come from those servers, so they are left out.',
+  };
+  const showUseHint = () => (useHint.textContent = USE_HINTS[use.value] ?? '');
+  use.addEventListener('change', showUseHint);
+  showUseHint();
   const el = h(
     'div',
     { class: 'grp off' },
@@ -53,10 +64,11 @@ export function offlinePanel(store: OfflineStore, use: HTMLSelectElement, o: Off
     filter,
     listEl,
     use,
+    useHint,
     h(
       'div',
       { class: 'hint' },
-      `Download the countries you drive in. With no signal, the map, directions, place search, lane advice, tunnel signs and the hills in the 3D junction view keep working in them; a route offline stays within one download. Big countries come in regions. Buildings around junctions still need internet.${NATIVE ? '' : ' In the browser, the maps published with the site download here; the rest download in the JunctionNav Android app.'}`,
+      `Download the countries you drive in. With no signal, the map, directions, place search, lane advice, tunnel signs and the hills in the 3D junction view keep working in them; a route offline stays within one download. Big countries come in regions. Buildings around junctions need internet.${NATIVE ? '' : ' In the browser, the maps published with the site download here; the rest download in the JunctionNav Android app.'}`,
     ),
   );
   let catalog: Catalog | null = null;

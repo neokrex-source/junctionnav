@@ -92,8 +92,12 @@ export interface Settings {
   drowsyDetect: boolean;
   /** On highways, a short melody every this many minutes of driving to keep the driver fresh (0: off). */
   refreshMelody: number;
-  /** With offline maps downloaded: use them only without internet ('auto') or all the time. */
-  offlineUse: 'auto' | 'always';
+  /**
+   * With offline maps downloaded: use them only without internet ('auto'), all the time
+   * ('always'), or for everything but TomTom and Google, never asking the public routing,
+   * Overpass, Photon, map or terrain servers ('local').
+   */
+  offlineUse: 'auto' | 'always' | 'local';
   /** When TomTom cannot plan a route, plan it with the offline maps where they cover the trip (before OSRM). */
   offlineRoutes: boolean;
   /** Download the offline map for where you are by itself (on Wi-Fi, or asking first on mobile data). */
@@ -253,7 +257,8 @@ export function loadSettings(): Settings {
       delete (merged as Partial<Settings> & { jvMode?: unknown }).jvMode;
       if (saved.avoidTolls) merged.avoid.tolls = true; // older versions
       // Fighter jet is gone: its fuchsia route lives on in the Fuchsia look.
-      if ((merged.theme as string) === 'jet') merged.theme = 'fuchsia';
+      if (!['auto', 'always', 'local'].includes(merged.offlineUse)) merged.offlineUse = DEFAULTS.offlineUse;
+  if ((merged.theme as string) === 'jet') merged.theme = 'fuchsia';
       if (!Object.prototype.hasOwnProperty.call(THEMES, merged.theme)) merged.theme = DEFAULTS.theme;
       // A language this version does not have (from a newer or broken copy of the settings).
       if (!isLang(merged.lang)) merged.lang = DEFAULTS.lang;
@@ -288,6 +293,8 @@ export function saveSettings(s: Settings) {
 }
 
 export function overpassList(s: Settings): string[] {
+  // On this phone only (with TomTom and Google): no Overpass server at all, the offline maps answer.
+  if (s.offlineUse === 'local') return [];
   return s.overpassUrls
     .split(/[\s,]+/)
     .map((u) => u.trim())

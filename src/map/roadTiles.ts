@@ -19,7 +19,8 @@ const CAR_ROADS = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiar
 /** Index cells per tile side (about 76 m at zoom 14 on the equator). */
 const CELLS = 32;
 
-export type RoadSchema = 'openmaptiles' | 'tomtom';
+/** The tiles' layout: OpenMapTiles (OpenFreeMap), TomTom's, or Protomaps' (the offline maps). */
+export type RoadSchema = 'openmaptiles' | 'tomtom' | 'protomaps';
 
 export function tileOf(p: LngLat, z = ROAD_ZOOM): [number, number] {
   const n = 2 ** z;
@@ -51,6 +52,30 @@ function tomtomClass(category: string, sub: string): string | null {
       return 'minor';
     case 'minor':
       return sub === 'pedestrian' ? null : 'service';
+    default:
+      return null;
+  }
+}
+
+/**
+ * Protomaps' roads (the offline maps) as OpenMapTiles classes, from the OSM road type it keeps
+ * (`kind_detail`, links as their road), else its broader kind (null: not a road for cars).
+ */
+export function protomapsClass(kind: string, detail: string): string | null {
+  const d = detail.replace(/_link$/, '');
+  if (['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'busway'].includes(d)) return d;
+  if (['residential', 'unclassified', 'living_street', 'road'].includes(d)) return 'minor';
+  if (d === 'service') return 'service';
+  if (d) return null;
+  switch (kind) {
+    case 'highway':
+      return 'motorway';
+    case 'major_road':
+      return 'primary';
+    case 'medium_road':
+      return 'tertiary';
+    case 'minor_road':
+      return 'minor';
     default:
       return null;
   }
@@ -125,18 +150,20 @@ export function decodeTile(buf: Uint8Array, x: number, y: number, z = ROAD_ZOOM,
   if (!buf.length) return out;
   const vt = new VectorTile(new Pbf(buf));
   const tt = schema === 'tomtom';
-  const layer = vt.layers[tt ? 'roads' : 'transportation'];
+  const pm = schema === 'protomaps';
+  const layer = vt.layers[tt || pm ? 'roads' : 'transportation'];
   if (!layer) return out;
   const ext = layer.extent;
+  const yes = (v: unknown) => v === true || v === 1 || v === 'true' || v === 'yes' || v === '1';
   for (let f = 0; f < layer.length; f++) {
     const feat = layer.feature(f);
     if (feat.type !== 2) continue;
     const pr = feat.properties;
-    const cls = tt ? tomtomClass(String(pr.category ?? ''), String(pr.subcategory ?? '')) : String(pr.class ?? '');
+    const cls = tt ? tomtomClass(String(pr.category ?? ''), String(pr.subcategory ?? '')) : pm ? protomapsClass(String(pr.kind ?? ''), String(pr.kind_detail ?? '')) : String(pr.class ?? '');
     if (!cls || !CAR_ROADS.has(cls)) continue;
-    const ow = Number((tt ? pr.direction : pr.oneway) ?? 0);
-    const ramp = !tt && (pr.ramp === 1 || pr.ramp === true || pr.ramp === '1');
-    const tunnel = tt ? pr.tunnel === true || pr.tunnel === 'true' : pr.brunnel === 'tunnel';
+    const ow = pm ? (yes(pr.oneway) ? 1 : pr.oneway === '-1' || pr.oneway === -1 ? -1 : 0) : Number((tt ? pr.direction : pr.oneway) ?? 0);
+    const ramp = pm ? yes(pr.is_link) || /_link$/.test(String(pr.kind_detail ?? '')) : !tt && (pr.ramp === 1 || pr.ramp === true || pr.ramp === '1');
+    const tunnel = tt ? pr.tunnel === true || pr.tunnel === 'true' : pm ? yes(pr.is_tunnel) : pr.brunnel === 'tunnel';
     for (const ring of feat.loadGeometry()) {
       if (ring.length < 2) continue;
       const l = out.first.length;
