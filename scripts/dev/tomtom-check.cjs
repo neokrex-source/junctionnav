@@ -273,14 +273,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       banner: document.querySelector('.banner')?.textContent ?? '',
       lane: p?.lane ? { from: p.lane.target.from, to: p.lane.target.to, count: p.lane.target.count, known: p.lane.target.known } : null,
       jv: !!document.querySelector('.jv:not([hidden])'),
-      etaSub: document.querySelector('.eta-sub')?.textContent,
+      etaSub: (() => { const d = document.querySelector('.eta-left .eta-traffic'); return d ? `${d.textContent} | ${d.title} | ${[...document.querySelector('.eta-left').classList].join(' ')}` : null; })(),
     };
   });
   await shot('4-guidance-tomtom');
   check('junction views on the TomTom route (fork and exit)', JSON.stringify(nav.junctions) === JSON.stringify(['fork', 'exit']), nav.junctions);
   check('banner reads the TomTom instruction', /Kuala Lumpur/.test(nav.banner) && /Keep left/i.test(nav.banner), nav.banner);
   check("lane advice from TomTom's lanes", nav.lane && nav.lane.known && nav.lane.count === 3 && nav.lane.from === 0 && nav.lane.to === 1, nav.lane);
-  check('arrival shows the traffic TomTom counted', /\+\d+ min traffic/.test(nav.etaSub ?? ''), nav.etaSub);
+  check('arrival shows the traffic TomTom counted', /^\+\d+ min \| \+\d+ min traffic/.test(nav.etaSub ?? ''), nav.etaSub);
 
   // ---- toll plazas: TomTom's toll gate on the expressway, an OSM toll booth on the exit ramp
   const plazas = await page.evaluate(() => window.__app.engine.tolls.map((p) => ({ s: Math.round(p.s), name: p.name })));

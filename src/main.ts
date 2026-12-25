@@ -5335,20 +5335,46 @@ class App {
     return null;
   }
 
+  /**
+   * The arrival panel: the time left and the arrival time side by side, both large; the time
+   * left in the traffic's colour (green with live traffic and a clear road, then amber, red, dark
+   * red as the delay grows; plain with no live traffic to go by). Under the time left the distance
+   * and the delay, under the clock "arrival"; the next stop, if any, on a small line below.
+   */
   private paintEta(p: Progress, tr = this.trafficNow(p)) {
     const units = this.settings.units;
     const left = tr?.time ?? p.remainingTime;
-    this.el.etaMain.innerHTML = `${this.clock(new Date(Date.now() + left * 1000))}<small>${this.tr('arrival')}</small>`;
-    const sub = this.el.etaSub;
-    if (p.nextStop) {
-      const stopAt = tr?.stopTime != null ? new Date(Date.now() + tr.stopTime * 1000) : p.nextStop.eta;
-      sub.textContent = `${this.tr('stop')} ${p.nextStop.number}: ${this.clock(stopAt)} · ${formatDistance(p.nextStop.dist, units)}`;
-    } else sub.textContent = `${formatDuration(left)} · ${formatDistance(p.remaining, units)}`;
-    if (tr && tr.delay >= 60) {
-      const share = tr.delay / Math.max(60, tr.time);
-      sub.append(' ', h('span', { class: `eta-traffic is-${share >= 0.25 ? 'major' : share >= 0.1 ? 'moderate' : 'minor'}` }, tt(this.L, 'trafficDelay', { m: minutes(tr.delay) })));
-    }
+    const now = Date.now();
+    const known =
+      this.traffic.live && (now - this.traffic.incidentsAt <= TRAFFIC_FRESH || (!!this.traffic.eta && now - this.traffic.eta.at <= TRAFFIC_FRESH) || !!this.engine.route?.trafficAware);
+    const delay = tr && tr.delay >= 60 ? tr.delay : 0;
+    const share = delay / Math.max(60, tr?.time ?? left);
+    const level = delay ? (share >= 0.25 ? 'major' : share >= 0.1 ? 'moderate' : 'minor') : known ? 'clear' : 'none';
+    const arrive = this.clock(new Date(now + left * 1000));
+    const dist = formatDistance(p.remaining, units);
+    const stop = p.nextStop
+      ? `${this.tr('stop')} ${p.nextStop.number}: ${this.clock(tr?.stopTime != null ? new Date(now + tr.stopTime * 1000) : p.nextStop.eta)} · ${formatDistance(p.nextStop.dist, units)}`
+      : '';
+    const key = [formatDuration(left), arrive, dist, level, delay ? minutes(delay) : 0, stop, this.L].join('|');
+    if (key === this.etaKey) return;
+    this.etaKey = key;
+    // Numbers large, their units and any AM/PM small.
+    const parts = (text: string, re: RegExp) =>
+      text
+        .split(re)
+        .filter((x) => x.trim())
+        .map((x) => (/\d/.test(x) ? x.trim() : h('small', { class: x.trim() === 'min' ? 'u-min' : '' }, x.trim())));
+    const dur = formatDuration(left);
+    const cap = h('span', { class: `eta-cap${delay ? ' has-delay' : ''}` }, h('span', { class: 'eta-dist' }, dist));
+    if (delay) cap.append(h('span', { class: `eta-traffic is-${level}`, title: tt(this.L, 'trafficDelay', { m: minutes(delay) }) }, `+${formatDuration(delay)}`));
+    this.el.etaMain.replaceChildren(
+      h('span', { class: `eta-stat eta-left is-${level}` }, h('span', { class: `eta-val${/\dh/.test(dur.replace(/ /g, '')) ? ' has-h' : ''}` }, ...parts(dur, /(\d+)/)), cap),
+      h('span', { class: 'eta-stat eta-arr' }, h('span', { class: 'eta-val' }, ...parts(arrive, /([\d:.]+)/)), h('span', { class: 'eta-cap' }, this.tr('arrival'))),
+    );
+    this.el.etaSub.textContent = stop;
+    this.el.etaSub.hidden = !stop;
   }
+  private etaKey = '';
 
   /**
    * The traffic voice guide, one thing at a time and never over a turn prompt:

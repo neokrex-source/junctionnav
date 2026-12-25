@@ -312,7 +312,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const edgeData = await page.evaluate(async () => ((await window.__app.map.map.getSource('traffic-route').getData()).features ?? []).length);
   const nav = await page.evaluate(() => ({
     chip: document.querySelector('.traffic-chip:not([hidden])')?.textContent ?? null,
-    etaSub: document.querySelector('.eta-sub')?.textContent,
+    etaSub: (() => { const d = document.querySelector('.eta-left .eta-traffic'); return d ? `${d.textContent} | ${d.title} | ${[...document.querySelector('.eta-left').classList].join(' ')}` : null; })(),
     faster: document.querySelector('.faster:not([hidden]) .fa-text')?.textContent ?? null,
     onRoute: window.__app.traffic.onRoute.map((i) => [i.id, Math.round(i.s), Math.round(i.endS)]),
     routeNews: window.__app.traffic.routeNews.map((n) => n.title),
@@ -326,7 +326,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('the faster route counts down to switching by itself, with Stay beside it', nav.count >= 12 && nav.count <= 15 && nav.stay === 'Stay', { count: nav.count, stay: nav.stay });
   check('incidents placed on the route', nav.onRoute.length === 2 && Math.abs(nav.onRoute[0][1] - 2400) < 80, nav.onRoute);
   check('traffic chip shows the next incident', /Slow traffic/.test(nav.chip ?? ''), nav.chip);
-  check('arrival time includes traffic', /\+\d+ min traffic/.test(nav.etaSub ?? ''), nav.etaSub);
+  check('arrival time includes traffic: the delay under the time left, which takes the traffic colour', /^\+\d+ min \| \+\d+ min traffic \| .*\bis-(minor|moderate|major)\b/.test(nav.etaSub ?? ''), nav.etaSub);
   check('news on the route flagged', nav.routeNews.length === 1, nav.routeNews);
   check('faster route offered, the saving first', /^15 min faster via Jalan Ampang$/.test(nav.faster ?? ''), nav.faster);
   // The route bar under the banner: the same traffic as the map, in its colours, where it is.
@@ -547,12 +547,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
   const fallback = await page.evaluate(() => ({
     eta: window.__app.traffic.eta,
-    sub: document.querySelector('.eta-sub')?.textContent,
+    sub: (() => { const d = document.querySelector('.eta-left .eta-traffic'); return d ? `${d.textContent} | ${d.title} | ${[...document.querySelector('.eta-left').classList].join(' ')}` : null; })(),
     main: document.querySelector('.eta-main')?.textContent,
     base: Math.round(window.__app.engine.progress?.remainingTime ?? 0),
   }));
   // Jam 8 min plus accident 5 min ahead: 13 min on top of the route's own time.
-  check('without a travel time, the arrival time counts the incidents ahead', fallback.eta === null && /\+13 min traffic/.test(fallback.sub ?? ''), fallback);
+  check('without a travel time, the arrival time counts the incidents ahead', fallback.eta === null && /^\+13 min \| \+13 min traffic/.test(fallback.sub ?? ''), fallback);
   calls.failRouting = false;
 
   // ---- night
