@@ -5,7 +5,10 @@
  * recordings list (a still from each drive; play, save, delete) and the replay (two video segments
  * one after the other, each made ready by the phone first, a still for each part to jump to, the
  * car on its track on the map, the time bar, a tap on the track; a part that will not play tried
- * once more, then offered to the phone's own player). Also that the voice says
+ * once more, then offered to the phone's own player). The replay map zooms, rotates and tilts with
+ * two fingers (real touch gestures) and has a compass; Follow drives along with the car as in
+ * navigation, keeps following through a pinch or the wheel, stops at a drag or twist, and off
+ * again shows the whole drive. Also that the voice says
  * only the turn and how far, never the lanes. The recorder itself is checked on the Android
  * emulator (scripts/android/smoke.cjs).
  *
@@ -319,8 +322,8 @@ async function open(browser, settings) {
   const carNow = await carAt();
   await page.mouse.click(carNow[0] - 40, carNow[1]);
   await sleep(1200);
-  const tapped = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, pos: document.querySelector('.dc-pos')?.textContent, follow: document.querySelector('.dc-follow-box')?.checked }));
-  check('a tap on the track goes to the moment the car was there (and stops following)', tapped.follow === false && (tapped.src !== undefined) && Math.abs((tapped.t ?? 0) - before) > 0.2, { before, tapped });
+  const tapped = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, pos: document.querySelector('.dc-pos')?.textContent }));
+  check('a tap on the track goes to the moment the car was there', tapped.src !== undefined && Math.abs((tapped.t ?? 0) - before) > 0.2, { before, tapped });
   await page.screenshot({ path: join(OUT, '6-replay-moved.png') });
   // A tap on the first part's still: back to its start, playing.
   await page.click('.dc-parts .dc-part:nth-child(1)');
@@ -328,6 +331,105 @@ async function open(browser, settings) {
   const viaStill = await page.evaluate(() => ({ src: document.querySelector('.dc-video')?.getAttribute('src'), t: document.querySelector('.dc-video')?.currentTime, paused: document.querySelector('.dc-video')?.paused, on: [...document.querySelectorAll('.dc-part')].map((b) => b.classList.contains('is-on')) }));
   check('a tap on a part\u2019s still plays from there, and marks it', /seg-001\.webm$/.test(viaStill.src ?? '') && viaStill.t < 3 && !viaStill.paused && JSON.stringify(viaStill.on) === '[true,false]', viaStill);
   check('the second part was made ready too before it played', (await calls()).includes(`prepare ${ID} seg-002.webm`), await calls());
+
+  // The replay map: two-finger gestures as on the main map, and Follow as in navigation.
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const mapBox = await page.evaluate(() => {
+    const r = document.querySelector('.dc-map').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, h: r.height, left: r.left, w: r.width };
+  });
+  /** Two fingers about the map's middle: from (spread r, angle a, height dy) to another, in steps. */
+  const fingers = async (from, to, steps = 14) => {
+    const pts = (f) => {
+      const rad = (f.a * Math.PI) / 180;
+      const dy = f.dy ?? 0;
+      return [
+        { x: mapBox.x - f.r * Math.cos(rad), y: mapBox.y + dy - f.r * Math.sin(rad), id: 1 },
+        { x: mapBox.x + f.r * Math.cos(rad), y: mapBox.y + dy + f.r * Math.sin(rad), id: 2 },
+      ];
+    };
+    const mix = (k) => ({ r: from.r + (to.r - from.r) * k, a: from.a + (to.a - from.a) * k, dy: (from.dy ?? 0) + ((to.dy ?? 0) - (from.dy ?? 0)) * k });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
+    for (let i = 1; i <= steps; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(mix(i / steps)) });
+      await sleep(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(700);
+  };
+  const cam = () =>
+    page.evaluate(() => {
+      const m = document.querySelector('.dc-replay').map;
+      const car = document.querySelector('.dc-car').getBoundingClientRect();
+      const box = document.querySelector('.dc-map').getBoundingClientRect();
+      return { zoom: m.getZoom(), bearing: ((m.getBearing() % 360) + 360) % 360, pitch: m.getPitch(), following: document.querySelector('.dc-follow').getAttribute('aria-pressed') === 'true', carY: (car.top + car.height / 2 - box.top) / box.height, carX: (car.left + car.width / 2 - box.left) / box.width };
+    });
+  const turned = (a, b) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
+  await page.evaluate(() => document.querySelector('.dc-video').pause());
+  const free0 = await cam();
+  check('the replay opens on the whole drive, north up and flat, not following', !free0.following && free0.pitch < 1 && (free0.bearing < 1 || free0.bearing > 359), free0);
+  await fingers({ r: 40, a: 0 }, { r: 110, a: 0 });
+  const pinched = await cam();
+  check('pinching out zooms the replay map in', pinched.zoom - free0.zoom > 0.6, { before: free0.zoom, after: pinched.zoom });
+  await fingers({ r: 90, a: 0 }, { r: 90, a: 55 });
+  const twisted = await cam();
+  check('twisting two fingers rotates it', turned(pinched.bearing, twisted.bearing) > 20, { before: pinched.bearing, after: twisted.bearing });
+  await fingers({ r: 60, a: 0, dy: 40 }, { r: 60, a: 0, dy: -60 });
+  const tilted = await cam();
+  check('two fingers up tilts it', tilted.pitch > 15, tilted);
+  await page.click('.dc-map .maplibregl-ctrl-compass');
+  await sleep(900);
+  const north = await cam();
+  check('the compass turns it back north (and flat)', (north.bearing < 1 || north.bearing > 359) && north.pitch < 1, north);
+  await page.screenshot({ path: join(OUT, '6b-replay-free.png') });
+
+  // Follow: playing from the start, the map drives along with the car (east), heading up and tilted, the car low on it.
+  await page.evaluate(() => {
+    const bar = document.querySelector('.dc-bar');
+    bar.value = '0';
+    bar.dispatchEvent(new Event('input'));
+    bar.dispatchEvent(new Event('change'));
+  });
+  await sleep(500);
+  await page.click('.dc-follow');
+  await page.evaluate(() => document.querySelector('.dc-video').play());
+  await sleep(1800);
+  const fol = await cam();
+  check('Follow: the map drives along with the car as in navigation: heading up (east), tilted, close, the car low in the middle', fol.following && Math.abs(fol.pitch - 55) < 1 && Math.abs(fol.zoom - 16.5) < 0.05 && turned(fol.bearing, 90) < 25 && fol.carY > 0.6 && fol.carY < 0.78 && Math.abs(fol.carX - 0.5) < 0.06, fol);
+  await page.screenshot({ path: join(OUT, '6c-replay-follow.png') });
+  await fingers({ r: 50, a: 0 }, { r: 100, a: 0 });
+  await sleep(300);
+  const folZoom = await cam();
+  check('pinching while following keeps following, at the new zoom', folZoom.following && folZoom.zoom - fol.zoom > 0.4 && Math.abs(folZoom.pitch - 55) < 1 && folZoom.carY > 0.6 && folZoom.carY < 0.78, folZoom);
+  await page.mouse.move(mapBox.x, mapBox.y);
+  await page.mouse.wheel(0, 120);
+  await sleep(600);
+  const folWheel = await cam();
+  check('the wheel while following steps the zoom (out, half a step a notch) and keeps following', folWheel.following && Math.abs(folZoom.zoom - folWheel.zoom - 0.5) < 0.15, { before: folZoom.zoom, after: folWheel.zoom });
+  await fingers({ r: 90, a: 0 }, { r: 90, a: -60 });
+  const folTwist = await cam();
+  await sleep(800);
+  const folTwist2 = await cam();
+  check('twisting while following stops it; the map stays where the fingers put it', !folTwist.following && turned(folTwist.bearing, folTwist2.bearing) < 2 && turned(fol.bearing, folTwist2.bearing) > 15, { folTwist, folTwist2 });
+  await page.click('.dc-follow');
+  await sleep(1200);
+  const back = await cam();
+  check('Follow again picks the car up, heading up', back.following && Math.abs(back.pitch - 55) < 1 && turned(back.bearing, 90) < 25, back);
+  await page.mouse.move(mapBox.x, mapBox.y);
+  await page.mouse.down();
+  await page.mouse.move(mapBox.x + 60, mapBox.y + 30, { steps: 8 });
+  await page.mouse.up();
+  await sleep(300);
+  check('dragging the map stops following', !(await cam()).following);
+  await page.click('.dc-follow');
+  await sleep(900);
+  await page.click('.dc-follow');
+  await sleep(1000);
+  const off = await cam();
+  check('Follow off by its button: back to the whole drive, north up and flat', !off.following && off.pitch < 1 && (off.bearing < 1 || off.bearing > 359) && Math.abs(off.zoom - free0.zoom) < 0.3, { off, free0 });
+  await page.evaluate(() => document.querySelector('.dc-video').pause());
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await page.click('.dc-close');
   await sleep(300);
   check('closing the replay leaves the app as it was', (await page.evaluate(() => !document.querySelector('.dc-replay'))) && errors.length === 0, errors.slice(0, 3));

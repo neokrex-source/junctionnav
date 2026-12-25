@@ -3,7 +3,9 @@
  * play, save to the phone, delete) and the replay: the video above, the map below with the
  * drive's track and the car where it was at that moment of the video. Drag the time bar, tap a
  * part's still, or tap the track on the map, to go to a moment; the video carries on from one
- * five-minute part to the next by itself.
+ * five-minute part to the next by itself. The map zooms, rotates and tilts as the main map does;
+ * Follow drives along with the car the way navigation does (src/ui/replayCamera.ts), and off
+ * again shows the whole drive.
  *
  * Each part is made ready on the phone just before it plays (its index put first, so the app's
  * player can start from its first bytes; recordings made by this version already are). A part
@@ -14,6 +16,7 @@ import type { LngLat } from '../geo/geo';
 import { nearestPoint, parseTrack, sampleAt, Timeline, trackLength, type TrackPoint } from '../drivecam/track';
 import { fileOf, formatBytes, formatClock, formatSpan, KEEP_MS, thumbOf, type DriveCamApi, type DriveRecording } from '../drivecam/types';
 import { h, toast } from './dom';
+import { ReplayCamera } from './replayCamera';
 
 export interface ReplayDeps {
   api: DriveCamApi;
@@ -152,8 +155,13 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
   const clock = h('span', { class: 'dc-clock' }, '');
   const speed = h('span', { class: 'dc-speed' }, '');
   const pos = h('span', { class: 'dc-pos' }, `0:00 / ${formatClock(timeline.total)}`);
-  const follow = h('input', { type: 'checkbox', class: 'dc-follow-box' }) as HTMLInputElement;
-  follow.checked = true;
+  // Follow: the map drives along with the car, as in navigation; again (or a drag, twist or tilt of the map) stops it.
+  const follow = h(
+    'button',
+    { type: 'button', class: 'dc-follow', 'aria-pressed': 'false', title: 'Follow the car as in navigation' },
+    h('span', { class: 'dc-follow-ico', html: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3 19 20 12 16 5 20Z" fill="currentColor"/></svg>' }),
+    'Follow',
+  ) as HTMLButtonElement;
   const close = h('button', { type: 'button', class: 'mini dc-close', 'aria-label': 'Close the replay' }, '\u2715') as HTMLButtonElement;
   const info = h('div', { class: 'dc-info' }, h('strong', {}, dateFmt(d.start)), h('span', { class: 'dc-dist' }, ''));
   const mapBox = h('div', { class: 'dc-map' });
@@ -164,7 +172,7 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     { class: 'dc-replay', 'aria-label': 'Drive replay' },
     h('div', { class: 'dc-top' }, info, close),
     h('div', { class: 'dc-stage' }, video, note),
-    h('div', { class: 'dc-ctrls' }, playBtn, h('div', { class: 'dc-times' }, clock, speed, pos), h('label', { class: 'dc-follow' }, follow, 'Follow')),
+    h('div', { class: 'dc-ctrls' }, playBtn, h('div', { class: 'dc-times' }, clock, speed, pos), follow),
     bar,
     parts,
     mapBox,
@@ -173,10 +181,33 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
   root.showModal();
 
   // The map: the drive's track, the car on it.
-  const map = new maplibregl.Map({ container: mapBox, style: deps.style(), attributionControl: { compact: true }, pitch: 0, zoom: 14, center: [101.69, 3.14] });
+  // Pinch or the wheel to zoom, twist to rotate, two fingers up or down to tilt, as on the main map; the compass back to north.
+  const map = new maplibregl.Map({ container: mapBox, style: deps.style(), attributionControl: { compact: true }, pitch: 0, zoom: 14, center: [101.69, 3.14], maxPitch: 70, fadeDuration: 0 });
+  map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-right');
+  // For the checks: the map's camera, from the replay element.
+  (root as HTMLDialogElement & { map?: maplibregl.Map }).map = map;
   const carEl = h('div', { class: 'dc-car', html: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2 20 21 12 17 4 21Z" fill="#2563eb" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>' });
   const car = new maplibregl.Marker({ element: carEl, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([101.69, 3.14]);
   const ready = new Promise<void>((res) => map.once('load', () => res()));
+  // The whole drive, north up and flat.
+  const overview = (duration = 600) => {
+    if (!track.length) return;
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    if (track.length === 1) return map.easeTo({ center: track[0].lngLat, zoom: 15, bearing: 0, pitch: 0, duration });
+    const b = new maplibregl.LngLatBounds(track[0].lngLat, track[0].lngLat);
+    for (const p of track) b.extend(p.lngLat);
+    map.fitBounds(b, { padding: 40, duration, maxZoom: 16, bearing: 0, pitch: 0 });
+  };
+  const camera = new ReplayCamera(map, (on, byGesture) => {
+    follow.setAttribute('aria-pressed', String(on));
+    follow.classList.toggle('is-on', on);
+    // Off by the button: back to the whole drive. Off by a gesture: the map stays where it was put.
+    if (!on && !byGesture) overview();
+  });
+  follow.addEventListener('click', () => {
+    camera.setFollowing(!camera.following);
+    if (camera.following) paint(position());
+  });
 
   let seg = -1;
   let raf = 0;
@@ -196,7 +227,7 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     speed.textContent = kmh(s.speed);
     car.setLngLat(s.lngLat).setRotation(s.heading);
     carEl.classList.toggle('is-stale', s.stale);
-    if (follow.checked && !map.isMoving()) map.easeTo({ center: s.lngLat, duration: 400 });
+    camera.update(s.lngLat, s.heading);
   };
 
   const showNote = (...content: (string | Node)[]) => {
@@ -329,6 +360,7 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
     video.pause();
     video.removeAttribute('src');
     video.load();
+    camera.destroy();
     map.remove();
     if (root.open) root.close();
     root.remove();
@@ -354,24 +386,17 @@ export async function openReplay(d: DriveRecording, deps: ReplayDeps): Promise<{
   map.addLayer({ id: 'dc-track-case', type: 'line', source: 'dc-track', paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'dc-track', type: 'line', source: 'dc-track', paint: { 'line-color': '#ea580c', 'line-width': 4.5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   car.addTo(map);
-  if (track.length > 1) {
-    const b = new maplibregl.LngLatBounds(track[0].lngLat, track[0].lngLat);
-    for (const p of track) b.extend(p.lngLat);
-    map.fitBounds(b, { padding: 40, duration: 0, maxZoom: 16 });
-  } else if (track.length) {
-    map.jumpTo({ center: track[0].lngLat, zoom: 15 });
-  }
+  overview(0);
   map.on('click', (e) => {
     const near = nearestPoint(track, [e.lngLat.lng, e.lngLat.lat] as LngLat);
     if (!near) return;
     // Within about 40 px of the track at this zoom.
     const px = map.project(near.point.lngLat);
     if (Math.hypot(px.x - e.point.x, px.y - e.point.y) > 40) return;
-    follow.checked = false;
+    // Following carries on from there.
     const { index, seconds } = timeline.locate(timeline.positionOf(near.point.t));
     void go(index, seconds, !video.paused);
   });
-  map.on('dragstart', () => (follow.checked = false));
   await go(0, 0, false);
   paint(0);
   return { close: finish };

@@ -2121,7 +2121,13 @@ dialog.dc-ask h2 { margin: 0 0 6px; }
 .dc-times { display: flex; flex-wrap: wrap; gap: 4px 12px; flex: 1; font: 600 14px/1.2 var(--font-cond); font-variant-numeric: tabular-nums; }
 .dc-speed { color: #fdba74; }
 .dc-pos { color: #c4bdd3; }
-.dc-follow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #e9e5f2; }
+/* Follow: a pill, orange while the map drives along with the car. */
+.dc-follow { all: unset; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 11px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.4); color: #e9e5f2; font: 600 13.5px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dc-follow:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dc-follow.is-on { background: #ea580c; border-color: #ea580c; color: #fff; box-shadow: 0 3px 10px rgba(234, 88, 12, 0.4); }
+.dc-follow-ico { display: grid; line-height: 0; }
+/* The compass on the replay map (north back up with a tap), on the dark screen. */
+.dc-map .maplibregl-ctrl-group { border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .dc-bar { width: calc(100% - 24px); margin: 6px 12px 8px; accent-color: #ea580c; }
 .dc-map { position: relative; min-height: 180px; }
 .dc-car { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
