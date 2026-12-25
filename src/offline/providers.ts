@@ -2,12 +2,14 @@
  * Online services with an offline fallback. In "auto" mode the online service is used and the
  * offline pack takes over when there is no connection; in "always" mode the pack is used first.
  * In "local" mode (on this phone, with TomTom and Google) the pack answers everything the public
- * servers did (junction detail, tunnels, tolls, speed limits, terrain), and routing, search and
+ * servers did (junction detail, tunnels, tolls, speed limits, terrain, the buildings and land
+ * use around junctions, read from its map tiles), and routing, search and
  * places still ask TomTom first, falling back to the pack: the public routing, Overpass and
  * Photon servers stand in as ones that never answer, so the pack takes over (see main.ts).
  */
 import type { LngLat } from '../geo/geo';
 import type { JunctionDataProvider, OsmData, OsmWay } from '../junction/osmdata';
+import type { SurroundData, SurroundingsProvider } from '../junction/surroundings';
 import type { TerrainPatch, TerrainProvider } from '../junction/terrain';
 import { densifyPath, type TollPoint, type TollProvider } from '../nav/tolls';
 import type { SpeedData, SpeedProvider } from '../nav/speed';
@@ -322,6 +324,32 @@ export class HybridSpeed implements SpeedProvider {
     } catch (e) {
       if (!this.sw.available() || signal?.aborted) throw e;
       return this.offline(path);
+    }
+  }
+}
+
+/**
+ * Buildings, land use, water and labels around a junction's 3D view: Overpass, with the packs'
+ * map tiles when there is no connection, or first on "always offline" and "phone only". On
+ * "phone only" a junction beyond the downloads has none (Overpass is never asked).
+ */
+export class HybridSurround implements SurroundingsProvider {
+  constructor(
+    private online: () => SurroundingsProvider,
+    private pack: SurroundingsProvider & { covers(p: LngLat): boolean },
+    private mode: () => OfflineUse,
+  ) {}
+  async fetch(p: LngLat, signal?: AbortSignal): Promise<SurroundData> {
+    const covered = this.pack.covers(p);
+    const mode = this.mode();
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (covered && (mode !== 'auto' || offline)) return this.pack.fetch(p, signal);
+    if (mode === 'local') return { ways: [], rels: [], pois: [] };
+    try {
+      return await this.online().fetch(p, signal);
+    } catch (e) {
+      if (!covered || signal?.aborted) throw e;
+      return this.pack.fetch(p, signal);
     }
   }
 }

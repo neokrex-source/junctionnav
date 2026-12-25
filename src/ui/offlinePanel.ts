@@ -50,7 +50,7 @@ export function offlinePanel(store: OfflineStore, use: HTMLSelectElement, o: Off
     auto: 'Online services while there is a connection; the offline maps take over the moment it drops.',
     always: 'Everything from the offline maps, online only where they have no answer. Routes have no live traffic.',
     local:
-      'TomTom plans routes (with traffic) and searches when it can; Google links open as usual. Everything else comes from the offline maps on this phone: routes when TomTom can\u2019t, search, junction views, tunnels, tolls, speed limits, ground heights and the map. The public routing, Overpass, Photon, map and terrain servers are never asked. Buildings and trees in the 3D junction view come from those servers, so they are left out.',
+      'TomTom plans routes (with traffic) and searches when it can; Google links open as usual. Everything else comes from the offline maps on this phone: routes when TomTom can\u2019t, search, junction views with their buildings and trees, tunnels, tolls, speed limits, ground heights and the map. The public routing, Overpass, Photon, map and terrain servers are never asked, so the Places tab has no photos.',
   };
   const showUseHint = () => (useHint.textContent = USE_HINTS[use.value] ?? '');
   use.addEventListener('change', showUseHint);
@@ -68,7 +68,7 @@ export function offlinePanel(store: OfflineStore, use: HTMLSelectElement, o: Off
     h(
       'div',
       { class: 'hint' },
-      `Download the countries you drive in. With no signal, the map, directions, place search, lane advice, tunnel signs and the hills in the 3D junction view keep working in them; a route offline stays within one download. Big countries come in regions. Buildings around junctions need internet.${NATIVE ? '' : ' In the browser, the maps published with the site download here; the rest download in the JunctionNav Android app.'}`,
+      `Download the countries you drive in. With no signal, the map, directions, place search, lane advice, tunnel signs and the 3D junction views (hills and buildings too) keep working in them; a route offline stays within one download. Big countries come in regions.${NATIVE ? '' : ' In the browser, the maps published with the site download here; the rest download in the JunctionNav Android app.'}`,
     ),
   );
   let catalog: Catalog | null = null;

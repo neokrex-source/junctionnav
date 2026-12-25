@@ -117,6 +117,17 @@ export const packTileFetch: typeof fetch = async (input, init) => {
   return data.byteLength ? new Response(data, { status: 200 }) : new Response(null, { status: 204 });
 };
 
+/** A tile from the packs on the device (empty where none has it), decompressed. */
+export function packTile(z: number, x: number, y: number, signal?: AbortSignal): Promise<ArrayBuffer> {
+  return tileFrom(archives, z, x, y, signal);
+}
+
+/** The deepest zoom of the packs whose map covers a point (null where none does). */
+export function packZoomAt(p: [number, number]): number | null {
+  const hit = archives.filter((a) => p[0] >= a.bbox[0] && p[0] <= a.bbox[2] && p[1] >= a.bbox[1] && p[1] <= a.bbox[3]);
+  return hit.length ? Math.max(...hit.map((a) => a.maxzoom)) : null;
+}
+
 /** The fonts the packs carry (a bold label draws in the medium weight). */
 const PACK_FONTS = ['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'];
 

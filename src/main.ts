@@ -23,12 +23,13 @@ import { TomTomMap } from './map/tomtomMap';
 import { TT_SOURCE } from './map/tomtomStyle';
 import type { StyleSpecification } from 'maplibre-gl';
 import { OfflineClient } from './offline/client';
-import { disableOfflineMap, enableOfflineMap, offlineStyle, packGlyphs, packTileFetch } from './offline/offlineMap';
+import { disableOfflineMap, enableOfflineMap, offlineStyle, packGlyphs, packTile, packTileFetch, packZoomAt } from './offline/offlineMap';
+import { PackSurroundProvider } from './offline/packSurroundings';
 import { downloadSize, packName, type CatalogEntry } from './offline/store';
 import { autoDecision, connectionNow, type AutoAnswer } from './offline/autoDownload';
 import { formatBytes } from './ui/offlinePanel';
 import { safeStorage } from './auth/types';
-import { HybridJunctionData, HybridPois, HybridRouter, HybridSearch, HybridSpeed, HybridTerrain, HybridTolls, HybridTunnels, isNetworkError, LocalOnly, OfflineFirstRouter, OfflineRouter, type OfflineSwitch } from './offline/providers';
+import { HybridJunctionData, HybridPois, HybridRouter, HybridSearch, HybridSpeed, HybridSurround, HybridTerrain, HybridTolls, HybridTunnels, isNetworkError, LocalOnly, OfflineFirstRouter, OfflineRouter, type OfflineSwitch } from './offline/providers';
 import { OfflineTerrainProvider, TerrainPackReader } from './offline/offlineTerrain';
 import { OfflineStore } from './offline/store';
 import { NavEngine, type Fix, type Progress, type Prompt } from './nav/engine';
@@ -649,10 +650,10 @@ class App {
     const online = new FallbackRouter(new TomTomRouter(ttKey, () => this.L), () => noTomTom, this.ttGate);
     this.router = new AligningRouter(new HybridRouter(() => online, sw), (r) => this.alignerFor(r));
     this.jdata = new JunctionDataCache(new HybridJunctionData(new OverpassProvider(overpass()), sw));
-    // Buildings, land use and trees around the 3D junction views come from Overpass only: none on this phone only.
+    // Buildings, land use and trees around the 3D junction views: Overpass, or the offline maps' tiles.
     const surround = new OverpassSurroundProvider(overpass);
-    const noSurround: SurroundData = { ways: [], rels: [], pois: [] };
-    this.surr = new SurroundCache({ fetch: (p, signal) => (local() ? Promise.resolve(noSurround) : surround.fetch(p, signal)) });
+    const packSurround = new PackSurroundProvider(packTile, (p) => (this.offlineMapReady ? packZoomAt(p) : null));
+    this.surr = new SurroundCache(new HybridSurround(() => surround, packSurround, () => this.settings.offlineUse));
     const tunnels = new OverpassTunnelProvider(overpass);
     this.tunnels.provider = new HybridTunnels(() => tunnels, sw);
     this.roadsAhead = new OverpassRoadsAhead(overpass);
@@ -787,6 +788,7 @@ class App {
       this.offlineClient.unload();
       disableOfflineMap();
       this.offlineMapReady = false;
+      this.forgetSurroundings();
       this.refreshMapSource(true);
       return;
     }
@@ -797,6 +799,7 @@ class App {
       await this.offlineClient.load(here.dir);
       await enableOfflineMap(this.offline);
       this.offlineMapReady = true;
+      this.forgetSurroundings();
       this.refreshMapSource(true);
     } catch (err) {
       console.warn('[offline] could not open the offline maps', err);
@@ -804,6 +807,12 @@ class App {
       this.offlineClient.unload();
       toast('The offline maps could not be opened. Delete them in Settings and download again.', 6000);
     }
+  }
+
+  /** The surroundings of junctions are read again (the offline maps came or went). */
+  private forgetSurroundings() {
+    this.surr?.clear();
+    this.surroundReady.clear();
   }
 
   private async initOffline() {

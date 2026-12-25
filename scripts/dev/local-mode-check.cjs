@@ -1,8 +1,9 @@
 /**
  * Browser check of Settings → Offline → "Phone only, with TomTom and Google": with an
  * offline pack on the device (the demo network), search, a planned route and a simulated drive
- * (junction views, tunnels, tolls, speed limits, ground heights, the map, the places of the
- * Places tab) are answered by the phone, and no public server is asked: no routing server
+ * (junction views and the buildings around them, read from the map tiles, tunnels, tolls, speed
+ * limits, ground heights, the map, the places of the Places tab) are answered by the phone, and
+ * no public server is asked: no routing server
  * (OSRM), Overpass, Photon, OpenFreeMap, terrain tiles, Wikipedia or Wikidata. With a TomTom key
  * TomTom is asked first, and when it cannot answer the phone plans the route. Every request the
  * page makes is recorded.
@@ -87,7 +88,7 @@ const PUBLIC = /openfreemap|overpass|photon|komoot|project-osrm|routing\.openstr
   check('its name fits the picker on a 412 px phone', fits);
   await page.selectOption('#offlineUse', 'local');
   const hint = await page.evaluate(() => document.querySelector('.off-use-hint')?.textContent ?? '');
-  check('it says what comes from where, and that the public servers are never asked', /never asked/.test(hint) && /TomTom/.test(hint) && /Buildings and trees in the 3D junction view/.test(hint), hint);
+  check('it says what comes from where, and that the public servers are never asked', /never asked/.test(hint) && /TomTom/.test(hint) && /junction views with their buildings/.test(hint), hint);
   await page.evaluate(() => document.querySelector('#offlineUse').scrollIntoView({ block: 'center' }));
   await sleep(200);
   await page.screenshot({ path: join(OUT, '01-setting.png') });
@@ -132,6 +133,48 @@ const PUBLIC = /openfreemap|overpass|photon|komoot|project-osrm|routing\.openstr
   }
   await page.evaluate(() => (window.__app.sim.paused = true));
   await page.screenshot({ path: join(OUT, '03-driving.png') });
+
+  // A junction's 3D view: buildings, the park and labels from the offline maps' tiles.
+  const jv = await page.evaluate(async () => {
+    const a = window.__app;
+    const js = a.engine.junctions ?? [];
+    const s0 = a.engine.progress?.s ?? 0;
+    const j = js.find((c) => c.s > s0 + 400) ?? js[js.length - 1];
+    if (!j) return { error: 'no junction ahead' };
+    a.sim.paused = false;
+    a.sim.jumpTo(j.s - 260);
+    const t0 = Date.now();
+    while (Date.now() - t0 < 15_000) {
+      const sc = a.panel.visible && a.activeJ === j.id ? a.panel.current : null;
+      if (sc?.surround?.buildings?.length) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    a.sim.paused = true;
+    const sc = a.panel.current;
+    return {
+      id: j.id,
+      shown: a.panel.visible && a.activeJ === j.id,
+      buildings: sc?.surround?.buildings?.length ?? 0,
+      heights: [...new Set((sc?.surround?.buildings ?? []).map((b) => b.height))].length,
+      areas: [...new Set((sc?.surround?.areas ?? []).map((x) => x.kind))],
+      labels: (sc?.surround?.labels ?? []).filter((l) => l.kind !== 'road').map((l) => l.text),
+    };
+  });
+  check('the 3D junction view has buildings from the offline maps (no Overpass)', jv.shown && jv.buildings > 30 && jv.heights > 5, jv);
+  // Near the start: the park, the petrol station and the town in the tiles.
+  const near = await page.evaluate(async (c) => {
+    const d = await window.__app.surr.get(c);
+    return d ? { pois: d.pois.map((p) => p.tags.name), parks: d.ways.filter((w) => w.tags.leisure === 'park').length, buildings: d.ways.filter((w) => w.tags.building).length } : null;
+  }, demo.start);
+  check('and the land use and places around them (a park, a petrol station, a town)', !!near && near.parks > 0 && near.pois.includes('Petronas Demo') && near.pois.includes('Pekan Demo'), near);
+  await sleep(1500);
+  {
+    const box = await page.evaluate(() => {
+      const r = window.__app.panel.el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    if (box.width > 10) await page.screenshot({ path: join(OUT, '04-junction-view.png'), clip: box });
+  }
   const drove = await page.evaluate(() => ({ s: window.__app.engine.progress?.s ?? 0, view: window.__app.view, jdata: window.__app.jdata?.provider?.name }));
   check('the drive runs, junction detail from the phone', drove.view === 'nav' && drove.s > 1000 && drove.jdata === 'Offline', drove);
 

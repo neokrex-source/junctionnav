@@ -2,8 +2,9 @@
  * Small offline packs for the browser checks, made of the demo network: a catalog of four
  * (Peninsular Malaysia and Singapore, Sabah, Sarawak and Brunei, both published with the site;
  * Thailand and Japan: Kanto, on GitHub's release servers) whose files the check serves itself.
- * Each pack has the demo road graph and place index, a valid but empty PMTiles archive and
- * stand-in map symbols.
+ * Each pack has the demo road graph and place index, stand-in map symbols and a PMTiles archive:
+ * empty, except Peninsular Malaysia's, which has zoom-15 tiles over the demo network with rows of
+ * buildings, a park, a petrol station and a town (tests/demoTiles.ts).
  *
  *   const { demo, served, CATALOG } = require('./pack-fixture.cjs')(outDir);
  */
@@ -64,7 +65,8 @@ function pack(id, name, group, bbox, web) {
   const version = '20261102T0100';
   const a = assets();
   const files = [
-    ['tiles.pmtiles', pmtiles(bbox), false],
+    // The pack around the demo network has its map tiles (buildings for the 3D views); the rest none.
+    ['tiles.pmtiles', id === 'peninsular-my' ? readFileSync(join(DEMO, 'tiles.pmtiles')) : pmtiles(bbox), false],
     ['graph.bin', readFileSync(join(DEMO, 'graph.bin')), true],
     ['places.bin', readFileSync(join(DEMO, 'places.bin')), true],
     ['assets.bin', a.bin, true],

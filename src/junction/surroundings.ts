@@ -1,7 +1,7 @@
 /**
  * What surrounds a junction: buildings, land use, water, rivers, railways, notable
- * places and road names. Fetched from Overpass per junction and turned into local
- * geometry for the 3D junction view.
+ * places and road names. Fetched from Overpass per junction (or read from the offline maps'
+ * tiles, src/offline/packSurroundings.ts) and turned into local geometry for the 3D junction view.
  */
 import { distToPolyline, LocalFrame, type LngLat, type XY } from '../geo/geo';
 import type { RoadStrip } from './scene';
@@ -108,6 +108,12 @@ export class SurroundCache {
 
   static key(p: LngLat): string {
     return `${p[1].toFixed(4)},${p[0].toFixed(4)}`;
+  }
+
+  /** Forget every answer (the sources changed). */
+  clear() {
+    this.cache.clear();
+    this.failedAt.clear();
   }
 
   get(p: LngLat): Promise<SurroundData | null> {
