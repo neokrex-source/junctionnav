@@ -1,0 +1,105 @@
+{
+ "updated": "2026-12-26T23:26:13.626Z",
+ "items": [
+  {
+   "title": "Warga emas maut dirempuh kereta di Besut",
+   "link": "https://www.hmetro.com.my/mutakhir/2026/12/1453307/warga-emas-maut-dirempuh-kereta-di-besut",
+   "source": "Harian Metro",
+   "published": "2026-12-26T21:39:08.000Z",
+   "roads": [],
+   "kind": "accident"
+  },
+  {
+   "title": "Warga emas maut motosikal dirempuh kereta",
+   "link": "https://www.bharian.com.my/berita/kes/2026/12/1776929/warga-emas-maut-motosikal-dirempuh-kereta",
+   "source": "Berita Harian",
+   "published": "2026-12-26T20:52:36.000Z",
+   "roads": [],
+   "kind": "accident"
+  },
+  {
+   "title": "Menghilangkan kesesakan di darat dan bahan akan mewujudkan momentum untuk mempercepatkan kemajuan jalan yang menghubungkan Jalan Lingkaran 3 Hanoi.",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPVUxLNEVvSVVZZWphZWdkWGlTQUhrUnFDVXYtVVNsT0k5MGpBLVRWRkNmcDhZejFVSC1tR1JRcjN5MVRBVWRjNFo5WDluWTZlZkdrSlQ2bFNZMkR2ek0zbmR5UE5Wa0tPYVQ1alU4QWxDNV8wUHVOSWFScU83SlJLa19fT3RUUUZZQkxySXlWTjZWanYySHNhWklBWFZuWktCVGc?oc=5",
+   "source": "Vietnam.vn",
+   "published": "2026-12-26T14:21:38.000Z",
+   "roads": [],
+   "kind": "jam"
+  }
+ ],
+ "sources": [
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(traffic%20OR%20jam%20OR%20congestion%20OR%20accident%20OR%20crash%20OR%20closure%20OR%20closed%20OR%20flood)%20(highway%20OR%20expressway%20OR%20road%20OR%20toll)%20Malaysia%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 34,
+   "traffic": 0
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(jam%20OR%20congestion%20OR%20crash%20OR%20accident%20OR%20closed%20OR%20closure%20OR%20flood%20OR%20landslide)%20(PLUS%20OR%20NKVE%20OR%20ELITE%20OR%20DUKE%20OR%20LDP%20OR%20MEX%20OR%20SPRINT%20OR%20KESAS%20OR%20NPE%20OR%20SKVE%20OR%20%22Federal%20Highway%22%20OR%20Karak%20OR%20LPT%20OR%20MRR2%20OR%20Causeway%20OR%20%22Second%20Link%22%20OR%20%22Penang%20Bridge%22)%20when%3A1d&hl=en-MY&gl=MY&ceid=MY:en",
+   "ok": true,
+   "items": 100,
+   "traffic": 0
+  },
+  {
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=(kesesakan%20OR%20kemalangan%20OR%20ditutup%20OR%20penutupan%20OR%20banjir%20OR%20lencongan%20OR%20%22tanah%20runtuh%22)%20(lebuhraya%20OR%20jalan%20OR%20tol)%20when%3A1d&hl=ms&gl=MY&ceid=MY:ms",
+   "ok": true,
+   "items": 50,
+   "traffic": 1
+  },
+  {
+   "name": "Malay Mail",
+   "url": "https://www.malaymail.com/feed/rss/malaysia",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Free Malaysia Today",
+   "url": "https://www.freemalaysiatoday.com/category/nation/feed/",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "New Straits Times",
+   "url": "https://www.nst.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 0
+  },
+  {
+   "name": "Berita Harian",
+   "url": "https://www.bharian.com.my/feed",
+   "ok": true,
+   "items": 50,
+   "traffic": 1
+  },
+  {
+   "name": "Harian Metro",
+   "url": "https://www.hmetro.com.my/feed",
+   "ok": true,
+   "items": 51,
+   "traffic": 1
+  },
+  {
+   "name": "Bernama",
+   "url": "https://www.bernama.com/en/rssfeed.php",
+   "ok": true,
+   "items": 10,
+   "traffic": 0
+  },
+  {
+   "name": "LLM Info Trafik (X @llminfotrafik)",
+   "url": "https://x.com/llminfotrafik",
+   "ok": false,
+   "items": 0,
+   "traffic": 0,
+   "error": "no X_BEARER_TOKEN secret"
+  }
+ ],
+ "llm": {
+  "username": "llminfotrafik"
+ }
+}
