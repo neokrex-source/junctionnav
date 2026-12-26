@@ -1634,6 +1634,30 @@ button { cursor: pointer; }
 .app:has(.guide[data-jv-size="full"] .jv:not([hidden])) .scale-bar { visibility: hidden; }
 .jv-btn.jv-size { font-variant-numeric: tabular-nums; min-width: 40px; }
 
+/*
+ * The alerts (traffic, faster route, R&R, breaks, speed cameras, tolls) at the top: under the
+ * banner, the junction view and the tunnel card, clear of the recenter button and the arrival
+ * panel (the view makes room for them where the screen is short, layoutJv). They hang below the
+ * guide's box (it is what the map is framed by), so the map does not move when one comes; docked
+ * beside the map they follow on in the guidance column.
+ */
+.guide > .nav-alerts {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.nav-alerts > * { pointer-events: auto; max-width: min(100%, 460px); }
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .guide > .nav-alerts { position: static; flex: none; }
+}
+
 /* ---------------------------------------------------------------- live traffic */
 .nav-stack { flex: 1; max-width: 460px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .nav-stack > * { pointer-events: auto; }
@@ -1702,7 +1726,7 @@ button { cursor: pointer; }
 .faster .fa-take .fa-count { margin-left: 6px; font: 700 14px/1 var(--font-cond); opacity: 0.9; }
 .faster .fa-stay { flex: none; min-height: 0; height: min(30px, calc(max(36px, 5vh) - 8px)); padding: 0 10px; font-size: 14px; border-radius: 999px; }
 @media (max-width: 480px) {
-  .traffic-chip, .traffic-card, .toll-chip, .faster, .nav-stack > .sim { margin-right: 66px; }
+  .nav-stack > .sim { margin-right: 66px; }
 }
 
 /* Within 500 m of an incident on the route the chip opens into this slim bar (about 5% of the screen). */
@@ -1783,7 +1807,7 @@ button { cursor: pointer; }
 /* A list open over the map while driving covers the traffic cards; they step aside meanwhile. */
 .app:has(.sheet.is-nav:not([hidden])) :is(.traffic-chip, .traffic-card, .toll-chip, .faster) { visibility: hidden; }
 
-/* The toll plaza coming up: a slim amber line over the arrival time, like the traffic card. */
+/* The toll plaza coming up: a slim amber line at the top with the other alerts, like the traffic card. */
 .toll-chip {
   align-self: flex-start;
   max-width: 100%;

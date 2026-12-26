@@ -59,7 +59,7 @@
   .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 252px); }
 }
 
-/* The speed camera or average speed check coming up: a slim line over the arrival time. */
+/* The speed camera or average speed check coming up: a slim line at the top with the other alerts. */
 .cam-chip {
   align-self: flex-start;
   max-width: 100%;
@@ -97,9 +97,6 @@
   letter-spacing: -0.03em;
 }
 .app:has(.sheet.is-nav:not([hidden])) .cam-chip { visibility: hidden; }
-@media (max-width: 480px) {
-  .cam-chip { margin-right: 66px; }
-}
 
 /* Time for a break (amber), or signs of tiredness (red, pulsing): a slim line with a button for the R&Rs ahead. */
 .alert-chip {
@@ -126,7 +123,6 @@
 .alert-find { flex: none; border: 0; border-radius: 999px; padding: 0 12px; height: calc(100% - 8px); background: var(--alert); color: #ffffff; font: 700 14px/1 var(--font-cond); cursor: pointer; }
 .app:has(.sheet.is-nav:not([hidden])) .alert-chip { visibility: hidden; }
 @media (max-width: 480px) {
-  .alert-chip { margin-right: 66px; }
   /* Room for the ×: "2 hours" without "Driving", and a slimmer button. */
   .alert-driving { display: none; }
   .alert-find { padding: 0 10px; }
@@ -164,7 +160,6 @@
 .rr-go { flex: none; align-self: stretch; border: 0; border-radius: 999px; padding: 0 13px; min-height: 36px; background: var(--rr); color: #ffffff; font: 700 14px/1 var(--font-cond); cursor: pointer; }
 .app:has(.sheet.is-nav:not([hidden])) .rr-card { visibility: hidden; }
 @media (max-width: 480px) {
-  .rr-card { margin-right: 66px; }
   .rr-go { padding: 0 10px; }
 }
 /* "Before you go": the toll card (on toll routes), fuel and the car, before a drive of more than 30 minutes. */
@@ -192,7 +187,7 @@
 .pretrip-ico svg { width: 18px; height: 18px; }
 .app:has(.sheet.is-nav:not([hidden])) .pretrip { visibility: hidden; }
 @media (max-width: 480px) {
-  .pretrip { margin-right: 66px; width: auto; }
+  .pretrip { width: auto; }
 }
 .voice-rows[hidden] { display: none; }
 .talk-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 4px 0; }
