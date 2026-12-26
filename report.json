@@ -1,0 +1,1013 @@
+{
+  "version": "1.0.118",
+  "checks": {
+    "runs as the Android app": {
+      "ok": true,
+      "detail": "android"
+    },
+    "plugin TextToSpeech": {
+      "ok": true
+    },
+    "plugin KeepAwake": {
+      "ok": true
+    },
+    "plugin App": {
+      "ok": true
+    },
+    "plugin SystemBars": {
+      "ok": true
+    },
+    "WebGL 2 (map and 3D views)": {
+      "ok": true
+    },
+    "offline map storage (write and read a file)": {
+      "ok": true
+    },
+    "decompression for the offline pack": {
+      "ok": true
+    },
+    "online map tiles load (no fallback)": {
+      "ok": true,
+      "detail": {
+        "style": "openmaptiles",
+        "tilesOk": 6,
+        "tileErrors": 0,
+        "lastError": null,
+        "fellBack": false,
+        "canvas": [
+          1081,
+          2210
+        ],
+        "planet": "200 application/json",
+        "fonts/Noto%20Sans%20Regular": "200 application/x-protobuf"
+      }
+    },
+    "the offline map for Kuala Lumpur downloads by itself on Wi-Fi, or is offered on mobile data": {
+      "ok": true,
+      "detail": {
+        "jobs": [],
+        "card": true,
+        "text": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Later, on Wi-FiDownload (323 MB)",
+        "connection": "unknown",
+        "position": [
+          101.6868983,
+          3.1478
+        ],
+        "answers": null
+      }
+    },
+    "back button closes Settings": {
+      "ok": true
+    },
+    "offline maps can be downloaded from the site": {
+      "ok": true,
+      "detail": {
+        "name": "Peninsular Malaysia and Singapore",
+        "files": [
+          "tiles.pmtiles",
+          "graph.bin",
+          "places.bin",
+          "assets.bin",
+          "assets.json",
+          "terrain.bin"
+        ]
+      }
+    },
+    "keeps the screen on": {
+      "ok": true
+    },
+    "Android's voice answers": {
+      "ok": true,
+      "detail": "68 languages"
+    },
+    "GPS position reaches the app": {
+      "ok": true,
+      "detail": [
+        101.6868983,
+        3.1478
+      ]
+    },
+    "traffic news feed answers": {
+      "ok": true,
+      "detail": {
+        "url": "https://raw.githubusercontent.com/neokrex-source/junctionnav/traffic-news/news.json",
+        "items": 1,
+        "updated": "2026-12-26T02:04:49.893Z"
+      }
+    },
+    "places around you download from the site": {
+      "ok": true,
+      "detail": {
+        "count": 251872,
+        "cells": 45,
+        "mb": 38.3,
+        "area": "Kuala Lumpur",
+        "status": {
+          "kind": "idle"
+        },
+        "search": [
+          "McDonald's",
+          "McDonald's",
+          "McDonald's"
+        ],
+        "seconds": 7
+      }
+    },
+    "a Google Maps share link opens in search": {
+      "ok": true,
+      "detail": [
+        {
+          "l": "https://maps.app.goo.gl/jp5v5NVdPH9gjGpD9",
+          "name": "The link could not be opened",
+          "sub": "The link was not found. It may have expired.",
+          "at": [
+            null,
+            null
+          ],
+          "kind": "note"
+        },
+        {
+          "l": "https://maps.app.goo.gl/9JuMioce8MazLrfE6",
+          "name": "Chinatown Kuala Lumpur",
+          "sub": "From the Google Maps link · Kuala Lumpur City Centre, Kuala Lumpur, Federal Territory of Kuala Lumpur, Malaysia",
+          "at": [
+            101.6968667,
+            3.1428443
+          ],
+          "kind": "coords"
+        },
+        {
+          "l": "https://maps.app.goo.gl/rt3kgFSsZXm5NvnD9",
+          "name": "The link could not be opened",
+          "sub": "The link was not found. It may have expired.",
+          "at": [
+            null,
+            null
+          ],
+          "kind": "note"
+        }
+      ]
+    },
+    "a rough address finds its street from the places around you": {
+      "ok": true,
+      "detail": [
+        {
+          "by": "street",
+          "lon": 101.71305,
+          "lat": 3.14791,
+          "n": 705
+        },
+        {
+          "by": "postcode",
+          "lon": 101.71544,
+          "lat": 3.1409450000000003,
+          "n": 4848
+        }
+      ]
+    },
+    "a named place's share link (name, address and Google's id, no coordinates) gets the place's exact coordinates from Google Maps": {
+      "ok": true,
+      "detail": {
+        "got": {
+          "name": "Chinatown Kuala Lumpur",
+          "sub": "From the Google Maps link · Kuala Lumpur City Centre, Kuala Lumpur",
+          "at": [
+            101.6968667,
+            3.1428443
+          ],
+          "kind": "coords"
+        },
+        "truth": [
+          101.6968667,
+          3.1428443
+        ],
+        "off": 0,
+        "moved": "https://www.google.com/maps/place/Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur,+Federal+Territory+of+Kuala+Lumpur,+Malaysia/@3.144528,101.6980255,16z/data=!3m1!4b1!4m6!3m5!1s0x31cc49d0525d9bf7:0x680f5852876569e0!8m2!3d3.1428443!4d101.6968667!16s%2Fg%2F11b6gm523j?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+        "ms": 20755
+      }
+    },
+    "a link with only a name and address finds the place (Google Maps, or the name searched near you)": {
+      "ok": true,
+      "detail": {
+        "top": {
+          "name": "Petronas Towers",
+          "sub": "Persiaran Petronas, Kampung Cendana, Kuala Lumpur, Malaysia",
+          "at": [
+            101.7112048,
+            3.1579679
+          ]
+        },
+        "off": 51,
+        "ms": 14891
+      }
+    },
+    "a Google Maps link shared into the app opens its place": {
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "place": {
+          "name": "Suria KLCC",
+          "at": [
+            101.7122917,
+            3.1578797
+          ]
+        }
+      }
+    },
+    "another app's geo: link opens its place": {
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "place": {
+          "name": "3.14780, 101.68690",
+          "at": [
+            101.6869,
+            3.1478
+          ]
+        }
+      }
+    },
+    "Settings shows where Google Maps links open": {
+      "ok": true,
+      "detail": {
+        "state": {
+          "sdk": 35,
+          "googleMaps": true,
+          "opens": {
+            "maps.app.goo.gl": "other",
+            "maps.google.com": "googleMaps",
+            "www.google.com": "googleMaps",
+            "google.com": "googleMaps",
+            "goo.gl": "googleMaps"
+          },
+          "apps": {
+            "maps.app.goo.gl": {
+              "package": "com.google.android.gms",
+              "name": "Google Play services"
+            },
+            "maps.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "www.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "goo.gl": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            }
+          },
+          "allowed": true,
+          "hosts": {
+            "www.google.com.my": "none",
+            "www.google.com.sg": "none",
+            "google.com": "none",
+            "maps.google.co.jp": "none",
+            "goo.gl": "none",
+            "www.google.co.jp": "none",
+            "maps.google.com.my": "none",
+            "maps.google.com.sg": "none",
+            "www.google.com": "none",
+            "google.com.my": "none",
+            "maps.google.com": "none",
+            "maps.app.goo.gl": "none"
+          }
+        },
+        "shown": "Google Maps links open in Google Maps."
+      }
+    },
+    "with Google Maps let go and JunctionNav chosen, Google Maps links open in JunctionNav, and Settings says so": {
+      "ok": true,
+      "detail": {
+        "shown": "✓ Google Maps links open in JunctionNav (share links by way of Google Play services).",
+        "opens": {
+          "maps.app.goo.gl": "other",
+          "maps.google.com": "self",
+          "www.google.com": "self",
+          "google.com": "self",
+          "goo.gl": "self"
+        },
+        "apps": {
+          "maps.app.goo.gl": {
+            "package": "com.google.android.gms",
+            "name": "Google Play services"
+          },
+          "maps.google.com": {
+            "package": "io.github.neokrexsource.junctionnav",
+            "name": "JunctionNav"
+          },
+          "www.google.com": {
+            "package": "io.github.neokrexsource.junctionnav",
+            "name": "JunctionNav"
+          },
+          "google.com": {
+            "package": "io.github.neokrexsource.junctionnav",
+            "name": "JunctionNav"
+          },
+          "goo.gl": {
+            "package": "io.github.neokrexsource.junctionnav",
+            "name": "JunctionNav"
+          }
+        }
+      }
+    },
+    "a Google Maps link tapped elsewhere opens in JunctionNav, once chosen": {
+      "ok": true,
+      "detail": {
+        "urls": [
+          "https://maps.google.com/?q=3.1390,101.6869"
+        ],
+        "view": "place",
+        "at": [
+          101.6869,
+          3.139
+        ]
+      }
+    },
+    "a place's Google Maps button opens Google Maps, not JunctionNav again": {
+      "ok": true,
+      "detail": {
+        "back": [],
+        "focus": "mCurrentFocus=Window{e11b23a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity}\nFailed to write while dumping service window: Broken pipe"
+      }
+    },
+    "a share link (maps.app.goo.gl) tapped elsewhere reaches JunctionNav, by way of Google Play services": {
+      "ok": true,
+      "detail": {
+        "focus": "mCurrentFocus=Window{8867f77 u0 io.github.neokrexsource.junctionnav/io.github.neokrexsource.junctionnav.MainActivity}\nFailed to write while dumping service window: Broken pipe",
+        "urls": [
+          "https://www.google.com/maps/place/Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur,+Federal+Territory+of+Kuala+Lumpur,+Malaysia/@3.1445387,101.6928756,16z/data=!3m1!4b1!4m6!3m5!1s0x31cc49d0525d9bf7:0x680f5852876569e0!8m2!3d3.1428443!4d101.6968667!16s%2Fg%2F11b6gm523j?entry=tts&g_ep=EgoyMDI1MDQwOS4wIPu8ASoASAFQAw%3D%3D&skid=7fb67260-98b6-4f29-9bf5-6442a52c0996"
+        ],
+        "place": {
+          "name": "Chinatown Kuala Lumpur",
+          "at": [
+            101.6968667,
+            3.1428443
+          ]
+        }
+      }
+    },
+    "3D junction view shows on the demo drive": {
+      "ok": true,
+      "detail": "176 px high"
+    },
+    "back while navigating keeps the app running in the background": {
+      "ok": true,
+      "detail": {
+        "top": "topResumedActivity=ActivityRecord{d5da944 u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity t9}",
+        "wentHidden": false,
+        "before": {
+          "view": "nav",
+          "dialogs": [],
+          "sheetOpen": false,
+          "preview": false
+        }
+      }
+    },
+    "still navigating when brought back": {
+      "ok": true,
+      "detail": "nav"
+    },
+    "website mode runs the latest website build in the app": {
+      "ok": true,
+      "detail": {
+        "version": "b4473cb62072",
+        "built": "2026-12-26T07:35:52.994Z",
+        "path": "/data/user/0/io.github.neokrexsource.junctionnav/files/web-app/b4473cb62072/"
+      }
+    },
+    "website mode keeps the account, the Android features and the offline maps address": {
+      "ok": true,
+      "detail": {
+        "copy": "web",
+        "mode": "web",
+        "downloaded": {
+          "version": "b4473cb62072",
+          "built": "2026-12-26T07:35:52.994Z",
+          "path": "/data/user/0/io.github.neokrexsource.junctionnav/files/web-app/b4473cb62072/"
+        },
+        "signedIn": true,
+        "plugins": [],
+        "packUrl": "https://neokrex-source.github.io/junctionnav/offline/manifest.json"
+      }
+    },
+    "switches back to the built-in version": {
+      "ok": true,
+      "detail": {
+        "copy": "built-in",
+        "signedIn": true
+      }
+    },
+    "drive camera: works out the space 3 hours take (480p, about 2.1 GB) and what is free": {
+      "ok": true,
+      "detail": {
+        "need": 2090557940,
+        "free": 6960791552,
+        "fits": true
+      }
+    },
+    "drive camera: the space for 3 hours is set aside before recording (allocated on disk)": {
+      "ok": true,
+      "detail": {
+        "started": {
+          "reserved": true
+        },
+        "held": {
+          "size": 2090557940,
+          "allocated": 2090569728
+        }
+      }
+    },
+    "drive camera: records in a foreground service (keeps going with the screen off)": {
+      "ok": true,
+      "detail": {
+        "status": {
+          "recording": true,
+          "id": "20261226-080139",
+          "quality": "480p",
+          "startedAt": 1798272105437,
+          "elapsedMs": 15177,
+          "segments": 1,
+          "points": 16
+        },
+        "service": [
+          "isForeground=true foregroundId=7301 types=0x00000048 foregroundNoti=Notification(channel=drivecam shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=1 vis=PRIVATE)"
+        ]
+      }
+    },
+    "drive camera: the space set aside is given back when it stops": {
+      "ok": true,
+      "detail": null
+    },
+    "drive camera: the drive is kept, with its length and size": {
+      "ok": true,
+      "detail": {
+        "id": "20261226-080139",
+        "durationMs": 18346,
+        "bytes": 319055,
+        "segments": 1
+      }
+    },
+    "drive camera: each moment of the video has its position (the track follows the drive)": {
+      "ok": true,
+      "detail": {
+        "points": 19,
+        "east": 0.0026616666666683386,
+        "timed": true,
+        "range": {
+          "status": 206,
+          "contentRange": "bytes 0-99/319055",
+          "length": 100
+        },
+        "video": {
+          "duration": 18.483211,
+          "width": 720,
+          "height": 1280
+        },
+        "seekedTo": 16.483211
+      }
+    },
+    "drive camera: the video plays in the app, and seeks (byte ranges from the app)": {
+      "ok": true,
+      "detail": {
+        "points": 19,
+        "east": 0.0026616666666683386,
+        "timed": true,
+        "range": {
+          "status": 206,
+          "contentRange": "bytes 0-99/319055",
+          "length": 100
+        },
+        "video": {
+          "duration": 18.483211,
+          "width": 720,
+          "height": 1280
+        },
+        "seekedTo": 16.483211
+      }
+    },
+    "drive camera: the replay plays with the car on the map, and back closes it": {
+      "ok": true,
+      "detail": {
+        "open": true,
+        "t": 4.324778,
+        "dist": "18 s · 0.3 km",
+        "car": true,
+        "closedByBack": true
+      }
+    },
+    "drive camera: each part is rewritten with its index first, and has a still (made on the phone)": {
+      "ok": true,
+      "detail": {
+        "boxes": [
+          "ftyp",
+          "moov"
+        ],
+        "thumb": {
+          "status": 200,
+          "type": "image/jpeg",
+          "w": 203,
+          "h": 360
+        }
+      }
+    },
+    "drive camera: an older part (index last) is made ready before playing, then plays and seeks": {
+      "ok": true,
+      "detail": {
+        "before": [
+          "ftyp",
+          "free"
+        ],
+        "prep": {
+          "ok": true,
+          "r": {
+            "converted": 1,
+            "failed": 0
+          }
+        },
+        "after": [
+          "ftyp",
+          "moov"
+        ],
+        "again": {
+          "ok": true,
+          "r": {
+            "converted": 0,
+            "failed": 0
+          }
+        },
+        "plays": {
+          "duration": 18.483211,
+          "seekedTo": 16.483211
+        },
+        "still": {
+          "status": 200,
+          "type": "image/jpeg",
+          "w": 203,
+          "h": 360
+        }
+      }
+    },
+    "drive camera: a recording can be deleted": {
+      "ok": true,
+      "detail": {
+        "gone": {
+          "ok": true
+        },
+        "left": 0
+      }
+    }
+  },
+  "info": {
+    "device": "sdk_gphone64_x86_64 (emulator-5554)",
+    "webviewPackage": "Current WebView package (name, version): (com.google.android.webview, 124.0.6367.219)",
+    "userAgent": "Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36",
+    "map": {
+      "style": "openmaptiles",
+      "tilesOk": 6,
+      "tileErrors": 0,
+      "lastError": null,
+      "fellBack": false,
+      "canvas": [
+        1081,
+        2210
+      ],
+      "planet": "200 application/json",
+      "fonts/Noto%20Sans%20Regular": "200 application/x-protobuf"
+    },
+    "offlineAuto": {
+      "jobs": [],
+      "card": true,
+      "text": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Later, on Wi-FiDownload (323 MB)",
+      "connection": "unknown",
+      "position": [
+        101.6868983,
+        3.1478
+      ],
+      "answers": null
+    },
+    "app": {
+      "packUrl": "https://neokrex-source.github.io/junctionnav/offline/manifest.json",
+      "packSupported": true,
+      "pack": {
+        "name": "Peninsular Malaysia and Singapore",
+        "files": [
+          "tiles.pmtiles",
+          "graph.bin",
+          "places.bin",
+          "assets.bin",
+          "assets.json",
+          "terrain.bin"
+        ]
+      },
+      "ttsLanguages": 68,
+      "ttsSpoke": true,
+      "keptAwake": true,
+      "trafficNews": {
+        "url": "https://raw.githubusercontent.com/neokrex-source/junctionnav/traffic-news/news.json",
+        "items": 1,
+        "updated": "2026-12-26T02:04:49.893Z"
+      },
+      "trafficButton": true,
+      "position": [
+        101.6868983,
+        3.1478
+      ]
+    },
+    "places": {
+      "count": 251872,
+      "cells": 45,
+      "mb": 38.3,
+      "area": "Kuala Lumpur",
+      "status": {
+        "kind": "idle"
+      },
+      "search": [
+        "McDonald's",
+        "McDonald's",
+        "McDonald's"
+      ],
+      "seconds": 7
+    },
+    "search": {
+      "links": [
+        {
+          "l": "https://maps.app.goo.gl/jp5v5NVdPH9gjGpD9",
+          "name": "The link could not be opened",
+          "sub": "The link was not found. It may have expired.",
+          "at": [
+            null,
+            null
+          ],
+          "kind": "note"
+        },
+        {
+          "l": "https://maps.app.goo.gl/9JuMioce8MazLrfE6",
+          "name": "Chinatown Kuala Lumpur",
+          "sub": "From the Google Maps link · Kuala Lumpur City Centre, Kuala Lumpur, Federal Territory of Kuala Lumpur, Malaysia",
+          "at": [
+            101.6968667,
+            3.1428443
+          ],
+          "kind": "coords"
+        },
+        {
+          "l": "https://maps.app.goo.gl/rt3kgFSsZXm5NvnD9",
+          "name": "The link could not be opened",
+          "sub": "The link was not found. It may have expired.",
+          "at": [
+            null,
+            null
+          ],
+          "kind": "note"
+        }
+      ],
+      "area": [
+        {
+          "by": "street",
+          "lon": 101.71305,
+          "lat": 3.14791,
+          "n": 705
+        },
+        {
+          "by": "postcode",
+          "lon": 101.71544,
+          "lat": 3.1409450000000003,
+          "n": 4848
+        }
+      ]
+    },
+    "mapsPages": {
+      "truth": [
+        101.6968667,
+        3.1428443
+      ],
+      "shared": "https://maps.google.com/?q=Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur&ftid=0x31cc49d0525d9bf7:0x680f5852876569e0&entry=gps&g_st=iw",
+      "moved": "https://www.google.com/maps/place/Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur,+Federal+Territory+of+Kuala+Lumpur,+Malaysia/@3.144528,101.6980255,16z/data=!3m1!4b1!4m6!3m5!1s0x31cc49d0525d9bf7:0x680f5852876569e0!8m2!3d3.1428443!4d101.6968667!16s%2Fg%2F11b6gm523j?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+      "findMs": 20755,
+      "sharedResult": [
+        {
+          "name": "Chinatown Kuala Lumpur",
+          "sub": "From the Google Maps link · Kuala Lumpur City Centre, Kuala Lumpur",
+          "at": [
+            101.6968667,
+            3.1428443
+          ],
+          "kind": "coords"
+        }
+      ],
+      "namedMs": 14891,
+      "namedResult": [
+        {
+          "name": "Petronas Towers",
+          "sub": "Persiaran Petronas, Kampung Cendana, Kuala Lumpur, Malaysia",
+          "at": [
+            101.7112048,
+            3.1579679
+          ]
+        }
+      ]
+    },
+    "mapsLinks": {
+      "before": {
+        "state": {
+          "sdk": 35,
+          "googleMaps": true,
+          "opens": {
+            "maps.app.goo.gl": "other",
+            "maps.google.com": "googleMaps",
+            "www.google.com": "googleMaps",
+            "google.com": "googleMaps",
+            "goo.gl": "googleMaps"
+          },
+          "apps": {
+            "maps.app.goo.gl": {
+              "package": "com.google.android.gms",
+              "name": "Google Play services"
+            },
+            "maps.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "www.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "goo.gl": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            }
+          },
+          "allowed": true,
+          "hosts": {
+            "www.google.com.my": "none",
+            "www.google.com.sg": "none",
+            "google.com": "none",
+            "maps.google.co.jp": "none",
+            "goo.gl": "none",
+            "www.google.co.jp": "none",
+            "maps.google.com.my": "none",
+            "maps.google.com.sg": "none",
+            "www.google.com": "none",
+            "google.com.my": "none",
+            "maps.google.com": "none",
+            "maps.app.goo.gl": "none"
+          }
+        },
+        "shown": "Google Maps links open in Google Maps."
+      },
+      "select": "",
+      "chosen": {
+        "state": {
+          "sdk": 35,
+          "googleMaps": true,
+          "opens": {
+            "maps.app.goo.gl": "other",
+            "maps.google.com": "googleMaps",
+            "www.google.com": "googleMaps",
+            "google.com": "googleMaps",
+            "goo.gl": "googleMaps"
+          },
+          "apps": {
+            "maps.app.goo.gl": {
+              "package": "com.google.android.gms",
+              "name": "Google Play services"
+            },
+            "maps.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "www.google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "google.com": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            },
+            "goo.gl": {
+              "package": "com.google.android.apps.maps",
+              "name": "Maps"
+            }
+          },
+          "allowed": true,
+          "hosts": {
+            "www.google.com.my": "none",
+            "www.google.com.sg": "none",
+            "google.com": "selected",
+            "maps.google.co.jp": "none",
+            "goo.gl": "selected",
+            "www.google.co.jp": "none",
+            "maps.google.com.my": "none",
+            "maps.google.com.sg": "none",
+            "www.google.com": "selected",
+            "google.com.my": "none",
+            "maps.google.com": "selected",
+            "maps.app.goo.gl": "selected"
+          }
+        },
+        "shown": "JunctionNav has the links chosen, but Google Maps still opens them: turn off Open supported links in Google Maps’ link settings.",
+        "tapped": {
+          "focus": "mCurrentFocus=Window{e11b23a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity}\nFailed to write while dumping service window: Broken pipe",
+          "urls": []
+        }
+      },
+      "letGo": "",
+      "after": {
+        "state": {
+          "sdk": 35,
+          "googleMaps": true,
+          "opens": {
+            "maps.app.goo.gl": "other",
+            "maps.google.com": "self",
+            "www.google.com": "self",
+            "google.com": "self",
+            "goo.gl": "self"
+          },
+          "apps": {
+            "maps.app.goo.gl": {
+              "package": "com.google.android.gms",
+              "name": "Google Play services"
+            },
+            "maps.google.com": {
+              "package": "io.github.neokrexsource.junctionnav",
+              "name": "JunctionNav"
+            },
+            "www.google.com": {
+              "package": "io.github.neokrexsource.junctionnav",
+              "name": "JunctionNav"
+            },
+            "google.com": {
+              "package": "io.github.neokrexsource.junctionnav",
+              "name": "JunctionNav"
+            },
+            "goo.gl": {
+              "package": "io.github.neokrexsource.junctionnav",
+              "name": "JunctionNav"
+            }
+          },
+          "allowed": true,
+          "hosts": {
+            "www.google.com.my": "none",
+            "www.google.com.sg": "none",
+            "google.com": "selected",
+            "maps.google.co.jp": "none",
+            "goo.gl": "selected",
+            "www.google.co.jp": "none",
+            "maps.google.com.my": "none",
+            "maps.google.com.sg": "none",
+            "www.google.com": "selected",
+            "google.com.my": "none",
+            "maps.google.com": "selected",
+            "maps.app.goo.gl": "selected"
+          }
+        },
+        "shown": "✓ Google Maps links open in JunctionNav (share links by way of Google Play services)."
+      }
+    },
+    "googleButtonFocus": "mCurrentFocus=Window{e11b23a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity}\nFailed to write while dumping service window: Broken pipe",
+    "mapsLinksShare": {
+      "focus": "mCurrentFocus=Window{8867f77 u0 io.github.neokrexsource.junctionnav/io.github.neokrexsource.junctionnav.MainActivity}\nFailed to write while dumping service window: Broken pipe",
+      "urls": [
+        "https://www.google.com/maps/place/Chinatown+Kuala+Lumpur,+Kuala+Lumpur+City+Centre,+Kuala+Lumpur,+Federal+Territory+of+Kuala+Lumpur,+Malaysia/@3.1445387,101.6928756,16z/data=!3m1!4b1!4m6!3m5!1s0x31cc49d0525d9bf7:0x680f5852876569e0!8m2!3d3.1428443!4d101.6968667!16s%2Fg%2F11b6gm523j?entry=tts&g_ep=EgoyMDI1MDQwOS4wIPu8ASoASAFQAw%3D%3D&skid=7fb67260-98b6-4f29-9bf5-6442a52c0996"
+      ],
+      "place": {
+        "name": "Chinatown Kuala Lumpur",
+        "at": [
+          101.6968667,
+          3.1428443
+        ]
+      }
+    },
+    "beforeBack": {
+      "view": "nav",
+      "dialogs": [],
+      "sheetOpen": false,
+      "preview": false
+    },
+    "backToBackgroundMs": 5471,
+    "websiteMode": {
+      "copy": "web",
+      "mode": "web",
+      "downloaded": {
+        "version": "b4473cb62072",
+        "built": "2026-12-26T07:35:52.994Z",
+        "path": "/data/user/0/io.github.neokrexsource.junctionnav/files/web-app/b4473cb62072/"
+      },
+      "signedIn": true,
+      "plugins": [],
+      "packUrl": "https://neokrex-source.github.io/junctionnav/offline/manifest.json"
+    },
+    "driveCamSpace": {
+      "ok": true,
+      "r": {
+        "quality": "480p",
+        "free": 6960791552,
+        "need": 2090557940,
+        "reserve": 2090557940,
+        "slack": 126171364,
+        "stored": 0,
+        "storedMs": 0,
+        "fits": true
+      }
+    },
+    "driveCamStart": {
+      "ok": true,
+      "r": {
+        "quality": "480p",
+        "free": 6960791552,
+        "need": 2090557940,
+        "reserve": 2090557940,
+        "slack": 126171364,
+        "stored": 0,
+        "storedMs": 0,
+        "fits": true,
+        "reserved": true
+      }
+    },
+    "driveCamService": [
+      "isForeground=true foregroundId=7301 types=0x00000048 foregroundNoti=Notification(channel=drivecam shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=1 vis=PRIVATE)"
+    ],
+    "driveCamDrive": {
+      "id": "20261226-080139",
+      "durationMs": 18346,
+      "bytes": 319055,
+      "segments": 1
+    },
+    "driveCamServed": {
+      "points": 19,
+      "east": 0.0026616666666683386,
+      "timed": true,
+      "range": {
+        "status": 206,
+        "contentRange": "bytes 0-99/319055",
+        "length": 100
+      },
+      "video": {
+        "duration": 18.483211,
+        "width": 720,
+        "height": 1280
+      },
+      "seekedTo": 16.483211
+    },
+    "driveCamFastStart": {
+      "boxes": [
+        "ftyp",
+        "moov"
+      ],
+      "thumb": {
+        "status": 200,
+        "type": "image/jpeg",
+        "w": 203,
+        "h": 360
+      }
+    },
+    "driveCamOldPart": {
+      "before": [
+        "ftyp",
+        "free"
+      ],
+      "prep": {
+        "ok": true,
+        "r": {
+          "converted": 1,
+          "failed": 0
+        }
+      },
+      "after": [
+        "ftyp",
+        "moov"
+      ],
+      "again": {
+        "ok": true,
+        "r": {
+          "converted": 0,
+          "failed": 0
+        }
+      },
+      "plays": {
+        "duration": 18.483211,
+        "seekedTo": 16.483211
+      },
+      "still": {
+        "status": 200,
+        "type": "image/jpeg",
+        "w": 203,
+        "h": 360
+      }
+    }
+  },
+  "problems": [
+    "console error: {message: Google Maps did not show where the place is, code: NOT_FOUND}"
+  ],
+  "failed": []
+}
