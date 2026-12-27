@@ -51,15 +51,25 @@
 @keyframes spd-over { 50% { box-shadow: 0 0 0 3px #ffffff, 0 0 6px color-mix(in srgb, var(--danger) 40%, transparent); } }
 @keyframes spd-sign { 50% { transform: scale(1.12); } }
 
-/* The map controls over the speed step up to leave room for the speed limit sign. */
-.app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); }
-.app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 192px); }
-@media (max-width: 480px) {
-  .app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 178px); }
-  .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 252px); }
+/*
+ * While navigating, the recenter button (the map scale while following) sits at the top right and
+ * the scale bar at the top left, just under the banner, the junction view and the tunnel sign
+ * (--guide-b, the guidance's bottom edge, kept by main.ts), so the alerts over the arrival panel
+ * have their buttons clear. Docked beside the map (a turned phone, a computer) they take the
+ * map's top corners.
+ */
+.app[data-view="nav"] .recenter { top: calc(var(--guide-b, 150px) + 10px); bottom: auto; }
+.app[data-view="nav"] .scale-bar { top: calc(var(--guide-b, 150px) + 10px); bottom: auto; }
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .app[data-view="nav"] .recenter,
+  .app[data-view="nav"] .scale-bar { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  .app[data-view="nav"] .scale-bar { left: calc(min(46vw, 640px) + 12px); }
 }
+/* A short screen with many alerts up (main.ts crowdTopControls): the alerts come first. */
+.app[data-view="nav"].scale-crowded .scale-bar { visibility: hidden; }
+.app[data-view="nav"].recenter-crowded .recenter { z-index: 3; }
 
-/* The speed camera or average speed check coming up: a slim line at the top with the other alerts. */
+/* The speed camera or average speed check coming up: a slim line over the arrival time. */
 .cam-chip {
   align-self: flex-start;
   max-width: 100%;
@@ -97,6 +107,9 @@
   letter-spacing: -0.03em;
 }
 .app:has(.sheet.is-nav:not([hidden])) .cam-chip { visibility: hidden; }
+@media (max-width: 480px) {
+  .cam-chip { margin-right: 66px; }
+}
 
 /* Time for a break (amber), or signs of tiredness (red, pulsing): a slim line with a button for the R&Rs ahead. */
 .alert-chip {
@@ -123,6 +136,7 @@
 .alert-find { flex: none; border: 0; border-radius: 999px; padding: 0 12px; height: calc(100% - 8px); background: var(--alert); color: #ffffff; font: 700 14px/1 var(--font-cond); cursor: pointer; }
 .app:has(.sheet.is-nav:not([hidden])) .alert-chip { visibility: hidden; }
 @media (max-width: 480px) {
+  .alert-chip { margin-right: 66px; }
   /* Room for the ×: "2 hours" without "Driving", and a slimmer button. */
   .alert-driving { display: none; }
   .alert-find { padding: 0 10px; }
@@ -160,6 +174,7 @@
 .rr-go { flex: none; align-self: stretch; border: 0; border-radius: 999px; padding: 0 13px; min-height: 36px; background: var(--rr); color: #ffffff; font: 700 14px/1 var(--font-cond); cursor: pointer; }
 .app:has(.sheet.is-nav:not([hidden])) .rr-card { visibility: hidden; }
 @media (max-width: 480px) {
+  .rr-card { margin-right: 66px; }
   .rr-go { padding: 0 10px; }
 }
 /* "Before you go": the toll card (on toll routes), fuel and the car, before a drive of more than 30 minutes. */
@@ -187,7 +202,7 @@
 .pretrip-ico svg { width: 18px; height: 18px; }
 .app:has(.sheet.is-nav:not([hidden])) .pretrip { visibility: hidden; }
 @media (max-width: 480px) {
-  .pretrip { width: auto; }
+  .pretrip { margin-right: 66px; width: auto; }
 }
 .voice-rows[hidden] { display: none; }
 .talk-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 4px 0; }
@@ -685,11 +700,7 @@
 .spd-dial[data-state="over"] .dl-fill { stroke: #ffffff; }
 :root[data-skin="casual"] .speed[data-state="over"] .dl-track { stroke: rgba(255, 255, 255, 0.3); }
 :root[data-skin="casual"] .speed[data-state="over"] .dl-z-over { stroke: #ffffff; }
-:root[data-skin="casual"] .app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 126px); }
-:root[data-skin="casual"] .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 200px); }
 @media (max-width: 480px) {
-  :root[data-skin="casual"] .app[data-view="nav"] .recenter { bottom: calc(env(safe-area-inset-bottom, 0px) + 188px); }
-  :root[data-skin="casual"] .app[data-view="nav"] .scale-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 262px); }
   :root[data-skin="casual"] .foot .speed { width: 64px; height: 64px; }
   :root[data-skin="casual"] .spd-dial { width: 64px; height: 64px; }
   :root[data-skin="casual"] .spd-num b { font-size: 21px; }

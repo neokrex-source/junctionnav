@@ -617,8 +617,6 @@ class App {
     restCard: h('div', { class: 'pretrip rest-card card', hidden: true, role: 'status' }),
     offlineAsk: h('div', { class: 'offline-ask card', hidden: true, role: 'dialog', 'aria-label': 'Offline map' }),
     faster: h('div', { class: 'faster card', hidden: true, role: 'status' }),
-    /** The alerts on the map (traffic, R&R, breaks, cameras, tolls), at the top under the banner. */
-    alerts: h('div', { class: 'nav-alerts' }),
   };
 
   get L() {
@@ -3151,12 +3149,16 @@ class App {
     e.guide.append(this.tunnelCard.el);
     // Junction view size follows the banner (lane cue, "then" chip) and the window.
     const relayout = () => this.layoutJv();
+    // The recenter button and the scale bar sit just under the guidance (banner, junction view, tunnel sign).
+    const topControls = () => {
+      e.app.style.setProperty('--guide-b', `${Math.round(e.guide.getBoundingClientRect().bottom)}px`);
+      this.crowdTopControls();
+    };
+    new ResizeObserver(topControls).observe(e.guide);
+    new ResizeObserver(() => this.crowdTopControls()).observe(e.foot);
     new ResizeObserver(relayout).observe(this.banner.el);
     new ResizeObserver(relayout).observe(this.banner.then);
     new ResizeObserver(relayout).observe(e.reroute);
-    // ... and makes room under it for the tunnel card and the alerts.
-    new ResizeObserver(relayout).observe(this.tunnelCard.el);
-    new ResizeObserver(relayout).observe(e.alerts);
     window.addEventListener('resize', () => {
       relayout();
       this.refollow();
@@ -3204,13 +3206,9 @@ class App {
       if (!(ev.target as Element).closest('.chip-close')) this.toggleNavOverlay('traffic');
     });
     e.trafficCard.addEventListener('click', () => this.toggleNavOverlay('traffic'));
-    // The alerts go at the top, under the banner (and the junction view while it is up), the most
-    // pressing first: nothing covers their buttons there (at the bottom the recenter button did).
-    e.alerts.append(e.camChip, e.tollChip, e.trafficCard, e.trafficChip, e.faster, e.rrCard, e.alertChip, e.restCard, e.pretrip);
-    e.guide.append(e.alerts);
     e.foot.append(
-      // The simulator bar sits in the same column as the arrival panel.
-      h('div', { class: 'nav-stack' }, e.recChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.dcBtn, e.mute, overview, end))),
+      // The simulator bar sits in the same column, so the traffic cards stay clear of it.
+      h('div', { class: 'nav-stack' }, e.pretrip, e.restCard, e.faster, e.trafficCard, e.trafficChip, e.alertChip, e.rrCard, e.camChip, e.tollChip, e.recChip, e.sim, h('div', { class: 'eta card' }, etaText, h('div', { class: 'eta-btns' }, find, e.dcBtn, e.mute, overview, end))),
       e.speed,
     );
     // Recenter: back to the car when the map was moved; when already following, steps the scale
@@ -3597,6 +3595,28 @@ class App {
     this.renderChips(this.el.chips, (c) => this.runNearby(c), !ARTIFACT);
     if (this.view === 'directions') this.renderDirEditor();
     this.renderSheet();
+  }
+
+  /**
+   * On a short screen a tall stack of alerts can climb up to the recenter button and the scale bar
+   * under the guidance. Then the scale bar steps aside (the recenter button shows the scale too)
+   * and the alerts go over the recenter button, so their buttons can always be tapped.
+   */
+  private crowdTopControls() {
+    const e = this.el;
+    const app = e.app;
+    const scale = app.querySelector<HTMLElement>('.scale-bar');
+    const cards = [...(e.foot.querySelector('.nav-stack')?.children ?? [])]
+      .filter((c) => !(c as HTMLElement).hidden && !c.classList.contains('eta'))
+      .map((c) => c.getBoundingClientRect())
+      .filter((r) => r.height > 0);
+    const near = (el: HTMLElement | null | undefined) => {
+      if (!el || el.hidden || e.foot.hidden) return false;
+      const b = el.getBoundingClientRect();
+      return b.height > 0 && cards.some((r) => r.left < b.right && b.left < r.right && r.top < b.bottom + 6 && b.top < r.bottom);
+    };
+    app.classList.toggle('scale-crowded', near(scale));
+    app.classList.toggle('recenter-crowded', near(e.recenter));
   }
 
   /**
@@ -4682,7 +4702,7 @@ class App {
   }
 
   /**
-   * The speed camera or average speed check coming up, as a slim line at the top with the other alerts:
+   * The speed camera or average speed check coming up, as a slim line over the arrival time:
    * "Speed camera · 600 m · 110", or inside an average speed check "Average speed 104 · 3.2 km · 110".
    */
   private paintCamChip(p: Progress) {
@@ -4735,7 +4755,7 @@ class App {
   }
 
   /**
-   * The toll plaza coming up, as a slim line at the top with the other alerts: "Plaza Tol Sungai Besi ·
+   * The toll plaza coming up, as a slim line over the arrival time: "Plaza Tol Sungai Besi ·
    * 800 m · Touch 'n Go", from where the reminder starts until the plaza is passed.
    */
   private paintTollChip(p: Progress) {
@@ -5188,24 +5208,18 @@ class App {
       .finally(() => (this.altsBusy = false));
   }
 
-  /** The part of the map not covered by the guidance panels, the alerts and the bottom cards (insets in CSS px). */
+  /** The part of the map not covered by the guidance panels and the bottom cards (insets in CSS px). */
   private visibleMapArea() {
     const H = window.innerHeight;
     const g = this.el.guide.getBoundingClientRect();
     let bottom = H - 70;
-    for (const el of [this.el.foot.querySelector('.eta'), this.el.sim, this.el.recChip]) {
+    for (const el of [this.el.foot.querySelector('.eta'), this.el.trafficChip, this.el.trafficCard, this.el.faster, this.el.sim]) {
       if (!el || (el as HTMLElement).hidden) continue;
       const r = el.getBoundingClientRect();
       if (r.height > 0) bottom = Math.min(bottom, r.top);
     }
     if (this.landscape()) return { top: 0, bottom: H - bottom, left: g.width, right: 0 };
-    // The alerts hang under the guide (outside its box, so the map does not jump when one comes).
-    let top = this.el.guide.hidden ? 0 : g.bottom;
-    for (const el of this.el.alerts.children) {
-      const r = (el as HTMLElement).hidden ? null : el.getBoundingClientRect();
-      if (r && r.height > 0) top = Math.max(top, r.bottom);
-    }
-    return { top, bottom: H - bottom, left: 0, right: 0 };
+    return { top: this.el.guide.hidden ? 0 : g.bottom, bottom: H - bottom, left: 0, right: 0 };
   }
 
   /**
@@ -5875,38 +5889,10 @@ class App {
    * quarter of the space below the banner (the map the other three quarters); docked beside
    * the map it is a third of the map's height.
    */
-  /** Height of what hangs under the junction view: the tunnel card and the alerts. */
-  private underView(): number {
-    let h = 0;
-    const t = this.tunnelCard.el;
-    if (!t.hidden) {
-      const r = t.getBoundingClientRect();
-      if (r.height > 0) h += r.height + (parseFloat(getComputedStyle(t).marginTop) || 0);
-    }
-    const shown = [...this.el.alerts.children].some((c) => !(c as HTMLElement).hidden);
-    if (shown) h += this.el.alerts.getBoundingClientRect().height;
-    return h;
-  }
-
-  /** The top of the highest thing at the bottom: the recenter button, the REC pill, the simulator bar, the arrival panel. */
-  private bottomObstacle(): number {
-    const e = this.el;
-    let bottom = window.innerHeight;
-    if (e.foot.hidden) return bottom;
-    for (const el of [e.recenter, e.recChip, e.sim, e.foot.querySelector('.eta')]) {
-      if (!el || (el as HTMLElement).hidden) continue;
-      const r = el.getBoundingClientRect();
-      if (r.height > 0) bottom = Math.min(bottom, r.top);
-    }
-    return bottom;
-  }
-
   /**
    * Junction view height for the chosen size. 1:3: view and map share the space under the banner
    * 1 to 3 (docked beside the map: a third of its height); 2:3: 2 to 3 (two thirds); full: the view
-   * takes everything down to the ETA card while it is up, over the map. The alerts under it (and
-   * the tunnel card) always keep their room, clear of the buttons at the bottom: on a short screen,
-   * or at full size, the view gives up that much height while they are up.
+   * takes everything down to the ETA card while it is up, over the map.
    */
   private layoutJv() {
     const e = this.el;
@@ -5920,12 +5906,11 @@ class App {
       const r = el.getBoundingClientRect();
       if (r.height > 0) top = Math.max(top, r.bottom);
     }
-    const under = this.underView();
     let jvH: number;
     if (size === 'full' && this.landscape()) {
       // Docked beside the map the screen is short: the whole width and height under the banner
       // (the ETA card and simulator bar step aside while it is up).
-      jvH = H - top - under;
+      jvH = H - top;
     } else if (size === 'full') {
       // Down to whatever sits at the bottom: the ETA card, the speed, the simulator bar.
       let bottom = H;
@@ -5934,13 +5919,11 @@ class App {
         const r = el.getBoundingClientRect();
         if (r.height > 0) bottom = Math.min(bottom, r.top - 8);
       }
-      jvH = bottom - top - under;
+      jvH = bottom - top;
     } else if (this.landscape()) {
       jvH = size === '2:3' ? (H * 2) / 3 : H / 3;
     } else {
       jvH = size === '2:3' ? ((H - top) * 2) / 5 : (H - top) / 4;
-      // The alerts under it stay clear of the recenter button and the arrival panel.
-      if (under > 0) jvH = Math.min(jvH, this.bottomObstacle() - 8 - top - under);
     }
     jvH = Math.round(Math.max(110, jvH));
     if (e.guide.style.getPropertyValue('--jv-h') !== `${jvH}px`) e.guide.style.setProperty('--jv-h', `${jvH}px`);
