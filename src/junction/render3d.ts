@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { clamp, distToPolyline, lerp, LocalFrame, rightNormals, rng, xyAt, type XY } from '../geo/geo';
 import type { GroundMap } from './groundMap';
-import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGround, type SceneSplit } from './scene';
+import { cameraPose, groundAt, type JunctionScene, type RoadStrip, type SceneGore, type SceneGround, type SceneSplit } from './scene';
 import { signCanvas, signHasText, type SignTheme } from './signs';
 import { buildSurroundings, surroundPalette } from './surroundRender';
 import { inTheme } from '../theme/tint';
@@ -840,21 +840,29 @@ export class JunctionRenderer {
       this.ribbonStrip(smp, target, (s) => -(s.w / 2 + sub.shoulder), (s) => s.w / 2 + sub.shoulder, 0);
       if (sub.h.some((_, i) => above(sub, i, jv.ground) > 2)) this.deckOverlay(smp, onRoute ? deckRoute : deck);
       // Every lane at the split in a bright colour (the route's own lanes go over it in theirs):
-      // the rest of the approach and the other ways; the road taken is all the route's own,
-      // except at a merge, where it is the road joined. On a two-way road, our side only.
+      // the rest of the approach and the other ways; the road taken is all the route's own.
+      // On a two-way road, our side only.
       // With more splits soon after, the road taken is the route's own only in the lanes that go
       // on along it: the rest of it is bright too, up to the last of those splits.
       const horizon = jv.laneHorizon ?? 0;
       const own = jv.drivingSide === 'left' ? -1 : 1;
       const lo = (x: Sample) => (st.oneway ? -x.w / 2 : own < 0 ? -x.w / 2 : 0);
       const hi = (x: Sample) => (st.oneway ? x.w / 2 : own < 0 ? 0 : x.w / 2);
-      if (atSplit && (st.role !== 'taken' || merge)) this.ribbonStrip(smp, others, lo, hi, 0.008);
+      // At a merge there is no way to choose: the road joined (and the traffic coming in on it)
+      // keeps its plain surface, so the ramp in the route's colour is seen joining another road
+      // rather than as lanes of one wide road. Roads leaving before it are still ways off.
+      if (merge && st.role !== 'branch') {
+        // (plain)
+      } else if (atSplit && st.role !== 'taken') this.ribbonStrip(smp, others, lo, hi, 0.008);
       else if (st.role === 'taken' && horizon > 0) this.ribbonStrip(smp, others, lo, hi, 0.008, 0, Math.min(smp.length, horizon - sub.s[0] + 25));
       this.markings(smp, atSplit ? marks : marksDim, atSplit ? edges : edgesDim);
       if (st.guardrail) this.guardrails(smp, rails, strips.filter((o) => o !== st && o.id !== st.id));
       this.structures(smp, concrete, concreteDark);
       if (portal >= 0) this.portal(st, portal, tunnel, concrete);
     }
+
+    // The painted gores at the noses, where the roads part or come together.
+    for (const g of jv.gores ?? []) this.gore(g, asphalt, marks);
 
     this.addMesh(asphaltMinor, this.mat(P.asphaltMinor, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 }), 0);
     this.addMesh(asphalt, this.mat(P.asphalt, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 1);
@@ -943,6 +951,44 @@ export class JunctionRenderer {
         acc.quad(offsetPt(prev, left(prev), lift), offsetPt(prev, right(prev), lift), offsetPt(s, right(s), lift), offsetPt(s, left(s), lift));
       }
       prev = s;
+    }
+  }
+
+  /**
+   * A painted gore: road surface in the wedge between two roads from the nose, white stripes
+   * across it slanting back to the nose, so the place where they part (or join) reads at a glance.
+   */
+  private gore(g: SceneGore, fill: Acc, marks: Acc) {
+    const n = g.main.length;
+    if (n < 2) return;
+    const at = (arr: XY[], d: number): number[] => {
+      const t = clamp(d / 2, 0, n - 1);
+      const i = Math.min(Math.floor(t), n - 2);
+      const f = t - i;
+      const hh = lerp(g.h[i], g.h[i + 1], f);
+      return W(lerp(arr[i][0], arr[i + 1][0], f), lerp(arr[i][1], arr[i + 1][1], f), hh);
+    };
+    const lift = (v: number[], k: number) => [v[0], v[1] + k, v[2]];
+    for (let i = 0; i + 1 < n; i++) {
+      fill.quad(lift(W(g.main[i][0], g.main[i][1], g.h[i]), 0.005), lift(W(g.other[i][0], g.other[i][1], g.h[i]), 0.005), lift(W(g.other[i + 1][0], g.other[i + 1][1], g.h[i + 1]), 0.005), lift(W(g.main[i + 1][0], g.main[i + 1][1], g.h[i + 1]), 0.005));
+    }
+    const len = (n - 1) * 2;
+    // The two edges in solid white, and the stripes every 3 m.
+    for (const e of [g.main, g.other]) {
+      for (let i = 0; i + 1 < n; i++) {
+        const a = W(e[i][0], e[i][1], g.h[i] + 0.035);
+        const b = W(e[i + 1][0], e[i + 1][1], g.h[i + 1] + 0.035);
+        const dx = b[0] - a[0];
+        const dz = b[2] - a[2];
+        const l = Math.hypot(dx, dz) || 1;
+        const ox = (-dz / l) * 0.12;
+        const oz = (dx / l) * 0.12;
+        marks.quad([a[0] - ox, a[1], a[2] - oz], [a[0] + ox, a[1], a[2] + oz], [b[0] + ox, b[1], b[2] + oz], [b[0] - ox, b[1], b[2] - oz]);
+      }
+    }
+    for (let d = 4; d + 0.6 <= len; d += 3) {
+      const back = Math.max(0, d - 2.6);
+      marks.quad(lift(at(g.main, d), 0.035), lift(at(g.main, d + 0.6), 0.035), lift(at(g.other, back + 0.6), 0.035), lift(at(g.other, back), 0.035));
     }
   }
 

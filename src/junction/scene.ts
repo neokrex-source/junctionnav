@@ -57,6 +57,16 @@ export interface RoadStrip {
   opposite?: boolean;
 }
 
+/**
+ * The painted gore at a split or merge (white stripes in the wedge where two roads part): its
+ * edges along the main road and along the other, from the nose outwards, at one height per point.
+ */
+export interface SceneGore {
+  main: XY[];
+  other: XY[];
+  h: number[];
+}
+
 export interface SignSpec {
   id: string;
   taken: boolean;
@@ -133,6 +143,8 @@ export interface JunctionScene {
   origin: LngLat;
   drivingSide: 'left' | 'right';
   roads: RoadStrip[];
+  /** The painted gores between the roads at the split (or merge). */
+  gores?: SceneGore[];
   route: ScenePath;
   /**
    * Half the width of the lanes that lead the route's way at each point of `route` (metres, the
@@ -1005,6 +1017,117 @@ function alignSideFork(f: SideFork, road: Strip, branch: Strip, lw: number, node
   displace(branch, [Math.cos(t), -Math.sin(t)], (i) => (base + lat0) * (1 - smoothstep(0, 75, cum[i])));
 }
 
+/** How far apart (m, edge to edge) two roads that part are, d metres from the split. */
+export function partingGap(d: number, lw: number): number {
+  return lw * 1.1 * smoothstep(0, 70, d);
+}
+
+/**
+ * Moves a road off the main road it parts from (or joins): where it runs within `partingGap` of
+ * it, edge to edge, in the first 320 m from the split (at s0 along the scene), it is pushed out on
+ * its side (`side`, + = right of the main road), smoothly. A road that crosses the main road (over
+ * or under it) is left where it is.
+ */
+function separate(b: Strip, m: Strip, side: number, lw: number, s0 = 0) {
+  const n = b.pts.length;
+  if (n < 2 || m.pts.length < 2) return;
+  // From the split outwards (an incoming road ends at it).
+  const order = b.pts.map((_, i) => i).sort((x, y) => Math.abs(b.s[x] - s0) - Math.abs(b.s[y] - s0));
+  const need = new Array<number>(n).fill(0);
+  for (const i of order) {
+    const d = Math.abs(b.s[i] - s0);
+    if (d > 320) break;
+    if (d < 1) continue;
+    const p = b.pts[i];
+    let best = Infinity;
+    let lat = 0;
+    let k0 = 0;
+    for (let k = 0; k + 1 < m.pts.length; k++) {
+      const a = m.pts[k];
+      const c = m.pts[k + 1];
+      const dx = c[0] - a[0];
+      const dy = c[1] - a[1];
+      const l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) continue;
+      const t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1);
+      const x = a[0] + dx * t;
+      const y = a[1] + dy * t;
+      const dist = Math.hypot(p[0] - x, p[1] - y);
+      if (dist < best) {
+        best = dist;
+        const l = Math.sqrt(l2);
+        lat = (p[0] - x) * (dy / l) + (p[1] - y) * (-dx / l);
+        k0 = k;
+      }
+    }
+    if (best > 45) break;
+    const cur = lat * side;
+    // Well over on the other side: it crosses the main road (over or under it) from here on.
+    if (cur < -2) break;
+    const want = b.width[i] / 2 + m.width[k0] / 2 + (b.shoulder + m.shoulder) * smoothstep(0, 70, d) + partingGap(d, lw);
+    need[i] = clamp(want - cur, 0, 10);
+  }
+  if (need.every((v) => v === 0)) return;
+  // Smoothly along the road (a bell over about 25 m each way), across the road's own direction.
+  const sm = need.map((_, i) => {
+    let sum = 0;
+    let wsum = 0;
+    for (let j = Math.max(0, i - 7); j <= Math.min(n - 1, i + 7); j++) {
+      const w = Math.exp(-((j - i) ** 2) / 18);
+      sum += need[j] * w;
+      wsum += w;
+    }
+    return Math.abs(b.s[i] - s0) < 1 ? 0 : sum / wsum;
+  });
+  const nb = rightNormals(b.pts);
+  b.pts = b.pts.map((p, i) => [p[0] + nb[i][0] * side * sm[i], p[1] + nb[i][1] * side * sm[i]] as XY);
+}
+
+/** A point of a strip `d` metres from the split along it (sgn: -1 before it, +1 after), with its width, height and right normal. */
+function stripPointAt(st: Strip, d: number, sgn: number, base = 0): { p: XY; n: XY; w: number; h: number } | null {
+  const target = base + sgn * d;
+  const s = st.s;
+  for (let i = 0; i + 1 < s.length; i++) {
+    const lo = Math.min(s[i], s[i + 1]);
+    const hi = Math.max(s[i], s[i + 1]);
+    if (target < lo - 1e-6 || target > hi + 1e-6) continue;
+    const t = hi - lo > 1e-6 ? (target - s[i]) / (s[i + 1] - s[i]) : 0;
+    const a = st.pts[i];
+    const b = st.pts[i + 1];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1;
+    return { p: [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], n: [dy / l, -dx / l], w: lerp(st.width[i], st.width[i + 1], t), h: lerp(st.h[i], st.h[i + 1], t) };
+  }
+  return null;
+}
+
+/**
+ * The gore between a road and the main road it parts from (sgn +1) or joins (sgn -1) at `base`
+ * along the scene: from the nose, where their edges meet, out to where they lie apart, while the
+ * two are level (a ramp already up on its own deck has none).
+ */
+function goreOf(b: Strip, m: Strip, side: number, sgn: number, lw: number, base = 0): SceneGore | null {
+  const main: XY[] = [];
+  const other: XY[] = [];
+  const h: number[] = [];
+  const far = partingGap(70, lw) + 1.5;
+  for (let d = 0; d <= 90; d += 2) {
+    const pb = stripPointAt(b, d, sgn, base);
+    const pm = stripPointAt(m, d, sgn, base);
+    if (!pb || !pm) break;
+    if (Math.abs(pb.h - pm.h) > 0.8) break;
+    const eb: XY = [pb.p[0] - side * pb.n[0] * (pb.w / 2), pb.p[1] - side * pb.n[1] * (pb.w / 2)];
+    const em: XY = [pm.p[0] + side * pm.n[0] * (pm.w / 2), pm.p[1] + side * pm.n[1] * (pm.w / 2)];
+    const gap = Math.hypot(eb[0] - em[0], eb[1] - em[1]);
+    main.push(em);
+    other.push(eb);
+    h.push((pb.h + pm.h) / 2);
+    if (gap > far || d > 6 && gap < 0.05) break;
+  }
+  return main.length >= 4 ? { main, other, h } : null;
+}
+
 /** Moves a road's points along one direction, by an amount for each point. */
 function displace(strip: Strip, dir: XY, by: (i: number) => number) {
   strip.pts = strip.pts.map((p, i) => {
@@ -1325,10 +1448,16 @@ function fromOsm(
     }
   }
 
+  // The roads part (or come together) at an angle, not side by side as one wide road: each lane
+  // group moves clear of the widest one (the main road) from the split, the painted gore between.
+  for (const gr of groups) if (gr !== main) separate(gr.strip, main.strip, Math.sign(gr.offset - main.offset) || Math.sign(gr.lateral - main.lateral) || 1, lw);
+
   // The roads leaving at the other splits start on the lanes they take.
   sideForks.forEach((f, k) => {
     const road = f.s < 0 ? approach : taken;
     if (road.oneway) alignSideFork(f, road, forkStrips[k], lw, g.nodes.get(f.node)!.p);
+    // ... and part from the route's road at an angle (not alongside it, as if the same road).
+    separate(forkStrips[k], road, f.side, lw, f.s);
   });
 
   // Context: every other road segment near the junction, joined into runs.
@@ -1350,6 +1479,17 @@ function fromOsm(
   const ground = sceneGround(opts.terrain, frame, datum, -datum);
 
   const roads: RoadStrip[] = [...context, ...others, ...forkStrips, approach, taken].filter((r) => r.pts.length >= 2);
+  // The painted gore at the nose, between each road and the main one, where they lie level.
+  const gores: SceneGore[] = [];
+  for (const gr of groups) {
+    if (gr === main) continue;
+    const gore = goreOf(gr.strip, main.strip, Math.sign(gr.offset - main.offset) || Math.sign(gr.lateral - main.lateral) || 1, isMerge ? -1 : 1, lw);
+    if (gore) gores.push(gore);
+  }
+  sideForks.forEach((f, k) => {
+    const gore = goreOf(forkStrips[k], f.s < 0 ? approach : taken, f.side, 1, lw, f.s);
+    if (gore) gores.push(gore);
+  });
 
   // Driving line for the arrow, in the lanes to be in: through every split on the way (the lanes
   // that go off at one are not the route's), or offset into our lane group at a merge.
@@ -1433,6 +1573,7 @@ function fromOsm(
   const profile = profileOf(approach, taken, others, isMerge, structJ, tunnelAhead, (p) => (groundFn ? groundFn(p) - datum : ground.level));
   return {
     roads,
+    ...(gores.length ? { gores } : {}),
     route: route_,
     routeHalf,
     laneWidth: lw,
