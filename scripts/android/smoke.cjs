@@ -48,8 +48,21 @@ function deviceDiag(why) {
     appPid: run('shell', 'pidof', PKG),
     memory: run('shell', 'cat', '/proc/meminfo').split('\n').slice(0, 4).join('; '),
     log: lines,
+    // The app's own lines and the system's about its activity: shows a screen rebuilt or relaunched.
+    appLog: log
+      .split('\n')
+      .filter((l) => /junctionnav|ActivityTaskManager|cr_AwContents|cr_WebView|chromium/i.test(l))
+      .slice(-40),
+    activities: run('shell', 'dumpsys', 'activity', 'activities')
+      .split('\n')
+      .filter((l) => l.includes('junctionnav'))
+      .slice(0, 12)
+      .map((l) => l.trim()),
   };
 }
+
+/** Set when the app's page closes: what is there afterwards (see the 'close' listener). */
+let afterClose = null;
 
 /**
  * An MP4 with its index (moov) moved to the end, as a phone's camera writes it: the chunk offsets
@@ -157,9 +170,33 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     const t = m.text();
     if (m.type() === 'error' || /^\[(map|offline|sw|voice|terrain|traffic)\]/.test(t)) report.problems.push(`console ${m.type()}: ${t.slice(0, 300)}`);
   });
+  report.info.start = { pid: execFileSync('adb', ['shell', 'pidof', PKG], { encoding: 'utf8' }).trim(), timeOrigin: await page.evaluate(() => performance.timeOrigin) };
   page.on('close', () => {
-    report.problems.push(`the app's page closed at ${new Date().toISOString()}`);
-    console.log(`page closed: ${JSON.stringify(deviceDiag('page closed'))}`);
+    const at = new Date().toISOString();
+    report.problems.push(`the app's page closed at ${at}`);
+    const diag = deviceDiag('page closed');
+    report.info.pageClosed = { at, diag };
+    console.log(`page closed: ${JSON.stringify(diag)}`);
+    // Was the page started again (a new start time: the screen rebuilt, or a new process if the
+    // pid differs) or is the same page still there (only the connection to it dropped)?
+    afterClose = (async () => {
+      for (let t = 0; t < 25; t++) {
+        for (const w of device.webViews().filter((x) => x.pkg() === PKG).reverse()) {
+          try {
+            const p = await w.page();
+            const seen = await p.evaluate(() => ({ timeOrigin: performance.timeOrigin, href: location.href, view: window.__app?.view ?? null, place: window.__app?.place?.name ?? null }));
+            report.info.pageClosed.after = { t, pid: execFileSync('adb', ['shell', 'pidof', PKG], { encoding: 'utf8' }).trim(), samePage: seen.timeOrigin === report.info.start.timeOrigin, ...seen };
+            return;
+          } catch {
+            /* that one is gone; try the next */
+          }
+        }
+        await sleep(1000);
+      }
+      report.info.pageClosed.after = { error: 'no page of the app came back within 25 s' };
+    })().catch((e) => {
+      report.info.pageClosed.after = { error: String(e?.message ?? e).slice(0, 300) };
+    });
   });
   await page.waitForSelector('.auth:not([hidden])', { timeout: 60_000 });
   await sleep(800);
@@ -891,8 +928,9 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
   console.log(`::notice title=Android check::${failed.length ? `failed: ${failed.join(', ')}` : 'all checks passed'} (${report.info.userAgent?.match(/Chrome\/[\d.]+/)?.[0] ?? 'WebView'})`);
   await device.close();
   process.exit(failed.length ? 1 : 0);
-})().catch((e) => {
+})().catch(async (e) => {
   console.error(e);
+  if (afterClose) await Promise.race([afterClose, sleep(30_000)]);
   try {
     report.error = String(e?.stack ?? e);
     save();
