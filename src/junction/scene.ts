@@ -1079,8 +1079,50 @@ function separate(b: Strip, m: Strip, side: number, lw: number, s0 = 0) {
     }
     return Math.abs(b.s[i] - s0) < 1 ? 0 : sum / wsum;
   });
-  const nb = rightNormals(b.pts);
-  b.pts = b.pts.map((p, i) => [p[0] + nb[i][0] * side * sm[i], p[1] + nb[i][1] * side * sm[i]] as XY);
+  b.pts = offsetLine(b.pts, sm, side);
+}
+
+/**
+ * A line moved sideways, each point by its own amount (`side`: + = to its right). It is moved
+ * across its direction over about 10 m each way rather than at each point, so a sharp corner in
+ * the map's line does not swing the move round all at once. Where a bend toward the side it moves
+ * to is still tighter than the move (the moved line would turn back on itself), the move is eased
+ * there: a road pushed 10 m to the inside of a tight bend would otherwise fold back.
+ */
+export function offsetLine(pts: XY[], by: number[], side: number): XY[] {
+  const n = pts.length;
+  if (n < 2) return pts.map((p) => [p[0], p[1]] as XY);
+  const cum = [0];
+  for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const nb = pts.map((_, i) => {
+    let a = i;
+    while (a > 0 && cum[i] - cum[a] < 10) a--;
+    let b = i;
+    while (b < n - 1 && cum[b] - cum[i] < 10) b++;
+    const dx = pts[b][0] - pts[a][0];
+    const dy = pts[b][1] - pts[a][1];
+    const l = Math.hypot(dx, dy) || 1;
+    return [dy / l, -dx / l] as XY;
+  });
+  const k = by.slice();
+  const move = () => pts.map((p, i) => [p[0] + nb[i][0] * side * k[i], p[1] + nb[i][1] * side * k[i]] as XY);
+  let out = move();
+  for (let pass = 0; pass < 40; pass++) {
+    let eased = false;
+    for (let i = 1; i < n; i++) {
+      const ox = pts[i][0] - pts[i - 1][0];
+      const oy = pts[i][1] - pts[i - 1][1];
+      const mx = out[i][0] - out[i - 1][0];
+      const my = out[i][1] - out[i - 1][1];
+      // Turned more than 60° away from the line's own way here.
+      if (ox * mx + oy * my >= 0.5 * Math.hypot(ox, oy) * Math.hypot(mx, my)) continue;
+      eased = true;
+      for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 3); j++) k[j] *= 0.85;
+    }
+    if (!eased) break;
+    out = move();
+  }
+  return out;
 }
 
 /** A point of a strip `d` metres from the split along it (sgn: -1 before it, +1 after), with its width, height and right normal. */

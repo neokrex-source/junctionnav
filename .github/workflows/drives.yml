@@ -5,8 +5,9 @@ name: KL test drives
 
 on:
   workflow_dispatch:
+  # Work branches too, so a junction change that breaks a real road is seen before it reaches main.
   push:
-    branches: [main]
+    branches: [main, 'quality/**', 'fix/**', 'feature/**']
     paths:
       - 'src/sim/**'
       - 'src/junction/**'
@@ -27,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: drives
+  group: drives-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
