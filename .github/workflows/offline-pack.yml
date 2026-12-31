@@ -60,7 +60,7 @@ jobs:
       regions: ${{ steps.list.outputs.regions }}
       key: ${{ steps.key.outputs.key }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: list
         env:
           ONLY: ${{ github.event.inputs.regions }}
@@ -88,8 +88,8 @@ jobs:
       matrix:
         region: ${{ fromJSON(needs.plan.outputs.regions) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Copy from the previous repository
@@ -133,7 +133,7 @@ jobs:
           bash scripts/offline/publish-release.sh "pack-${{ matrix.region }}" "${{ matrix.region }}" "${{ needs.plan.outputs.key }}"
           mkdir -p "entry/${{ matrix.region }}"
           cp "pack-${{ matrix.region }}/entry.json" "entry/${{ matrix.region }}/entry.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: entry-${{ matrix.region }}
           path: entry/${{ matrix.region }}/entry.json
@@ -145,15 +145,15 @@ jobs:
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: entry-*
           path: entries
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: offline-catalog
           key: offline-catalog-v1-newest
@@ -165,7 +165,7 @@ jobs:
           [ -f "$prev" ] || prev=-
           node scripts/offline/make-catalog.mjs entries "$prev" offline-catalog/catalog.next.json
           mv offline-catalog/catalog.next.json offline-catalog/catalog.json
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         with:
           path: offline-catalog
           key: offline-catalog-v1-${{ github.run_id }}-${{ github.run_attempt }}

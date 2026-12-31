@@ -30,8 +30,8 @@ jobs:
     outputs:
       here: ${{ steps.where.outputs.here }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -89,7 +89,7 @@ jobs:
       # (scripts/site/workflows/pages.yml): the offline maps catalog (offline-pack.yml) and the
       # packs marked `site` in scripts/offline/regions.json, copied from their release so the
       # browser can download them, then the places data (places.yml).
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.where.outputs.here == 'true'
         id: catalog
         with:
@@ -113,7 +113,7 @@ jobs:
           else
             echo "::notice::No offline maps on the releases yet."
           fi
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: steps.where.outputs.here == 'true' && steps.catalog.outputs.cache-matched-key == '' && hashFiles('offline-catalog/catalog.json') != ''
         with:
           path: offline-catalog
@@ -129,7 +129,7 @@ jobs:
           else
             echo "::notice::No offline maps yet; the site is published without them (see the Offline maps workflow)."
           fi
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.where.outputs.here == 'true'
         with:
           path: places-data
@@ -146,7 +146,7 @@ jobs:
             echo "::notice::No places data yet; the site is published without it (see the Places workflow)."
           fi
           du -sh dist
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: steps.where.outputs.here == 'true'
       - uses: actions/upload-pages-artifact@v3
         if: steps.where.outputs.here == 'true'
@@ -161,4 +161,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

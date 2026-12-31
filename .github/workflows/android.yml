@@ -47,8 +47,8 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -63,7 +63,7 @@ jobs:
           echo "name=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
       # ---- signing key
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: .signing
           key: android-signing-v1
@@ -94,7 +94,7 @@ jobs:
             fi
             echo "dir=.signing" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: steps.sign.outputs.new == '1'
         with:
           path: .signing
@@ -148,7 +148,7 @@ jobs:
           "$BT/aapt2" dump badging apk/JunctionNav.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):" || true
           SIZE=$(du -m apk/JunctionNav.apk | cut -f1)
           echo "::notice title=Android app::JunctionNav ${{ steps.ver.outputs.name }} built, ${SIZE} MB"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: apk
           path: apk/
@@ -205,12 +205,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           name: apk
           path: apk
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Playwright for driving the app's WebView

@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -38,7 +38,7 @@ jobs:
           SITE_REPO: ${{ vars.SITE_REPO || github.repository }}
         run: |
           if bash scripts/offline/fetch-pack.sh peninsular-my offline-pack; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::notice::No release pack yet; using the cached one."; fi
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.rel.outputs.ok != 'true'
         with:
           path: offline-pack

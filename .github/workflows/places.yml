@@ -36,18 +36,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - id: key
         # A new build each week (and for each start by hand); the same week reuses the build.
         run: echo "key=places-v1-$(date -u +%G-W%V)-${{ hashFiles('scripts/places/**', 'src/places/format.ts') }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}" >> "$GITHUB_OUTPUT"
       - id: have
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: places-data
           key: ${{ steps.key.outputs.key }}
@@ -61,7 +61,7 @@ jobs:
         if: steps.have.outputs.cache-hit != 'true'
         run: node -e 'const m=require("./places-data/manifest.json");const mb=Object.values(m.cells).reduce((a,c)=>a+c.b,0)/1048576;console.log(`::notice title=Places built::${m.count} places in ${Object.keys(m.cells).length} cells, ${mb.toFixed(1)} MB (Overture ${m.sources.overture}, OSM ${m.sources.osm})`)'
       - if: steps.have.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: places-data
           key: ${{ steps.key.outputs.key }}
