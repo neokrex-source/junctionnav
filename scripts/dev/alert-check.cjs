@@ -222,24 +222,27 @@ const waitSaid = (page, re, ms = 20_000) =>
     await page.screenshot({ path: join(OUT, '03-tired-chip.png') });
 
     // The simulator's tired driver drifts across the lane.
-    const offsets = await page.evaluate(async () => {
+    const drift = await page.evaluate(async () => {
       const a = window.__app;
-      // On open road near the start: in the demo's tunnel the simulator, like a phone, has no GPS
-      // fixes, so where the faster driving before left the car must not decide this.
-      a.sim.paused = false;
-      a.sim.jumpTo(30);
-      a.sim.tired = 1;
-      a.sim.factor = 1;
+      const sim = a.sim;
+      // What the simulator and the engine are doing, so a failure says why.
+      const look = () => ({ s: Math.round(sim.s), len: Math.round(sim.route.line.length), ticking: !!sim.timer, paused: sim.paused, prog: a.engine.progress ? Math.round(a.engine.progress.s) : null, fixAge: a.lastFix ? Date.now() - a.lastFix.time : null });
+      const before = look();
+      sim.tired = 1;
+      sim.factor = 1;
       const out = [];
+      const states = [];
       for (let i = 0; i < 24; i++) {
         await new Promise((r) => setTimeout(r, 500));
         out.push(a.engine.progress?.offset ?? 0);
+        if (i % 6 === 5) states.push(look());
       }
-      a.sim.tired = 0;
-      return out;
+      sim.tired = 0;
+      return { out, before, states };
     });
+    const offsets = drift.out;
     const spread = Math.max(...offsets) - Math.min(...offsets);
-    check('the simulator’s tired driver drifts across the lane', spread > 1.5, offsets.map((o) => o.toFixed(2)));
+    check('the simulator’s tired driver drifts across the lane', spread > 1.5, { offsets: offsets.map((o) => o.toFixed(2)), before: drift.before, states: drift.states });
 
     // A 15-minute gap is a break.
     await page.evaluate(() => {
