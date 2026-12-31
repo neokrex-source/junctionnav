@@ -250,7 +250,8 @@ function osrmRoute(url) {
 
   // ---- Settings: the pins, and the credit
   await page.click('button[aria-label="Settings"]');
-  await page.click('dialog.settings [role="tab"][data-tab="map"]');
+  // (Pins are under Places since Settings has its tabs.)
+  await page.click('dialog.settings [role="tab"][data-tab="places"]');
   const pinsGrp = await page.textContent('dialog.settings .pins-grp');
   check('Settings shows the pins', /1 pin on the map\./.test(pinsGrp ?? ''), pinsGrp);
   // (The group's own button, not its "i" tip.)
