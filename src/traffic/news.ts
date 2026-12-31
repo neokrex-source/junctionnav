@@ -34,7 +34,18 @@ export const NEWS_TIMEOUT = 20_000;
 export async function fetchNews(url: string, signal?: AbortSignal): Promise<NewsFeed> {
   // The file sits behind a CDN for a few minutes; a new address every 5 minutes gets a fresh copy.
   const sep = url.includes('?') ? '&' : '?';
-  const res = await fetch(`${url}${sep}v=${Math.floor(Date.now() / 300_000)}`, { signal, cache: 'no-store' });
-  if (!res.ok) throw new Error(`Traffic news failed (${res.status}).`);
-  return parseNews(await res.json());
+  // Given up after NEWS_TIMEOUT (a stalled connection would otherwise wait for good), or when the caller stops it.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error(`Traffic news did not answer in ${NEWS_TIMEOUT / 1000} s.`)), NEWS_TIMEOUT);
+  const stop = () => ctrl.abort(signal?.reason);
+  if (signal?.aborted) stop();
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    const res = await fetch(`${url}${sep}v=${Math.floor(Date.now() / 300_000)}`, { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error(`Traffic news failed (${res.status}).`);
+    return parseNews(await res.json());
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
 }

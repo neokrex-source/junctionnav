@@ -86,6 +86,8 @@ export class TrafficService {
   private altsBusy = false;
   private newsAt = -Infinity;
   private newsBusy = false;
+  /** The news download on its way, if any (a refresh asked for meanwhile waits for it). */
+  private newsReq: Promise<void> | null = null;
   private browseAt = -Infinity;
   private browseBox: Bbox | null = null;
   private ctrl = new AbortController();
@@ -221,22 +223,33 @@ export class TrafficService {
     );
   }
 
-  async refreshNews(force = false) {
+  /**
+   * Fetches the traffic news. One download at a time: a refresh asked for while one is on its way
+   * waits for that one (and so has its news when it returns), and a download that does not answer
+   * is given up after NEWS_TIMEOUT, so it cannot keep the news out for the rest of the session.
+   */
+  async refreshNews(force = false): Promise<void> {
     const url = this.o.newsUrl();
-    if (!url || this.newsBusy || (!force && this.now() - this.newsAt < 60_000)) return;
+    if (!url) return;
+    if (this.newsReq) return this.newsReq;
+    if (!force && this.now() - this.newsAt < 60_000) return;
     this.newsBusy = true;
     this.newsAt = this.now();
-    try {
-      const feed = await fetchNews(url);
-      this.news = recentNews(feed.items, this.now());
-      this.newsUpdated = feed.updated;
-      this.routeNews = this.route ? newsForRoute(this.news, this.roads, this.now()) : [];
-      this.onChange?.();
-    } catch (err) {
-      console.warn('[traffic] news', (err as Error).message);
-    } finally {
-      this.newsBusy = false;
-    }
+    this.newsReq = (async () => {
+      try {
+        const feed = await fetchNews(url);
+        this.news = recentNews(feed.items, this.now());
+        this.newsUpdated = feed.updated;
+        this.routeNews = this.route ? newsForRoute(this.news, this.roads, this.now()) : [];
+        this.onChange?.();
+      } catch (err) {
+        console.warn('[traffic] news', (err as Error).message);
+      } finally {
+        this.newsBusy = false;
+        this.newsReq = null;
+      }
+    })();
+    return this.newsReq;
   }
 
   private async refreshIncidents(route: Route) {
