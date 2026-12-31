@@ -616,7 +616,21 @@ npm test          # geometry, OSRM parsing, route options, stops, instructions, 
                   # links, Google and Apple sign-in), the shared places SQL rules (in PGlite) and staying alert (the driving clock,
                   # break reminders, tiredness from the driving, the talk deck)
 npm run typecheck
+bash scripts/dev/run-checks.sh            # every browser check (or name some: alert tomtom), with Playwright and ffmpeg
 ```
+
+**Full validation in CI** (`.github/workflows/validate.yml`). On main and on work branches
+(`quality/**`, `fix/**`, `feature/**`): the type check, the unit tests, the builds, and every browser check in
+`scripts/dev` (`run-checks.sh`, in four parts side by side; the align and TomTom map checks get the route-align
+report from its branch, the drive camera check two test videos made with ffmpeg). The results, with each check's
+output and pictures, go to the `validation` branch under the branch's name (`summary.md`, `results.json`).
+
+**Work branches before main.** A push to main publishes the Android installer, so changes are made on a work branch
+first: there the Android workflow builds the app and drives it on the emulator too, but does not publish it, and
+its report goes to `android-check-<branch>`. Once Validate and the emulator check pass, the branch is merged into
+main, which builds and publishes the installer. When the app's page closes or adb fails during the emulator check,
+the report keeps what the phone looked like then (`info.diag`: whether the emulator was still connected, whether
+the app was running, and the crash, memory and WebView lines of the Android log).
 
 ## Known limits and next steps
 
