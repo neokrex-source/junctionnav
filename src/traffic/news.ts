@@ -28,6 +28,9 @@ export function parseNews(raw: unknown): NewsFeed {
   return { updated: typeof o.updated === 'string' ? o.updated : '', items };
 }
 
+/** How long a download of the news may take before it is given up (ms). */
+export const NEWS_TIMEOUT = 20_000;
+
 export async function fetchNews(url: string, signal?: AbortSignal): Promise<NewsFeed> {
   // The file sits behind a CDN for a few minutes; a new address every 5 minutes gets a fresh copy.
   const sep = url.includes('?') ? '&' : '?';

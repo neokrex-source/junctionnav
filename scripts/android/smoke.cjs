@@ -12,7 +12,44 @@ const [apk, out, version = ''] = process.argv.slice(2);
 const PKG = 'io.github.neokrexsource.junctionnav';
 const KL = [101.6869, 3.1478];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
+const adb = (...args) => {
+  try {
+    return execFileSync('adb', args, { encoding: 'utf8', timeout: 120_000 }).trim();
+  } catch (e) {
+    // Everything adb said, and how it ended (a code, or a signal when it was stopped).
+    const said = [e.stderr, e.stdout].map((x) => String(x ?? '').trim()).filter(Boolean).join(' | ');
+    throw new Error(`adb ${args.join(' ')} failed (${e.signal ? `signal ${e.signal}` : `exit ${e.status}`})${said ? `: ${said.slice(0, 400)}` : ''}`);
+  }
+};
+
+/**
+ * What the phone looked like when the app's page went away or adb failed: whether the emulator is
+ * still connected, whether the app is still running, and the crash, memory and WebView lines of
+ * the Android log. The check that failed gets it in the report (info.diag) and the log.
+ */
+function deviceDiag(why) {
+  const run = (...args) => {
+    try {
+      return execFileSync('adb', args, { encoding: 'utf8', timeout: 30_000 }).trim();
+    } catch (e) {
+      return `(failed: ${e.signal ?? e.status} ${String(e.stderr ?? '').trim().slice(0, 200)})`;
+    }
+  };
+  const log = run('logcat', '-d', '-t', '1500');
+  const lines = log
+    .split('\n')
+    .filter((l) => /FATAL|AndroidRuntime|Fatal signal|lowmemorykiller|lmkd|Low on memory|onRenderProcessGone|Render process|crash|has died|ANR in|Killing .*junctionnav|junctionnav.*(died|killed)|OutOfMemory|cr_AwContents|chromium.*(Renderer|renderer)/i.test(l))
+    .slice(-60);
+  return {
+    why: String(why).slice(0, 300),
+    at: new Date().toISOString(),
+    devices: run('devices', '-l'),
+    state: run('get-state'),
+    appPid: run('shell', 'pidof', PKG),
+    memory: run('shell', 'cat', '/proc/meminfo').split('\n').slice(0, 4).join('; '),
+    log: lines,
+  };
+}
 
 /**
  * An MP4 with its index (moov) moved to the end, as a phone's camera writes it: the chunk offsets
@@ -68,6 +105,13 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
   const check = (name, ok, detail) => {
     report.checks[name] = { ok: !!ok, ...(detail !== undefined ? { detail } : {}) };
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined ? `: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`);
+    // The app's page gone, or adb failing: what the phone looked like then.
+    if (!ok && /has been closed|Target closed|adb .*failed|Command failed: adb/i.test(typeof detail === 'string' ? detail : JSON.stringify(detail ?? ''))) {
+      const d = deviceDiag(name);
+      (report.info.diag ??= []).push(d);
+      report.checks[name].diag = d;
+      console.log(`diag ${name}: ${JSON.stringify(d)}`);
+    }
   };
   const [device] = await _android.devices();
   if (!device) throw new Error('No Android device or emulator found');
@@ -111,7 +155,11 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
   page.on('pageerror', (e) => report.problems.push(`page error: ${e.message}`));
   page.on('console', (m) => {
     const t = m.text();
-    if (m.type() === 'error' || /^\[(map|offline|sw|voice|terrain)\]/.test(t)) report.problems.push(`console ${m.type()}: ${t.slice(0, 300)}`);
+    if (m.type() === 'error' || /^\[(map|offline|sw|voice|terrain|traffic)\]/.test(t)) report.problems.push(`console ${m.type()}: ${t.slice(0, 300)}`);
+  });
+  page.on('close', () => {
+    report.problems.push(`the app's page closed at ${new Date().toISOString()}`);
+    console.log(`page closed: ${JSON.stringify(deviceDiag('page closed'))}`);
   });
   await page.waitForSelector('.auth:not([hidden])', { timeout: 60_000 });
   await sleep(800);
@@ -305,8 +353,17 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     }
     // Traffic news (no key): the feed the Traffic news workflow publishes.
     try {
+      const busy = a.traffic.newsBusy;
+      const t0 = Date.now();
       await a.traffic.refreshNews(true);
-      r.trafficNews = { url: a.traffic.o?.newsUrl?.() ?? null, items: a.traffic.news.length, updated: a.traffic.newsUpdated };
+      r.trafficNews = { url: a.traffic.o?.newsUrl?.() ?? null, items: a.traffic.news.length, updated: a.traffic.newsUpdated, busyBefore: busy, ms: Date.now() - t0 };
+      if (!a.traffic.newsUpdated && r.trafficNews.url) {
+        // No news: does the feed answer the page at all, and how?
+        const t1 = Date.now();
+        r.trafficNews.probe = await fetch(`${r.trafficNews.url}?probe=${t1}`, { cache: 'no-store', signal: AbortSignal.timeout(20_000) })
+          .then(async (res) => ({ status: res.status, bytes: (await res.text()).length, ms: Date.now() - t1 }))
+          .catch((e) => ({ error: String(e), ms: Date.now() - t1 }));
+      }
     } catch (e) {
       r.trafficNews = String(e);
     }

@@ -1,0 +1,192 @@
+# Full validation of the app on every change: the type check, the unit tests, the builds, and every
+# browser check in scripts/dev (scripts/dev/run-checks.sh, in four parts side by side). On main and
+# on work branches (quality/**, fix/**, feature/**), so a change can be validated before it is
+# merged and becomes the Android app. The results (summary.md, results.json, each check's output and
+# pictures) are pushed to the validation branch, under the branch they came from.
+name: Validate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'quality/**', 'fix/**', 'feature/**']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite*.ts'
+      - '.github/workflows/validate.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        id: tsc
+        continue-on-error: true
+        run: npx tsc --noEmit 2>&1 | tee tsc.txt; exit ${PIPESTATUS[0]}
+      - name: Unit tests
+        id: vitest
+        continue-on-error: true
+        run: npx vitest run --reporter=default --reporter=json --outputFile=vitest.json 2>&1 | tee vitest.txt; exit ${PIPESTATUS[0]}
+      - name: Builds (website, Android web app, single-file preview)
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          { npx vite build --logLevel warn && npx vite build --mode android --outDir dist-android --logLevel warn && npm run build:artifact --silent; } 2>&1 | tee build.txt
+      - name: Results
+        if: always()
+        run: |
+          mkdir -p unit-results
+          cp tsc.txt vitest.txt vitest.json build.txt unit-results/ 2>/dev/null || true
+          node -e '
+            const fs = require("fs");
+            let v = {};
+            try { v = JSON.parse(fs.readFileSync("vitest.json", "utf8")); } catch {}
+            const failed = [];
+            for (const f of v.testResults ?? []) for (const t of f.assertionResults ?? []) if (t.status === "failed") failed.push(`${f.name.split("/tests/")[1] ?? f.name} > ${t.fullName}: ${(t.failureMessages?.[0] ?? "").split("\n")[0].slice(0, 300)}`);
+            for (const f of v.testResults ?? []) if (f.status === "failed" && !(f.assertionResults ?? []).length) failed.push(`${f.name.split("/tests/")[1] ?? f.name}: ${(f.message ?? "").split("\n")[0].slice(0, 300)}`);
+            const out = {
+              tsc: "${{ steps.tsc.outcome }}", vitest: "${{ steps.vitest.outcome }}", build: "${{ steps.build.outcome }}",
+              tests: { passed: v.numPassedTests ?? 0, failed: v.numFailedTests ?? 0, skipped: (v.numPendingTests ?? 0) + (v.numTodoTests ?? 0), files: v.numTotalTestSuites ?? 0 },
+              failedTests: failed,
+              tscErrors: fs.existsSync("tsc.txt") ? fs.readFileSync("tsc.txt", "utf8").split("\n").filter((l) => /error TS/.test(l)).slice(0, 40) : [],
+            };
+            fs.writeFileSync("unit-results/unit.json", JSON.stringify(out, null, 2));
+            console.log(JSON.stringify(out, null, 2));
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-results
+          path: unit-results/
+          retention-days: 14
+      - name: Fail on problems
+        if: steps.tsc.outcome != 'success' || steps.vitest.outcome != 'success' || steps.build.outcome != 'success'
+        run: exit 1
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright with Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.64.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - name: Browser checks, part ${{ matrix.part }} of 4
+        env:
+          OUT: check-results
+        run: |
+          mapfile -t all < <(ls scripts/dev/*-check.cjs | sed 's#.*/##; s#-check\.cjs$##')
+          mine=()
+          for i in "${!all[@]}"; do [ $((i % 4)) -eq ${{ matrix.part }} ] && mine+=("${all[$i]}"); done
+          echo "Checks: ${mine[*]}"
+          bash scripts/dev/run-checks.sh "${mine[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-results-${{ matrix.part }}
+          path: |
+            check-results/
+            !check-results/**/*.webm
+          retention-days: 14
+
+  report:
+    needs: [unit, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+      - name: Summary
+        run: |
+          mkdir -p out
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const ref = process.env.GITHUB_REF_NAME, sha = process.env.GITHUB_SHA.slice(0, 7);
+            let unit = null;
+            try { unit = JSON.parse(fs.readFileSync("in/unit-results/unit.json", "utf8")); } catch {}
+            const checks = [];
+            for (const d of fs.readdirSync("in").filter((d) => d.startsWith("check-results-"))) {
+              const f = path.join("in", d, "summary.tsv");
+              if (!fs.existsSync(f)) continue;
+              for (const l of fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean)) {
+                const [name, status, ok, failed, exit, secs] = l.split("\t");
+                const o = path.join("in", d, name, "output.txt");
+                const fails = fs.existsSync(o) ? fs.readFileSync(o, "utf8").split("\n").filter((x) => /^ *FAIL/.test(x)).map((x) => x.trim().slice(0, 400)) : [];
+                checks.push({ name, status, ok: +ok, failed: +failed, exit: +exit, secs: +secs, fails, dir: d });
+              }
+            }
+            checks.sort((a, b) => a.name.localeCompare(b.name));
+            const bad = checks.filter((c) => c.status !== "pass");
+            const unitOk = unit && unit.tsc === "success" && unit.vitest === "success" && unit.build === "success";
+            const results = { ref, sha, run: process.env.GITHUB_RUN_ID, when: new Date().toISOString(), unit, checks, ok: !!unitOk && bad.length === 0 && checks.length > 0 };
+            fs.writeFileSync("out/results.json", JSON.stringify(results, null, 2));
+            const L = [];
+            L.push(`# Validation of ${ref} at ${sha}: ${results.ok ? "all passed" : "problems found"}`, "");
+            if (unit) {
+              L.push(`- Type check: ${unit.tsc}`, `- Unit tests: ${unit.tests.passed} passed, ${unit.tests.failed} failed, ${unit.tests.skipped} skipped (${unit.vitest})`, `- Builds: ${unit.build}`);
+              for (const t of unit.failedTests) L.push(`  - FAIL ${t}`);
+              for (const t of unit.tscErrors) L.push(`  - ${t}`);
+            } else L.push("- Unit job: no results");
+            L.push(`- Browser checks: ${checks.length - bad.length} of ${checks.length} passed`, "");
+            L.push("| Check | Result | ok | failed | s |", "|---|---|---|---|---|");
+            for (const c of checks) L.push(`| ${c.name} | ${c.status} | ${c.ok} | ${c.failed} | ${c.secs} |`);
+            for (const c of bad) { L.push("", `## ${c.name}`); for (const f of c.fails.slice(0, 15)) L.push(`- ${f}`); if (!c.fails.length) L.push(`- exit code ${c.exit}, see ${c.name}/output.txt`); }
+            fs.writeFileSync("out/summary.md", L.join("\n") + "\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, L.join("\n") + "\n");
+            console.log(L.join("\n"));
+          '
+          # Each check's output and pictures, and the unit results.
+          for d in in/check-results-*; do cp -r "$d"/. out/ 2>/dev/null || true; done
+          cp -r in/unit-results out/unit 2>/dev/null || true
+          rm -f out/summary.tsv out/preview-*.log
+      - name: Push to the validation branch
+        run: |
+          REF="${GITHUB_REF_NAME//\//-}"
+          git clone -q --depth 1 --branch validation "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" site 2>/dev/null || { mkdir site && cd site && git init -q -b validation && cd ..; }
+          rm -rf "site/$REF" && mkdir -p "site/$REF" && cp -r out/. "site/$REF/"
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # One commit holding the latest results of each branch (no history of pictures).
+          git checkout -q --orphan fresh
+          git add -A
+          git commit -q -m "Validation of ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" fresh:validation
+      - name: Fail on problems
+        run: |
+          node -e 'process.exit(require("./out/results.json").ok ? 0 : 1)'

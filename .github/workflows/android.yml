@@ -15,7 +15,8 @@ name: Android app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    # Work branches are built and checked on the emulator too, but only main is published.
+    branches: [main, 'quality/**', 'fix/**', 'feature/**']
     paths:
       - 'src/**'
       - 'public/**'
@@ -36,7 +37,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -153,8 +154,9 @@ jobs:
           path: apk/
           retention-days: 14
 
-      # ---- publish
+      # ---- publish (main only: a work branch never replaces the installer people download)
       - name: Publish on the android release
+        if: github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SITE_REPO: ${{ vars.SITE_REPO || 'neokrex-source/junctionnav' }}
@@ -239,10 +241,13 @@ jobs:
         if: always()
         run: |
           [ -d android-check ] || exit 0
+          # main's report on android-check; a work branch's on android-check-<branch>.
+          BR=android-check
+          [ "$GITHUB_REF" = refs/heads/main ] || BR="android-check-${GITHUB_REF_NAME//\//-}"
           cd android-check
-          git init -q -b android-check
+          git init -q -b "$BR"
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Android check from ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" android-check
+          git commit -q -m "Android check from ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$BR"
