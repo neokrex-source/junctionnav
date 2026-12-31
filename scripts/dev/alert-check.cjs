@@ -227,7 +227,24 @@ const waitSaid = (page, re, ms = 20_000) =>
       const sim = a.sim;
       // What the simulator and the engine are doing, so a failure says why.
       const look = () => ({ s: Math.round(sim.s), len: Math.round(sim.route.line.length), ticking: !!sim.timer, paused: sim.paused, prog: a.engine.progress ? Math.round(a.engine.progress.s) : null, fixAge: a.lastFix ? Date.now() - a.lastFix.time : null });
-      const before = look();
+      // In the demo's tunnels the simulator, like a phone, has no GPS, and the app carries the car
+      // along the road line itself (offset exactly 0). So the drift is watched on a stretch with no
+      // tunnel: the first one ahead long enough for 12 s, else the first from the start.
+      const len = sim.route.line.length;
+      const gaps = [...sim.outages].sort((p, q) => p[0] - q[0]).concat([[len, len]]);
+      const openFrom = (start) => {
+        let at = start;
+        for (const [g0, g1] of gaps) {
+          if (g1 < at) continue;
+          if (g0 - at >= 550) return at + 50;
+          at = Math.max(at, g1 + 30);
+        }
+        return null;
+      };
+      const from = openFrom(sim.s) ?? openFrom(0);
+      sim.paused = false;
+      if (from != null) sim.jumpTo(from);
+      const before = { ...look(), from, gaps: sim.outages.map(([g0, g1]) => [Math.round(g0), Math.round(g1)]) };
       sim.tired = 1;
       sim.factor = 1;
       const out = [];
