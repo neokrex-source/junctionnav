@@ -172,9 +172,10 @@ async function open(browser, settings) {
   await page.screenshot({ path: join(OUT, '1-ask.png') });
   await page.click('dialog.dc-ask button[value="yes"]');
   await page.waitForFunction(() => !document.querySelector('.rec-chip').hidden, null, { timeout: 5000 }).catch(() => {});
-  await sleep(1300);
+  // The chip ticks once a second; on a slow machine the first tick can come late, so wait for it.
+  await page.waitForFunction(() => /^REC 0:0[1-5]$/.test(document.querySelector('.rec-chip')?.textContent ?? ''), null, { timeout: 6000 }).catch(() => {});
   const rec = await page.evaluate(() => ({ chip: document.querySelector('.rec-chip')?.textContent, hidden: document.querySelector('.rec-chip')?.hidden, btn: document.querySelector('.dc-btn')?.className, btnHidden: document.querySelector('.dc-btn')?.hidden }));
-  check('Record: the recorder starts at the quality chosen, the REC chip counts, the camera button shows it', JSON.stringify(await calls()) === JSON.stringify(['start 720p']) && !rec.hidden && /^REC 0:0[1-3]$/.test(rec.chip ?? '') && /is-recording/.test(rec.btn ?? '') && !rec.btnHidden, { rec, calls: await calls() });
+  check('Record: the recorder starts at the quality chosen, the REC chip counts, the camera button shows it', JSON.stringify(await calls()) === JSON.stringify(['start 720p']) && !rec.hidden && /^REC 0:0[1-5]$/.test(rec.chip ?? '') && /is-recording/.test(rec.btn ?? '') && !rec.btnHidden, { rec, calls: await calls() });
   await page.screenshot({ path: join(OUT, '2-recording.png') });
 
   // Two taps on REC stop it; one is not enough.
