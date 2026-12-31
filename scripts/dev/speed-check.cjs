@@ -99,6 +99,8 @@ const state = (page) =>
   /* ---------------------------------------------------------------- the alerts */
   {
     const { ctx, page, errors } = await open(browser, {});
+    // It comes with the first position after the limits are in (a moment on a slow machine).
+    await page.waitForFunction(() => window.__app.engine.progress?.speedo?.limit?.kmh != null, null, { timeout: 15_000 }).catch(() => {});
     let st = await state(page);
     check('the limit shows beside the speed from the start (80 on Jalan Demo)', st.limit === 80 && st.sign === '80', st);
     check('the speed camera is on the map', st.camerasOnMap === 1, st.camerasOnMap);

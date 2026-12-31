@@ -224,6 +224,10 @@ const waitSaid = (page, re, ms = 20_000) =>
     // The simulator's tired driver drifts across the lane.
     const offsets = await page.evaluate(async () => {
       const a = window.__app;
+      // On open road near the start: in the demo's tunnel the simulator, like a phone, has no GPS
+      // fixes, so where the faster driving before left the car must not decide this.
+      a.sim.paused = false;
+      a.sim.jumpTo(30);
       a.sim.tired = 1;
       a.sim.factor = 1;
       const out = [];
