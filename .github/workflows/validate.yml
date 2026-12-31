@@ -104,6 +104,8 @@ jobs:
           cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.64.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          # For the drive camera check's test videos.
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
       - name: Browser checks, part ${{ matrix.part }} of 4
         env:
           OUT: check-results

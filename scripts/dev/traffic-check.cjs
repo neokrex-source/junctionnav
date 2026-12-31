@@ -392,6 +392,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check("driving: icons and edges only for the route's own incidents", routeOnly.icons.join() === 'acc-1,jam-1' && routeOnly.edges.join() === 'acc-1,jam-1', routeOnly);
   const flowWhileDriving = calls.flow;
 
+  // At the start, with the traffic known and no turn close: the summary of the traffic (and the
+  // arrival time) comes first. The car runs there until it is said; on a slow machine the
+  // traffic can come in after the check before the drive is over.
+  await page.evaluate(() => (window.__app.sim.paused = false));
+  await page.waitForFunction(() => (window.__said ?? []).some((t) => /^Traffic on your route adds about/.test(t)), null, { timeout: 30_000 }).catch(() => {});
+  const startSummary = await page.evaluate(() => ({ said: (window.__said ?? []).slice(0, 6), s: Math.round(window.__app.engine.progress?.s ?? -1), predrive: window.__app.predrive, eta: !!window.__app.traffic.eta }));
+  await page.evaluate(() => (window.__app.sim.paused = true));
+  check('voice summary of traffic at the start', startSummary.said.some((t) => /^Traffic on your route adds about 13 minutes\. Arriving at \d\d:\d\d\.$/.test(t)), startSummary);
+
   // Spoken warning: drive up to 1.2 km before the jam.
   await page.evaluate(() => {
     const app = window.__app;
@@ -497,8 +506,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }),
   });
   calls.extraDelay = 0;
+
   const saidAll = await page.evaluate(() => window.__said ?? []);
-  check('voice summary of traffic at the start', saidAll.some((t) => /^Traffic on your route adds about 13 minutes\. Arriving at \d\d:\d\d\.$/.test(t)), saidAll.slice(0, 6));
   const newsSaid = saidAll.some((t) => /^Traffic news on your route: Lorry breaks down on DUKE/.test(t)) || (await sayUntil(/^Traffic news on your route: Lorry breaks down on DUKE/, [3660, 3680, 3700]));
   check('voice reads news about a road on the route', newsSaid, (await page.evaluate(() => window.__said ?? [])).slice(-3));
 

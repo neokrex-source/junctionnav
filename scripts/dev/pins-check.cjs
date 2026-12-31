@@ -253,8 +253,9 @@ function osrmRoute(url) {
   await page.click('dialog.settings [role="tab"][data-tab="map"]');
   const pinsGrp = await page.textContent('dialog.settings .pins-grp');
   check('Settings shows the pins', /1 pin on the map\./.test(pinsGrp ?? ''), pinsGrp);
-  await page.click('dialog.settings .pins-grp button');
-  await page.click('dialog.settings .pins-grp button');
+  // (The group's own button, not its "i" tip.)
+  await page.click('dialog.settings .pins-grp button:not(.tip-btn)');
+  await page.click('dialog.settings .pins-grp button:not(.tip-btn)');
   await sleep(300);
   pins = await stored();
   check('Remove all pins (tapped twice)', pins.length === 0 && (await page.$$('.user-pin')).length === 0, pins.length);

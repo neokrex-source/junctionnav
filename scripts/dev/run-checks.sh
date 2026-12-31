@@ -7,7 +7,8 @@
 #   bash scripts/dev/run-checks.sh                 # every check
 #   bash scripts/dev/run-checks.sh alert tomtom    # some
 #
-# Needs `npm ci` done and Playwright with Chromium (NODE_PATH pointing at it, as in validate.yml).
+# Needs `npm ci` done, Playwright with Chromium (NODE_PATH pointing at it, as in validate.yml), and
+# ffmpeg for the drive camera check's test videos.
 set -u
 cd "$(dirname "$0")/../.."
 OUT=${OUT:-check-results}
@@ -47,6 +48,34 @@ else
   mapfile -t checks < <(ls scripts/dev/*-check.cjs | sed 's#.*/##; s#-check\.cjs$##')
 fi
 needs() { for c in "${checks[@]}"; do [ "$(port_of "$c")" = "$1" ] && return 0; done; return 1; }
+wants() { for c in "${checks[@]}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
+
+# What some checks need besides the app.
+DATA="$OUT/_data"
+mkdir -p "$DATA"
+if { wants align || wants tomtom-map; } && [ ! -f "$DATA/route-align/routes.json" ]; then
+  # Routes drawn apart from the roads, and the real road tiles: the route-align report.
+  mkdir -p "$DATA/route-align"
+  git fetch -q --depth 1 origin route-align && git archive FETCH_HEAD routes.json tiles | tar -x -C "$DATA/route-align" ||
+    echo "could not get the route-align report (branch route-align)"
+fi
+if wants drivecam && [ ! -f "$DATA/drivecam/seg-002.jpg" ]; then
+  # Two 6-second parts of a recording, and a still of each (any picture will do).
+  mkdir -p "$DATA/drivecam"
+  for n in 1 2; do
+    ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=360x640:rate=30" -t 6 -c:v libvpx -b:v 400k -pix_fmt yuv420p "$DATA/drivecam/seg-00$n.webm" &&
+      ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=360x640" -frames:v 1 "$DATA/drivecam/seg-00$n.jpg" ||
+      echo "could not make the drive camera media (needs ffmpeg)"
+  done
+fi
+# The arguments each check takes after the address (most: the folder for its pictures).
+args_of() {
+  case "$1" in
+    align | tomtom-map) echo "$DATA/route-align $OUT/$1" ;;
+    drivecam) echo "$OUT/$1 $DATA/drivecam" ;;
+    *) echo "$OUT/$1" ;;
+  esac
+}
 
 fail=0
 if needs 4184; then serve 4184 dist-check VITE_AUTH_REQUIRED=false || fail=1; fi
@@ -63,7 +92,8 @@ for c in "${checks[@]}"; do
   fi
   mkdir -p "$OUT/$c"
   start=$(date +%s)
-  timeout 900 node "$f" "http://localhost:$(port_of "$c")/" "$OUT/$c" >"$OUT/$c/output.txt" 2>&1
+  # shellcheck disable=SC2046
+  timeout 900 node "$f" "http://localhost:$(port_of "$c")/" $(args_of "$c") >"$OUT/$c/output.txt" 2>&1
   code=$?
   secs=$(($(date +%s) - start))
   fails=$(grep -cE '^ *FAIL' "$OUT/$c/output.txt")

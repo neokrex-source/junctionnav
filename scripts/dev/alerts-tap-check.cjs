@@ -10,8 +10,8 @@
  *    junction view (and follow it as the view comes and goes), clear of the banner, the view and
  *    the alerts; docked beside the map (a turned phone) in the map's top corners; hidden under a
  *    full screen junction view, as before;
- *  - on a small phone with a tall stack the scale bar steps aside (the recenter button shows the
- *    scale too) rather than lie under an alert;
+ *  - the scale bar steps aside (the recenter button shows the scale too) when the alerts reach it,
+ *    and only then, so it never lies under one;
  *  - the recenter button still works there: a tap changes the scale; with the map moved away it
  *    shows Re-centre, and a tap brings the map back to the car;
  *  - a tap on the R&R card's × closes it, a tap on the break chip's × closes it;
@@ -112,6 +112,11 @@ const layout = (page) =>
       guideBottom: Math.round(a.el.guide.getBoundingClientRect().bottom),
       guideRight: Math.round(a.el.guide.getBoundingClientRect().right),
       scaleCrowded: document.querySelector('.app').classList.contains('scale-crowded'),
+      // Where the scale bar is even while it steps aside (hidden, it keeps its place).
+      scaleRaw: (() => {
+        const r = scale?.getBoundingClientRect();
+        return r ? { x: Math.round(r.x), y: Math.round(r.y), b: Math.round(r.bottom), r: Math.round(r.right) } : null;
+      })(),
       ...others,
       H: innerHeight,
       W: innerWidth,
@@ -155,9 +160,13 @@ const tapCenter = async (page, sel) => {
       check(`${c.name}: the alerts are at the bottom, over the arrival panel`, L.inStack && L.cards.every((x) => x.b <= (L.eta?.y ?? L.H) + 1 && (land ? x.x >= L.guideRight - 1 : x.y > L.guideBottom)), { cards: L.cards, eta: L.eta });
       if (land) check(`${c.name}: the recenter button and the scale bar in the map's top corners`, L.top.recenter && L.top.recenter.y <= 20 && L.top.recenter.r >= L.W - 14 && L.top.scale && L.top.scale.y <= 20 && L.top.scale.x >= L.guideRight, { top: L.top, guideRight: L.guideRight });
       else {
-        const scaleOk = c.name === 'small phone' ? !L.top.scale && L.scaleCrowded : L.top.scale && !L.scaleCrowded && Math.abs(L.top.scale.y - (L.guideBottom + 10)) <= 2 && L.top.scale.x <= 14;
-        check(`${c.name}: the recenter button (top right) and the scale bar (top left) under the banner and the junction view`, L.top.recenter && Math.abs(L.top.recenter.y - (L.guideBottom + 10)) <= 2 && L.top.recenter.r >= L.W - 14 && scaleOk, { top: L.top, guideBottom: L.guideBottom, scaleCrowded: L.scaleCrowded });
-        if (c.name === 'small phone') check(`${c.name}: with the junction view and three alerts up, the scale bar steps aside rather than lie under one`, !L.top.scale && L.scaleCrowded, L.top);
+        // The scale bar sits level with the recenter button, or has stepped aside for the alerts.
+        const s = L.scaleRaw;
+        const placed = s && Math.abs(s.y - (L.guideBottom + 10)) <= 2 && s.x <= 14;
+        check(`${c.name}: the recenter button (top right) and the scale bar (top left) under the banner and the junction view`, L.top.recenter && Math.abs(L.top.recenter.y - (L.guideBottom + 10)) <= 2 && L.top.recenter.r >= L.W - 14 && placed && (L.scaleCrowded ? !L.top.scale : !!L.top.scale), { top: L.top, scaleRaw: s, guideBottom: L.guideBottom, scaleCrowded: L.scaleCrowded });
+        // It steps aside exactly when an alert reaches it (how tall the alerts are depends on the fonts).
+        const reached = !!s && L.cards.some((a) => a.x < s.r && s.x < a.x + a.w && a.y < s.b + 6 && s.y < a.b);
+        check(`${c.name}: the scale bar steps aside when the alerts reach it, and only then`, L.scaleCrowded === reached, { reached, crowded: L.scaleCrowded, scale: s, cards: L.cards.map((a) => [a.cls, a.y, a.b]) });
       }
       check(`${c.name}: nothing covers the alerts' buttons (×, Stop here, Find R&R)`, L.tappable.length >= 4 && L.tappable.every((t) => t.ok), L.tappable);
       check(`${c.name}: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)`, L.clashes.length === 0, L.clashes);

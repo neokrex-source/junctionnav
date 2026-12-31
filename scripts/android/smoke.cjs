@@ -353,7 +353,7 @@ const save = () => fs.writeFileSync(path.join(out, 'report.json'), JSON.stringif
     }
     // Traffic news (no key): the feed the Traffic news workflow publishes.
     try {
-      const busy = a.traffic.newsBusy;
+      const busy = !!a.traffic.newsReq;
       const t0 = Date.now();
       await a.traffic.refreshNews(true);
       r.trafficNews = { url: a.traffic.o?.newsUrl?.() ?? null, items: a.traffic.news.length, updated: a.traffic.newsUpdated, busyBefore: busy, ms: Date.now() - t0 };

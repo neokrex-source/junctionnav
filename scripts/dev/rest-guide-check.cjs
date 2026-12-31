@@ -39,7 +39,7 @@ const recordSay = (page) =>
     const orig = a.say.bind(a);
     a.say = (text, ...rest) => {
       const p = a.engine.progress;
-      window.__says.push({ text, before: window.__rr ? Math.round(window.__rr.s - p.s) : null, next: Math.round(p.distToNext) });
+      window.__says.push({ text, before: window.__rr ? Math.round(window.__rr.s - p.s) : null, next: Math.round(p.distToNext), t: Math.round(performance.now()) });
       return orig(text, ...rest);
     };
   });
@@ -107,7 +107,10 @@ const card = (page) =>
       a.sim.paused = false;
       a.sim.jumpTo(window.__rr.s - 2080);
     });
-    const said = await w.page.waitForFunction(() => window.__says.some((x) => /there is an R&R/.test(x.text)), null, { timeout: 40_000, polling: 200 }).then(() => true, () => false);
+    // Until the call is said, or the car is past the last point it may come (1 km before the
+    // R&R): the simulated car covers less road a second on a slow machine.
+    await w.page.waitForFunction(() => window.__says.some((x) => /there is an R&R/.test(x.text)) || window.__app.engine.progress.s > window.__rr.s - 950, null, { timeout: 150_000, polling: 200 }).catch(() => {});
+    const said = await w.page.evaluate(() => window.__says.some((x) => /there is an R&R/.test(x.text)));
     await w.page.evaluate(() => (window.__app.sim.paused = true));
     const says = await w.page.evaluate(() => window.__says.slice());
     const i = says.findIndex((x) => /there is an R&R/.test(x.text));

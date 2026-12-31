@@ -85,7 +85,6 @@ export class TrafficService {
   private altsAt = -Infinity;
   private altsBusy = false;
   private newsAt = -Infinity;
-  private newsBusy = false;
   /** The news download on its way, if any (a refresh asked for meanwhile waits for it). */
   private newsReq: Promise<void> | null = null;
   private browseAt = -Infinity;
@@ -233,7 +232,6 @@ export class TrafficService {
     if (!url) return;
     if (this.newsReq) return this.newsReq;
     if (!force && this.now() - this.newsAt < 60_000) return;
-    this.newsBusy = true;
     this.newsAt = this.now();
     this.newsReq = (async () => {
       try {
@@ -245,7 +243,6 @@ export class TrafficService {
       } catch (err) {
         console.warn('[traffic] news', (err as Error).message);
       } finally {
-        this.newsBusy = false;
         this.newsReq = null;
       }
     })();
