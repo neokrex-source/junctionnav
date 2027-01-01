@@ -16,20 +16,8 @@ on:
   workflow_dispatch:
   push:
     # Work branches are built and checked on the emulator too, but only main is published.
+    # Every push: the 'changes' job below decides whether there is anything to build.
     branches: [main, 'quality/**', 'fix/**', 'feature/**']
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
-      - 'android/**'
-      - 'capacitor.config.json'
-      - '.env.android'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'scripts/android/**'
-      - 'scripts/site/**'
-      - '.github/workflows/android.yml'
   schedule:
     - cron: '17 4 * * 1'
 
@@ -41,7 +29,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Is there anything to check? main requires this workflow's apk check, and a skipped job counts as passed,
+  # so a push that changes none of these paths (only docs, say) skips the rest. See scripts/ci/changed.sh.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: c
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          bash scripts/ci/changed.sh '^(src/|public/|index\.html$|android/|capacitor\.config\.json$|\.env\.android$|package(-lock)?\.json$|vite\.config\.ts$|scripts/android/|scripts/site/|\.github/workflows/android\.yml$)'
+
   apk:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
