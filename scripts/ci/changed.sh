@@ -6,7 +6,9 @@
 # main requires the Validate and Android checks, and a skipped job counts as passed. So a push that
 # changes none of those paths (only docs, say) skips the checks and can still merge; anything else runs them.
 # - Anything but a push (run by hand, on a schedule): run.
-# - A push to main: the files that push changed.
+# - A push to main: the files that push changed, or with SINCE=<tag>, every file changed since the
+#   commit that tag marks (the Android workflow's last published build), so a run cancelled or
+#   skipped in between cannot lose a change.
 # - A push to a work branch: every file the branch changes from main, so a last commit that only
 #   touches docs cannot carry code the checks have not passed.
 # Whenever it cannot tell, it says run.
@@ -24,7 +26,15 @@ say() {
 [ "${GITHUB_EVENT_NAME:-push}" = push ] || say true "started by ${GITHUB_EVENT_NAME}"
 
 if [ "${GITHUB_REF:-}" = refs/heads/main ]; then
-  base="${BEFORE:-}"
+  base=""
+  if [ -n "${SINCE:-}" ]; then
+    git rev-parse -q --verify "refs/tags/$SINCE^{commit}" >/dev/null \
+      || git fetch -q --no-tags --filter=blob:none --depth=1 "$remote" "+refs/tags/$SINCE:refs/tags/$SINCE" 2>/dev/null \
+      || true
+    base=$(git rev-parse -q --verify "refs/tags/$SINCE^{commit}" || true)
+    [ -n "$base" ] || echo "no tag $SINCE: comparing with the push before"
+  fi
+  [ -n "$base" ] || base="${BEFORE:-}"
   { [ -n "$base" ] && [ "$base" != "$zero" ]; } || say true "no earlier commit of main to compare with"
   git cat-file -e "$base^{commit}" 2>/dev/null \
     || git fetch -q --no-tags --filter=blob:none --depth=1 "$remote" "$base" 2>/dev/null \

@@ -24,9 +24,11 @@ on:
 permissions:
   contents: write
 
+# On main a run in progress is never cancelled (it may be publishing): a newer push waits. Only the
+# newest waiting one runs, and it compares with the last published build (below), so nothing is lost.
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # Is there anything to check? main requires this workflow's apk check, and a skipped job counts as passed,
@@ -41,6 +43,8 @@ jobs:
       - id: c
         env:
           BEFORE: ${{ github.event.before }}
+          # On main: everything since the last published build (the release's tag).
+          SINCE: android
         run: |
           bash scripts/ci/changed.sh '^(src/|public/|index\.html$|android/|capacitor\.config\.json$|\.env\.android$|package(-lock)?\.json$|vite\.config\.ts$|scripts/android/|scripts/site/|\.github/workflows/android\.yml$)'
 
