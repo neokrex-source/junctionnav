@@ -1,0 +1,52 @@
+PASS Settings → App → Language lists fourteen languages
+PASS each language in its own name, with the English name beside it
+PASS Test voice speaks Korean with a Korean voice
+PASS saving switches the screens to Korean and keeps the choice
+PASS no page errors in the picker
+PASS a saved language this version does not know falls back to English
+PASS no page errors with an unknown language
+PASS zh: the drive is spoken in the language
+PASS zh: the next turn on the banner is in the language
+PASS zh: spoken with the language's voice
+PASS zh: no page errors
+PASS zh-TW: the drive is spoken in the language
+PASS zh-TW: the next turn on the banner is in the language
+PASS zh-TW: spoken with the language's voice
+PASS zh-TW: no page errors
+PASS ko: the drive is spoken in the language
+PASS ko: the next turn on the banner is in the language
+PASS ko: spoken with the language's voice
+PASS ko: no page errors
+PASS de: the drive is spoken in the language
+PASS de: the next turn on the banner is in the language
+PASS de: spoken with the language's voice
+PASS de: no page errors
+PASS id: the drive is spoken in the language
+PASS id: the next turn on the banner is in the language
+PASS id: spoken with the language's voice
+PASS id: no page errors
+PASS th: the drive is spoken in the language
+PASS th: the next turn on the banner is in the language
+PASS th: spoken with the language's voice
+PASS th: no page errors
+PASS vi: the drive is spoken in the language
+PASS vi: the next turn on the banner is in the language
+PASS vi: spoken with the language's voice
+PASS vi: no page errors
+PASS fil: the drive is spoken in the language
+PASS fil: the next turn on the banner is in the language
+PASS fil: spoken with the language's voice
+PASS fil: no page errors
+PASS km: the drive is spoken in the language
+PASS km: the next turn on the banner is in the language
+PASS km: spoken with the language's voice
+PASS km: no page errors
+PASS lo: the drive is spoken in the language
+PASS lo: the next turn on the banner is in the language
+PASS lo: spoken with the language's voice
+PASS lo: no page errors
+PASS my: the drive is spoken in the language
+PASS my: the next turn on the banner is in the language
+PASS my: spoken with the language's voice
+PASS my: no page errors
+all 51 passed

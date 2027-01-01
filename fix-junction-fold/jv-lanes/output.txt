@@ -1,0 +1,18 @@
+PASS night, the fork (2 of 4 lanes): the lanes to be in are orange, edged in a bright line
+PASS night, the fork (2 of 4 lanes): every other lane bright blue, in contrast
+PASS night, the fork (2 of 4 lanes): the other carriageway (traffic the other way) is left out
+PASS night, exit 114 (1 of 3 lanes): the lanes to be in are edged in a bright line
+PASS night, exit 114 (1 of 3 lanes): every other lane bright blue, in contrast
+PASS night: impulses run along the 3D arrow while it shows
+PASS night: and stop when the junction view closes
+PASS night: no page errors
+PASS day, the fork (2 of 4 lanes): the lanes to be in are orange, edged in a bright line
+PASS day, the fork (2 of 4 lanes): every other lane bright blue, in contrast
+PASS day, the fork (2 of 4 lanes): the other carriageway (traffic the other way) is left out
+PASS day, exit 114 (1 of 3 lanes): the lanes to be in are edged in a bright line
+PASS day, exit 114 (1 of 3 lanes): every other lane bright blue, in contrast
+PASS day: impulses run along the 3D arrow while it shows
+PASS day: and stop when the junction view closes
+PASS day: no page errors
+
+16/16 passed

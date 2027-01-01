@@ -1,0 +1,20 @@
+PASS the panel is compact: under 58 px tall (was about 70)
+PASS its buttons are flat 40 px discs inside it
+PASS time left and arrival time side by side, both large (28 px)
+PASS the time left first, then the clock
+PASS captions under them: the distance, and "arrival"
+PASS with no live traffic the time left is plain (no traffic colour)
+PASS no stop line without a stop
+PASS live traffic and a clear road: the time left in green
+PASS traffic: the time left in the traffic colour (red for a quarter of the time), "+13 min" under it
+PASS a next stop: on a small line below, the two readings unchanged
+PASS no page errors
+PASS 412 px, five buttons, day: a 10 h 45 min trip and the clock both whole, nothing cut off
+PASS 412 px, five buttons, day: still large (at least 19 px, the captions 11 to 12) and compact
+PASS 412 px, five buttons, night: a 10 h 45 min trip and the clock both whole, nothing cut off
+PASS 412 px, five buttons, night: still large (at least 19 px, the captions 11 to 12) and compact
+PASS 360 px, five buttons, day: a 10 h 45 min trip and the clock both whole, nothing cut off
+PASS 360 px, five buttons, day: still large (at least 19 px, the captions 11 to 12) and compact
+PASS 360 px, five buttons, night: a 10 h 45 min trip and the clock both whole, nothing cut off
+PASS 360 px, five buttons, night: still large (at least 19 px, the captions 11 to 12) and compact
+19/19 passed

@@ -1,0 +1,13 @@
+{
+  "tsc": "success",
+  "vitest": "success",
+  "build": "success",
+  "tests": {
+    "passed": 710,
+    "failed": 0,
+    "skipped": 13,
+    "files": 258
+  },
+  "failedTests": [],
+  "tscErrors": []
+}

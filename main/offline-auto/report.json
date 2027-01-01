@@ -1,0 +1,171 @@
+[
+  {
+    "name": "with a fix in Kuala Lumpur the app offers the offline map for Peninsular Malaysia",
+    "ok": true,
+    "detail": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Not nowDownload (5 KB)"
+  },
+  {
+    "name": "the offer gives the size and says what it is for",
+    "ok": true,
+    "detail": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Not nowDownload (5 KB)"
+  },
+  {
+    "name": "the browser offers \"Not now\" (no Wi-Fi wait)",
+    "ok": true,
+    "detail": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Not nowDownload (5 KB)"
+  },
+  {
+    "name": "Download gets it onto the device and the card goes away",
+    "ok": true,
+    "detail": {
+      "installed": [
+        "peninsular-my"
+      ],
+      "hidden": true
+    }
+  },
+  {
+    "name": "with TomTom out of reach and no routing server answering, the route is planned on the phone",
+    "ok": true,
+    "detail": {
+      "provider": "Offline",
+      "km": 7.501113677816198,
+      "name": "Offline"
+    }
+  },
+  {
+    "name": "no routing server was asked for it",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "once it is on the device the app does not offer it again",
+    "ok": true
+  },
+  {
+    "name": "Settings → Offline has both switches, on by default",
+    "ok": true,
+    "detail": {
+      "routes": true,
+      "auto": true,
+      "text": "When TomTom is out of reachiThe offline map for where you are downloads on Wi-Fi in the Android app; on mobile data it asks first. Routes then come from TomTom with live traffic, then from the offline maps, then from OpenStreetMap online. Offline routes have no live traffic.Plan routes with the offline maps on this device, where they cover the tripGet the offline map for where I am by itself"
+    }
+  },
+  {
+    "name": "no page errors (download)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "with a cold GPS the app has no position at first",
+    "ok": true,
+    "detail": {
+      "center": [
+        101.6869,
+        3.139
+      ],
+      "pos": null,
+      "gps": {
+        "lookups": 1,
+        "watches": 0,
+        "open": 0
+      }
+    }
+  },
+  {
+    "name": "it keeps listening and the late fix still brings the offer of Peninsular Malaysia",
+    "ok": true,
+    "detail": {
+      "center": [
+        101.6869,
+        3.139
+      ],
+      "pos": [
+        101.09,
+        4.597
+      ],
+      "puck": [
+        101.09,
+        4.597
+      ],
+      "text": "Offline map for Peninsular Malaysia and SingaporeWith it on your phone, routes are planned on the phone when TomTom can't answer, and the map, directions and search keep working with no signal.Not nowDownload (5 KB)",
+      "gps": {
+        "lookups": 1,
+        "watches": 1,
+        "open": 0
+      }
+    }
+  },
+  {
+    "name": "the late fix moves the dot but not the map, and the listening ends",
+    "ok": true,
+    "detail": {
+      "before": [
+        101.6869,
+        3.139
+      ],
+      "after": [
+        101.6869,
+        3.139
+      ],
+      "puck": [
+        101.09,
+        4.597
+      ],
+      "gps": {
+        "lookups": 1,
+        "watches": 1,
+        "open": 0
+      }
+    }
+  },
+  {
+    "name": "no page errors (cold GPS)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "with no internet at first there is no offer yet",
+    "ok": true,
+    "detail": [
+      477,
+      521,
+      20535
+    ]
+  },
+  {
+    "name": "the app tries the list of maps again by itself and then offers Peninsular Malaysia",
+    "ok": true,
+    "detail": {
+      "asks": [
+        477,
+        521,
+        20535
+      ],
+      "text": "Offline map for Peninsular Malaysia and SingaporeWith it on "
+    }
+  },
+  {
+    "name": "no page errors (no internet yet)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "\"Not now\" closes the card and downloads nothing",
+    "ok": true,
+    "detail": {
+      "hidden": true,
+      "kept": "{\"peninsular-my\":{\"answer\":\"no\",\"at\":1798816959474}}",
+      "jobs": []
+    }
+  },
+  {
+    "name": "after \"Not now\" the app does not ask again at the next start",
+    "ok": true
+  },
+  {
+    "name": "no page errors (not now)",
+    "ok": true,
+    "detail": []
+  }
+]

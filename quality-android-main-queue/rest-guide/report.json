@@ -1,0 +1,261 @@
+[
+  {
+    "name": "the first call waits for the merge onto E35 to be said, then comes in the gap after it",
+    "ok": true,
+    "detail": [
+      {
+        "text": "We’re coming up to the speed limit of 60, sir.",
+        "before": 2068,
+        "next": 623,
+        "t": 4933
+      },
+      {
+        "text": "A little over the limit, sir. It’s 60 here.",
+        "before": 1955,
+        "next": 510,
+        "t": 12379
+      },
+      {
+        "text": "In 400 metres, merge right onto Lebuhraya Demo, sir.",
+        "before": 1841,
+        "next": 397,
+        "t": 21606
+      },
+      {
+        "text": "Merge right onto Lebuhraya Demo",
+        "before": 1537,
+        "next": 92,
+        "t": 40659
+      },
+      {
+        "text": "Easy on the accelerator, sir. The limit is 60.",
+        "before": 1507,
+        "next": 62,
+        "t": 42391
+      },
+      {
+        "text": "In 1.4 kilometres, there is an R&R.",
+        "before": 1448,
+        "next": 883,
+        "t": 46464
+      }
+    ]
+  },
+  {
+    "name": "no page errors (the gap)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "the demo drive’s R&R is found beside E35, on the left, its way in from the left lane",
+    "ok": true,
+    "detail": {
+      "id": "node/902",
+      "name": "R&R Demo Timur",
+      "lngLat": [
+        100.82348477122488,
+        2.9147677252615907
+      ],
+      "s": 5842.924519797311,
+      "side": "left",
+      "off": 72,
+      "facilities": [
+        "toilets"
+      ],
+      "lane": "left"
+    }
+  },
+  {
+    "name": "no card while it is more than 2 km on",
+    "ok": true,
+    "detail": {
+      "shown": false,
+      "name": "",
+      "dist": "",
+      "side": "",
+      "facilities": [],
+      "button": null
+    }
+  },
+  {
+    "name": "within 2 km the card shows its name, the distance and the side",
+    "ok": true,
+    "detail": {
+      "shown": true,
+      "name": "R&R Demo Timur",
+      "dist": "2.0 km",
+      "side": "on the left",
+      "facilities": [
+        "Petrol",
+        "EV charging",
+        "Food",
+        "Toilets"
+      ],
+      "button": "Stop here"
+    }
+  },
+  {
+    "name": "with what it has: petrol, EV charging and food around it, toilets from its tags",
+    "ok": true,
+    "detail": [
+      "Petrol",
+      "EV charging",
+      "Food",
+      "Toilets"
+    ]
+  },
+  {
+    "name": "and the voice says only \"In 2 kilometres, there is an R&R.\", once (no name, side, what it has or lane)",
+    "ok": true,
+    "detail": [
+      "In 2 kilometres, there is an R&R."
+    ]
+  },
+  {
+    "name": "not said a second time before 1 km",
+    "ok": true,
+    "detail": [
+      "In 2 kilometres, there is an R&R."
+    ]
+  },
+  {
+    "name": "about 1 km before, once more: \"In 1 kilometre, there is an R&R.\"",
+    "ok": true,
+    "detail": [
+      "In 2 kilometres, there is an R&R.",
+      "In 900 metres, there is an R&R."
+    ]
+  },
+  {
+    "name": "Stop here makes it the next stop and the route turns off into it",
+    "ok": true,
+    "detail": {
+      "stops": [
+        "R&R Demo Timur"
+      ],
+      "exit": "off ramp",
+      "waypoint": true,
+      "said": [
+        "Stopping at R&R Demo Timur. Take its exit on the left.",
+        "New route ready, sir. In 300 metres, take the right fork toward Kuala Lumpur and Sungai Buloh"
+      ],
+      "card": false
+    }
+  },
+  {
+    "name": "\"Stopping at R&R Demo Timur. Take its exit on the left.\"",
+    "ok": true,
+    "detail": [
+      "Stopping at R&R Demo Timur. Take its exit on the left.",
+      "New route ready, sir. In 300 metres, take the right fork toward Kuala Lumpur and Sungai Buloh"
+    ]
+  },
+  {
+    "name": "the card goes once it is chosen",
+    "ok": true,
+    "detail": {
+      "stops": [
+        "R&R Demo Timur"
+      ],
+      "exit": "off ramp",
+      "waypoint": true,
+      "said": [
+        "Stopping at R&R Demo Timur. Take its exit on the left.",
+        "New route ready, sir. In 300 metres, take the right fork toward Kuala Lumpur and Sungai Buloh"
+      ],
+      "card": false
+    }
+  },
+  {
+    "name": "the junction view comes up at the R&R’s exit, its sign naming it as the way to take",
+    "ok": true,
+    "detail": {
+      "kind": "exit",
+      "taken": true,
+      "arrow": "slight-left"
+    }
+  },
+  {
+    "name": "and the guidance takes the car into it",
+    "ok": true,
+    "detail": [
+      "Stopping at R&R Demo Timur. Take its exit on the left.",
+      "New route ready, sir. In 300 metres, take the right fork toward Kuala Lumpur and Sungai Buloh",
+      "Take the right fork toward Kuala Lumpur and Sungai Buloh",
+      "In 350 metres, take the exit on the left toward R&R Demo Timur, sir.",
+      "We’re coming up to the speed limit of 90, sir."
+    ]
+  },
+  {
+    "name": "the car stops at the R&R and drives on to the destination",
+    "ok": true,
+    "detail": {
+      "view": "nav",
+      "next": "arrive",
+      "card": false
+    }
+  },
+  {
+    "name": "the card does not come back for the R&R it stopped at",
+    "ok": true,
+    "detail": {
+      "view": "nav",
+      "next": "arrive",
+      "card": false
+    }
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "its × puts the card away for the rest of the drive",
+    "ok": true,
+    "detail": {
+      "shown": {
+        "shown": true,
+        "name": "R&R Demo Timur",
+        "dist": "1.9 km",
+        "side": "on the left",
+        "facilities": [
+          "Petrol",
+          "EV charging",
+          "Food",
+          "Toilets"
+        ],
+        "button": "Stop here"
+      },
+      "closed": {
+        "shown": false,
+        "name": "R&R Demo Timur",
+        "dist": "1.9 km",
+        "side": "on the left",
+        "facilities": [
+          "Petrol",
+          "EV charging",
+          "Food",
+          "Toilets"
+        ],
+        "button": "Stop here"
+      }
+    }
+  },
+  {
+    "name": "with the R&R guide off in Settings there is no card",
+    "ok": true,
+    "detail": {
+      "shown": false,
+      "name": "",
+      "dist": "",
+      "side": "",
+      "facilities": [],
+      "button": null
+    }
+  },
+  {
+    "name": "no page errors (closed, off)",
+    "ok": true,
+    "detail": []
+  }
+]

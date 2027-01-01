@@ -1,0 +1,52 @@
+PASS the sign-in screen offers Google and Apple
+PASS cancelling at Apple comes back to the sign-in screen saying so
+PASS the error is taken off the address
+PASS Apple was asked to come back to this page
+PASS signing in with Google signs in with the Google account
+PASS the tokens are taken off the address
+PASS "Keep me signed in" keeps the Google session
+PASS a place card offers Add to my places and Google Maps
+PASS the Google Maps button opens the spot in Google Maps
+PASS the form opens for a new place, named after nothing yet for a bare pin
+PASS Public can be chosen when signed in to the shared places service
+PASS a place needs a name
+PASS Move pin uses the crosshair, with Use this spot
+PASS coming back from the crosshair keeps what was typed
+PASS the form shows the direction of travel there
+PASS the saved place opens as your place, with its note
+PASS the card offers Edit, Share and Google Maps
+PASS the pin it came from is replaced by the place
+PASS the place is kept with the account
+PASS the place is on the shared service as a public place by its owner
+PASS your place is on the map
+PASS search lists your place first
+PASS the online search’s place of the same name nearby is left out
+PASS Search Google Maps is offered under the results
+PASS Google’s own search list is shown for what was typed, near you
+PASS Google’s script is loaded with the key, async, in the app’s language
+PASS Google’s place card, with Open in Google Maps by its id
+PASS Directions plans the route to Google’s spot, named by the app’s own search
+PASS the Google panel is gone
+PASS your places are in the list under an empty search box
+PASS Edit opens the form with the place
+PASS the change reaches the shared service
+PASS a public place is shared by its id
+PASS your place is still there after a reload
+PASS everyone’s public places around are on the map, others’ private ones are not
+PASS tapping someone’s public place opens its card: who added it, its note
+PASS their place can be saved to yours, shared and reported, not edited
+PASS a report reaches the service with the reason
+PASS a shared link opens the public place
+PASS the link is taken off the address once open
+PASS a place link opens the place: Shared with you, its note, Save to my places
+PASS saving it fills the form from the link, private
+PASS it is now one of your places
+PASS a private place is kept on the service for your other devices, without your name on it
+PASS Settings shows your places and where they are kept
+PASS Settings has the Google Maps places key
+PASS Delete asks for a second tap
+PASS the place is deleted
+PASS and deleted on the service
+PASS no errors on the page
+
+50/50 passed

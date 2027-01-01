@@ -1,0 +1,177 @@
+{
+  "results": [
+    {
+      "name": "Offline maps lists the countries by part of Asia (Southeast Asia open where the map is)",
+      "ok": true,
+      "detail": [
+        {
+          "group": "Southeast Asia",
+          "open": true,
+          "rows": [
+            {
+              "id": "peninsular-my",
+              "name": "Peninsular Malaysia and Singapore",
+              "state": "available",
+              "text": "Peninsular Malaysia and Singapore202 KB to download, 206 KB on the deviceDownload"
+            },
+            {
+              "id": "my-borneo",
+              "name": "Sabah, Sarawak and Brunei",
+              "state": "available",
+              "text": "Sabah, Sarawak and Brunei5 KB to download, 10 KB on the deviceDownload"
+            },
+            {
+              "id": "th",
+              "name": "Thailand",
+              "state": "available",
+              "text": "Thailand5 KB to download, 10 KB on the deviceIn the Android app"
+            }
+          ]
+        },
+        {
+          "group": "East Asia",
+          "open": false,
+          "rows": [
+            {
+              "id": "jp-kanto",
+              "name": "Japan: Kanto (Tokyo)",
+              "state": "available",
+              "text": "Japan: Kanto (Tokyo)5 KB to download, 10 KB on the deviceIn the Android app"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a pack on GitHub’s release servers says it downloads in the Android app",
+      "ok": true,
+      "detail": {
+        "id": "th",
+        "name": "Thailand",
+        "state": "available",
+        "text": "Thailand5 KB to download, 10 KB on the deviceIn the Android app"
+      }
+    },
+    {
+      "name": "each country shows its size",
+      "ok": true,
+      "detail": [
+        "Peninsular Malaysia and Singapore202 KB to download, 206 KB on the deviceDownload",
+        "Sabah, Sarawak and Brunei5 KB to download, 10 KB on the deviceDownload",
+        "Thailand5 KB to download, 10 KB on the deviceIn the Android app"
+      ]
+    },
+    {
+      "name": "a second download waits for the first",
+      "ok": true,
+      "detail": {
+        "second": "queued",
+        "first": "downloading"
+      }
+    },
+    {
+      "name": "both are on the device",
+      "ok": true,
+      "detail": {
+        "states": [
+          [
+            "peninsular-my",
+            "installed"
+          ],
+          [
+            "my-borneo",
+            "installed"
+          ],
+          [
+            "th",
+            "available"
+          ],
+          [
+            "jp-kanto",
+            "available"
+          ]
+        ],
+        "status": "On this device: Peninsular Malaysia and Singapore, Sabah, Sarawak and Brunei (216 KB).",
+        "installed": [
+          "my-borneo",
+          "peninsular-my"
+        ]
+      }
+    },
+    {
+      "name": "Settings says which are on the device and how much room they take",
+      "ok": true,
+      "detail": "On this device: Peninsular Malaysia and Singapore, Sabah, Sarawak and Brunei (216 KB)."
+    },
+    {
+      "name": "nothing came from GitHub’s release servers in the browser",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "the list can be searched (kanto: Japan, opened)",
+      "ok": true,
+      "detail": [
+        [
+          "East Asia",
+          true,
+          [
+            "jp-kanto"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "routing offline answers from the pack the trip is in",
+      "ok": true,
+      "detail": {
+        "ready": true,
+        "covers": true,
+        "bangkok": false,
+        "both": false,
+        "route": "Ok"
+      }
+    },
+    {
+      "name": "a trip from Peninsular Malaysia to Sabah is beyond one pack",
+      "ok": true,
+      "detail": {
+        "ready": true,
+        "covers": true,
+        "bangkok": false,
+        "both": false,
+        "route": "Ok"
+      }
+    },
+    {
+      "name": "the offline map draws every pack as one (offline-tiles://)",
+      "ok": true,
+      "detail": {
+        "url": "offline-tiles://{z}/{x}/{y}",
+        "maxzoom": 15
+      }
+    },
+    {
+      "name": "Delete removes one pack and keeps the other",
+      "ok": true,
+      "detail": {
+        "installed": [
+          "peninsular-my"
+        ],
+        "status": "Offline maps for Sabah, Sarawak and Brunei deleted: 10 KB freed. On this device: Peninsular Malaysia and Singapore (206 KB)."
+      }
+    },
+    {
+      "name": "the pack is still there after a reload",
+      "ok": true,
+      "detail": [
+        "peninsular-my"
+      ]
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

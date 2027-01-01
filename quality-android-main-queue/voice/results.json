@@ -1,0 +1,93 @@
+[
+ {
+  "name": "by default the prompts use a female voice",
+  "ok": true,
+  "detail": {
+   "text": "Default voice",
+   "voice": "Google UK English Female",
+   "pitch": 1,
+   "lang": "en-GB"
+  }
+ },
+ {
+  "name": "Settings lists the English voices, marked male or female",
+  "ok": true,
+  "detail": [
+   "Best for the language",
+   "Google UK English Female (female, needs internet)",
+   "Google UK English Male (male, needs internet)",
+   "Google US English (needs internet)"
+  ]
+ },
+ {
+  "name": "Test voice says the sample with the male voice",
+  "ok": true,
+  "detail": {
+   "text": "In 300 metres, keep left for the exit to Kuala Lumpur.",
+   "voice": "Google UK English Male",
+   "pitch": 1,
+   "lang": "en-GB"
+  }
+ },
+ {
+  "name": "in Bahasa Melayu the male voice is Osman",
+  "ok": true,
+  "detail": {
+   "msOpts": [
+    "Best for the language",
+    "Microsoft Yasmin Online (Natural) - Malay (Malaysia) (female, needs internet)",
+    "Microsoft Osman Online (Natural) - Malay (Malaysia) (male, needs internet)"
+   ],
+   "spoken": {
+    "text": "Dalam 300 meter, ikut kiri untuk keluar ke Kuala Lumpur.",
+    "voice": "Microsoft Osman Online (Natural) - Malay (Malaysia)",
+    "pitch": 1,
+    "lang": "ms-MY"
+   }
+  }
+ },
+ {
+  "name": "no male Japanese voice: Settings says so and the usual voice speaks lower",
+  "ok": true,
+  "detail": {
+   "note": "No male voice for this language is known in this browser, so the usual voice speaks a little lower. Pick another voice below and test it.",
+   "spoken": {
+    "text": "300メートル先、左方向です。クアラルンプール方面の出口です。",
+    "voice": null,
+    "pitch": 0.86,
+    "lang": "ja-JP"
+   }
+  }
+ },
+ {
+  "name": "saved: the prompts speak with the male voice",
+  "ok": true,
+  "detail": {
+   "saved": {
+    "g": "male",
+    "id": ""
+   },
+   "spoken": {
+    "text": "Turn left",
+    "voice": "Google UK English Male",
+    "pitch": 1,
+    "lang": "en-GB"
+   }
+  }
+ },
+ {
+  "name": "and still after reopening the app",
+  "ok": true,
+  "detail": {
+   "text": "Again",
+   "voice": "Google UK English Male",
+   "pitch": 1,
+   "lang": "en-GB"
+  }
+ },
+ {
+  "name": "no page errors",
+  "ok": true,
+  "detail": []
+ }
+]

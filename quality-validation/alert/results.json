@@ -1,0 +1,411 @@
+{
+  "results": [
+    {
+      "name": "Settings has Stay alert: a break reminder after 2 hours by default",
+      "ok": true,
+      "detail": [
+        "After 1 hour",
+        "After 1 hour 30 minutes",
+        "After 2 hours (recommended)",
+        "After 2 hours 30 minutes",
+        "After 3 hours",
+        "Off"
+      ]
+    },
+    {
+      "name": "it counts highway driving only by default, or all roads",
+      "ok": true,
+      "detail": {
+        "roads": [
+          "Highways only",
+          "All roads"
+        ],
+        "value": "highway"
+      }
+    },
+    {
+      "name": "talk to keep me awake, with eight topics all on",
+      "ok": true,
+      "detail": [
+        [
+          "jokes",
+          true
+        ],
+        [
+          "riddles",
+          true
+        ],
+        [
+          "malaysia",
+          true
+        ],
+        [
+          "world",
+          true
+        ],
+        [
+          "cars",
+          true
+        ],
+        [
+          "animals",
+          true
+        ],
+        [
+          "lifehacks",
+          true
+        ],
+        [
+          "science",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "the tiredness check is on",
+      "ok": true
+    },
+    {
+      "name": "the speed guide can be switched for highways and other roads",
+      "ok": true
+    },
+    {
+      "name": "the toll voice reminder: 2 km and 600 m by default",
+      "ok": true,
+      "detail": [
+        "About 2 km before, and again at 600 m",
+        "About 1 km before, and just before",
+        "Off"
+      ]
+    },
+    {
+      "name": "the refresh melody on highways: every 15 minutes by default, 10 minutes to an hour, or off",
+      "ok": true,
+      "detail": [
+        "Every 10 minutes",
+        "Every 15 minutes",
+        "Every 20 minutes",
+        "Every 30 minutes",
+        "Every 45 minutes",
+        "Every hour",
+        "Off"
+      ]
+    },
+    {
+      "name": "Alerts tab: each explanation opens from the \"i\" by its title, one at a time, and closes again",
+      "ok": true,
+      "detail": {
+        "tip1": [
+          "The driving clock runs while navigating, on highways only or on all roads as you choose (with highways only, the reminders wait for the highway too). A stop of 5 minutes or more at an R&R, a petrol station, a car park or a restaurant counts as a break, and 15 minutes anywhere else. At your limit (a quarter sooner between midnight and 6 am) the app says it is time for a break and names the next R&R, then reminds you every 15 minutes, more firmly each time."
+        ],
+        "tip2": [
+          "Jokes, riddles and facts at quiet moments once the break is due or you seem tired: 1,000 in English, 200 each in Malay and Japanese (in the other languages it stays quiet for now)."
+        ],
+        "tip3": 0
+      }
+    },
+    {
+      "name": "\"Play it\" plays the melody",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "\"Say one now\" speaks a joke, fact or riddle",
+      "ok": true,
+      "detail": [
+        "This one might make you smile. How do farmers make crop circles? With a pro-tractor.",
+        "Once more: How do farmers make crop circles? With a pro-tractor."
+      ]
+    },
+    {
+      "name": "and says it twice (\"Once more: …\")",
+      "ok": true,
+      "detail": [
+        "This one might make you smile. How do farmers make crop circles? With a pro-tractor.",
+        "Once more: How do farmers make crop circles? With a pro-tractor."
+      ]
+    },
+    {
+      "name": "and in Malay with the app in Malay",
+      "ok": true,
+      "detail": "Tahukah anda? Periksa tekanan tayar ketika tayar masih sejuk, sebelum perjalanan jauh."
+    },
+    {
+      "name": "a riddle is said twice, then its answer twice",
+      "ok": true,
+      "detail": [
+        "Riddle time. Have a think. What is the main ingredient of nasi lemak rice?",
+        "Once more: What is the main ingredient of nasi lemak rice?",
+        "The answer: Rice cooked in coconut milk, often with pandan leaves.",
+        "Once more: Rice cooked in coconut milk, often with pandan leaves."
+      ]
+    },
+    {
+      "name": "no page errors in Settings",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "at the focus limit: a tone and \"You have been driving for 2 hours. Time for a break\"",
+      "ok": true,
+      "detail": {
+        "tones": [
+          "camera"
+        ],
+        "spoken": [
+          "Good evening, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 03:45.",
+          "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "You have been driving for 1 hour 55 minutes, sir. Time for a break of at least 15 minutes. Stop at the next rest area or another safe place."
+        ]
+      }
+    },
+    {
+      "name": "the break chip shows the driving time and Find R&R",
+      "ok": true,
+      "detail": "Time for a break 1 hour 55 minutes Find R&R"
+    },
+    {
+      "name": "the first chat says why, then a joke or riddle",
+      "ok": true,
+      "detail": "I will chat a little to help you stay awake, sir. A quick one for you. What did the Wi-Fi say to the car? I feel a strong connection."
+    },
+    {
+      "name": "then says it again (\"Once more: …\"), so it is not missed",
+      "ok": true,
+      "detail": {
+        "talk": "I will chat a little to help you stay awake, sir. A quick one for you. What did the Wi-Fi say to the car? I feel a strong connection.",
+        "again": "Once more: What did the Wi-Fi say to the car? I feel a strong connection."
+      }
+    },
+    {
+      "name": "guidance cuts in over a joke instead of waiting for it",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "Find R&R opens the rest areas along the route",
+      "ok": true,
+      "detail": {
+        "overlay": "search",
+        "title": "Rest area · Along route"
+      }
+    },
+    {
+      "name": "signs of tiredness: the wake-up tone and \"Stay alert. Your car seems to be wandering in the lane\"",
+      "ok": true,
+      "detail": [
+        "camera",
+        "near",
+        "wake"
+      ]
+    },
+    {
+      "name": "the chip turns red: Signs of tiredness",
+      "ok": true,
+      "detail": {
+        "tones": [
+          "camera",
+          "near",
+          "wake"
+        ],
+        "state": "drowsy",
+        "chip": "Signs of tiredness 2 hours Find R&R"
+      }
+    },
+    {
+      "name": "the simulator’s tired driver drifts across the lane",
+      "ok": true,
+      "detail": {
+        "offsets": [
+          "3.74",
+          "3.50",
+          "3.26",
+          "3.02",
+          "2.59",
+          "2.35",
+          "2.11",
+          "1.87",
+          "2.04",
+          "3.24",
+          "4.44",
+          "5.23",
+          "4.99",
+          "4.75",
+          "4.51",
+          "4.27",
+          "4.03",
+          "3.79",
+          "3.55",
+          "3.31",
+          "3.07",
+          "2.83",
+          "2.59",
+          "2.35"
+        ],
+        "before": {
+          "s": 1816,
+          "len": 7403,
+          "ticking": true,
+          "paused": false,
+          "prog": 1816,
+          "fixAge": 3,
+          "from": 1815.8989342460782,
+          "gaps": [
+            [
+              1261,
+              1736
+            ]
+          ]
+        },
+        "states": [
+          {
+            "s": 1900,
+            "len": 7403,
+            "ticking": true,
+            "paused": false,
+            "prog": 1900,
+            "fixAge": 9
+          },
+          {
+            "s": 1964,
+            "len": 7403,
+            "ticking": true,
+            "paused": false,
+            "prog": 1964,
+            "fixAge": 26
+          },
+          {
+            "s": 2021,
+            "len": 7403,
+            "ticking": true,
+            "paused": false,
+            "prog": 2021,
+            "fixAge": 54
+          },
+          {
+            "s": 2076,
+            "len": 7403,
+            "ticking": true,
+            "paused": false,
+            "prog": 2076,
+            "fixAge": 56
+          }
+        ]
+      }
+    },
+    {
+      "name": "a 15-minute stop is a break: the clock starts again and the chip goes",
+      "ok": true,
+      "detail": {
+        "driven": 0,
+        "chip": true,
+        "toast": "Break taken. Driving time starts again."
+      }
+    },
+    {
+      "name": "no page errors on the drive",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "highways only: on Jalan Demo the clock waits and no break reminder comes",
+      "ok": true,
+      "detail": {
+        "driven": 119.5,
+        "highwayOnly": true,
+        "said": []
+      }
+    },
+    {
+      "name": "and on E1 it counts, and the reminder comes at the limit",
+      "ok": true,
+      "detail": [
+        "Good evening, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 03:45.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+        "In 2 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo, sir.",
+        "You have been driving for 1 hour 55 minutes, sir. Time for a break of at least 15 minutes. Stop at the next rest area or another safe place."
+      ]
+    },
+    {
+      "name": "no page errors (highways only)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "5 minutes stopped at the roadside is not a break",
+      "ok": true,
+      "detail": 50.51493333333333
+    },
+    {
+      "name": "5 minutes at a petrol station is a break: the clock starts again",
+      "ok": true,
+      "detail": {
+        "driven": 0,
+        "toast": "Break taken. Driving time starts again."
+      }
+    },
+    {
+      "name": "no page errors (rest stop)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no melody on a town road",
+      "ok": true,
+      "detail": {
+        "melodies": [],
+        "config": {
+          "focusMin": 0,
+          "talk": "off",
+          "detect": true,
+          "refreshMin": 15,
+          "highwayOnly": true
+        }
+      }
+    },
+    {
+      "name": "on E1 the melody plays once 15 minutes of highway driving are up, and its count starts again",
+      "ok": true,
+      "detail": {
+        "melodies": [
+          0
+        ],
+        "count": 105
+      }
+    },
+    {
+      "name": "no page errors (melody)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "the toll reminder is spoken on the way to the plaza",
+      "ok": true,
+      "detail": [
+        "Plaza Tol Demo in 1.8 kilometres, sir. Please have your Touch n Go card ready."
+      ]
+    },
+    {
+      "name": "speed guide off on highways: still on Jalan Demo (80)",
+      "ok": true,
+      "detail": 80
+    },
+    {
+      "name": "and no sign or warning on E1, even at 125 km/h",
+      "ok": true,
+      "detail": {
+        "limit": null,
+        "sign": true,
+        "tones": [
+          "camera"
+        ],
+        "spoken": []
+      }
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

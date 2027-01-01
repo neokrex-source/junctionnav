@@ -1,0 +1,42 @@
+PASS ask: "Record this drive?" as the drive starts, with the space set aside for 3 hours
+PASS Record: the recorder starts at the quality chosen, the REC chip counts, the camera button shows it
+PASS one tap on REC asks for a second (no stop yet)
+PASS the second tap stops it: the chip goes, the button is back
+PASS not enough space for 3 hours: it does not record, and says how much is needed and free
+PASS the camera button starts it when there is room (no question: the tap is the yes)
+PASS the voice says the turn and how far ("In 500 metres, …"), and never the lanes
+PASS ending the drive stops recording
+PASS Settings: Off / Ask before each drive / Record every drive automatically, and the quality with its 3-hour size
+PASS the recordings: how much of 3 hours is kept, each drive with its length, size and parts
+PASS each drive shows a still from its video (made by the phone), its length over it
+PASS Save to phone asks the recorder to copy it to the phone’s videos
+PASS the replay shows the part’s still until it plays, and a still for each part, the first marked
+PASS each part is made ready by the phone (its index put first) before it plays
+PASS the replay: the first part loads, the track is drawn, the car at its start, 12 s and 0.2 km
+PASS Play: the video runs, the time bar follows, the car moves along the track (east)
+PASS the time bar goes into the second part at the right moment (9 s = 3 s into part 2)
+PASS at the end of a part the next one plays on by itself
+PASS a tap on the track goes to the moment the car was there
+PASS a tap on a part’s still plays from there, and marks it
+PASS the second part was made ready too before it played
+PASS the replay opens on the whole drive, north up and flat, not following
+PASS pinching out zooms the replay map in
+PASS twisting two fingers rotates it
+PASS two fingers up tilts it
+PASS the compass turns it back north (and flat)
+PASS Follow: the map drives along with the car as in navigation: heading up (east), tilted, close, the car low in the middle
+PASS pinching while following keeps following, at the new zoom
+PASS the wheel while following steps the zoom (out, half a step a notch) and keeps following
+PASS twisting while following stops it; the map stays where the fingers put it
+PASS Follow again picks the car up, heading up
+PASS dragging the map stops following
+PASS Follow off by its button: back to the whole drive, north up and flat
+PASS closing the replay leaves the app as it was
+PASS a part that will not play: tried once more, then a note offering the phone’s own player (no next part after the last)
+PASS "Open in video player" hands that part to the phone
+PASS a part that plays again clears the note
+PASS Delete takes two taps, then the drive is gone from the list
+PASS no page errors
+PASS automatically: it records from the start of the drive without asking
+PASS off: no question, no recording, no camera button
+41/41 passed

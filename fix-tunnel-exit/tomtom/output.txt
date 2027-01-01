@@ -1,0 +1,38 @@
+PASS place search comes from TomTom
+PASS petrol nearby comes from TomTom
+PASS routes come from TomTom
+PASS route options: fastest, alternative and toll-free
+PASS route times and traffic come from TomTom's own answer
+PASS the routes say who planned them
+PASS TomTom asked for traffic, lanes and alternatives
+PASS no extra travel-time requests for TomTom routes
+PASS junction views on the TomTom route (fork and exit)
+PASS banner reads the TomTom instruction
+PASS lane advice from TomTom's lanes
+PASS arrival shows the traffic TomTom counted
+PASS toll plazas from TomTom and OpenStreetMap
+PASS toll plazas on the map
+PASS toll chip over the arrival time (name, distance, Touch 'n Go)
+PASS voice: get your Touch n Go card ready before the plaza
+PASS voice: the second plaza on the exit ramp too
+PASS voice: the turn and how far, no lane words
+PASS voice: plaza reminders are not repeated
+PASS map shows 100 m between turns and junctions
+PASS map zooms in to 20 m at the exit
+PASS and back out to 100 m once past it
+PASS when TomTom refuses, OSRM plans the routes
+PASS and the routes say why
+PASS TomTom rests after refusing (routing and traffic not asked again straight away)
+PASS search falls back to Photon while TomTom rests
+PASS OpenStreetMap only: OSRM routes, TomTom not asked
+PASS back to TomTom first
+PASS no page errors
+calls {
+  route: 10,
+  search: 1,
+  nearby: 2,
+  osrm: 6,
+  photon: 1,
+  overpass: 6,
+  tolls: 1
+}

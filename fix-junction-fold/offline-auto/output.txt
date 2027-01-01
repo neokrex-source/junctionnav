@@ -1,0 +1,20 @@
+PASS with a fix in Kuala Lumpur the app offers the offline map for Peninsular Malaysia
+PASS the offer gives the size and says what it is for
+PASS the browser offers "Not now" (no Wi-Fi wait)
+PASS Download gets it onto the device and the card goes away
+PASS with TomTom out of reach and no routing server answering, the route is planned on the phone
+PASS no routing server was asked for it
+PASS once it is on the device the app does not offer it again
+PASS Settings → Offline has both switches, on by default
+PASS no page errors (download)
+PASS with a cold GPS the app has no position at first
+PASS it keeps listening and the late fix still brings the offer of Peninsular Malaysia
+PASS the late fix moves the dot but not the map, and the listening ends
+PASS no page errors (cold GPS)
+PASS with no internet at first there is no offer yet
+PASS the app tries the list of maps again by itself and then offers Peninsular Malaysia
+PASS no page errors (no internet yet)
+PASS "Not now" closes the card and downloads nothing
+PASS after "Not now" the app does not ask again at the next start
+PASS no page errors (not now)
+all 19 passed

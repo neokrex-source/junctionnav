@@ -1,0 +1,753 @@
+{
+ "results": [
+  {
+   "name": "traffic sheet lists the incidents in view",
+   "ok": true,
+   "detail": [
+    "Slow traffic · +8 min",
+    "Accident · +5 min",
+    "Roadworks · +2 min",
+    "Road closed"
+   ]
+  },
+  {
+   "name": "traffic sheet lists the news",
+   "ok": true,
+   "detail": 4
+  },
+  {
+   "name": "LLM Info Trafik updates are marked LLM, name their roads and open the post",
+   "ok": true,
+   "detail": [
+    {
+     "badge": "LLM",
+     "text": "LLM9.30am KLK@E8: Trafik perlahan dari Bukit Tinggi ke Gombak arah Barat",
+     "href": "https://x.com/llminfotrafik/status/1870000000000000001",
+     "meta": "Traffic · LLM Info Trafik · 3 h agoKarak HighwayLPT"
+    }
+   ]
+  },
+  {
+   "name": "traffic layers on the map",
+   "ok": true,
+   "detail": [
+    "traffic-flow",
+    "traffic-lines",
+    "traffic-closed",
+    "traffic-route",
+    "traffic-icons"
+   ]
+  },
+  {
+   "name": "congestion tiles asked for",
+   "ok": true,
+   "detail": {
+    "incidents": 6,
+    "legacy": 0,
+    "route": 13,
+    "flow": 65,
+    "news": 1,
+    "failRouting": false,
+    "extraDelay": 0
+   }
+  },
+  {
+   "name": "TomTom credited on the map",
+   "ok": true,
+   "detail": "© TomTom | © Overture Maps Foundation © OpenStreetMap | OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+  },
+  {
+   "name": "traffic does not upset the map watchdog",
+   "ok": true,
+   "detail": {
+    "rows": [
+     "Slow traffic · +8 min",
+     "Accident · +5 min",
+     "Roadworks · +2 min",
+     "Road closed"
+    ],
+    "news": 4,
+    "llm": [
+     {
+      "badge": "LLM",
+      "text": "LLM9.30am KLK@E8: Trafik perlahan dari Bukit Tinggi ke Gombak arah Barat",
+      "href": "https://x.com/llminfotrafik/status/1870000000000000001",
+      "meta": "Traffic · LLM Info Trafik · 3 h agoKarak HighwayLPT"
+     }
+    ],
+    "layers": [
+     "traffic-flow",
+     "traffic-lines",
+     "traffic-closed",
+     "traffic-route",
+     "traffic-icons"
+    ],
+    "icons": 9,
+    "attribution": "© TomTom | © Overture Maps Foundation © OpenStreetMap | OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+    "tileErrors": 0,
+    "fellBack": false
+   }
+  },
+  {
+   "name": "route cards show traffic",
+   "ok": true,
+   "detail": [
+    {
+     "time": "33 min",
+     "traffic": "+13 min traffic"
+    },
+    {
+     "time": "18 min",
+     "traffic": "+1 min traffic"
+    }
+   ]
+  },
+  {
+   "name": "slow route shows its delay",
+   "ok": true,
+   "detail": {
+    "time": "33 min",
+    "traffic": "+13 min traffic"
+   }
+  },
+  {
+   "name": "route screen: no congestion colours, the route solid",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "see": 1,
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ]
+   }
+  },
+  {
+   "name": "route screen: only the chosen route's incidents",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "see": 1,
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ]
+   }
+  },
+  {
+   "name": "choosing the other route shows its own traffic instead, as planned",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "see": 1,
+    "lines": 0,
+    "icons": [
+     "route:r4:0"
+    ],
+    "edges": [
+     "route:r4:0"
+    ]
+   }
+  },
+  {
+   "name": "tapping the planned traffic shows what it is and where",
+   "ok": true,
+   "detail": "Slow traffic · +5 minJalan Ampang1.0 km"
+  },
+  {
+   "name": "and back on the first route, its own again",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "see": 1,
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ]
+   }
+  },
+  {
+   "name": "the banner shows the time to the next turn under its distance",
+   "ok": true,
+   "detail": {
+    "dist": "6.0 km",
+    "time": "14 min"
+   }
+  },
+  {
+   "name": "the faster route counts down to switching by itself, with Stay beside it",
+   "ok": true,
+   "detail": {
+    "count": 15,
+    "stay": "Stay"
+   }
+  },
+  {
+   "name": "incidents placed on the route",
+   "ok": true,
+   "detail": [
+    [
+     "jam-1",
+     2397,
+     3316
+    ],
+    [
+     "acc-1",
+     4595,
+     4715
+    ]
+   ]
+  },
+  {
+   "name": "traffic chip shows the next incident",
+   "ok": true,
+   "detail": "Slow traffic · in 2.4 km · +8 min"
+  },
+  {
+   "name": "arrival time includes traffic: the delay under the time left, which takes the traffic colour",
+   "ok": true,
+   "detail": "+13 min | +13 min traffic | eta-stat eta-left is-major"
+  },
+  {
+   "name": "news on the route flagged",
+   "ok": true,
+   "detail": [
+    "Lorry breaks down on DUKE, 3km crawl towards Sentul"
+   ]
+  },
+  {
+   "name": "faster route offered, the saving first",
+   "ok": true,
+   "detail": "15 min faster via Jalan Ampang"
+  },
+  {
+   "name": "the route bar under the banner shows the route's traffic as the map does: the jam red, the accident dark red, clear road in the route colour",
+   "ok": true,
+   "detail": {
+    "background": "linear-gradient(90deg, var(--rb-route) 0% 24%, #ef4444 24% 33.201%, var(--rb-route) 33.201% 46.001%, #991b1b 46.001% 47.201%, var(--rb-route) 47.201% 100%)",
+    "marks": [
+     {
+      "kind": "end",
+      "s": 9988.570424636668,
+      "n": 1,
+      "glyph": null,
+      "side": null,
+      "passed": false,
+      "left": "100%"
+     }
+    ],
+    "events": [
+     {
+      "kind": "news",
+      "s": 0,
+      "n": 1,
+      "kinds": [
+       "news"
+      ],
+      "passed": false,
+      "left": "0%"
+     },
+     {
+      "kind": "accident",
+      "s": 4594.838026179055,
+      "n": 1,
+      "kinds": [
+       "accident"
+      ],
+      "passed": false,
+      "left": "46%"
+     }
+    ],
+    "car": "0%",
+    "passed": "0%",
+    "L": 9988.570424636668,
+    "s": 0,
+    "liveToS": 9988.570424636668,
+    "inc": {
+     "jam-1": [
+      2397.30679626735,
+      3316.2744015031326
+     ],
+     "acc-1": [
+      4594.838026179055,
+      4714.703365992403
+     ]
+    },
+    "accImg": "data:image/png;base64,",
+    "newsSvg": true
+   }
+  },
+  {
+   "name": "above the route bar: the accident badge (the map's own) where it is, the news about DUKE beside it, no icon for the jam (its colour shows it)",
+   "ok": true,
+   "detail": {
+    "events": [
+     {
+      "kind": "news",
+      "s": 0,
+      "n": 1,
+      "kinds": [
+       "news"
+      ],
+      "passed": false,
+      "left": "0%"
+     },
+     {
+      "kind": "accident",
+      "s": 4594.838026179055,
+      "n": 1,
+      "kinds": [
+       "accident"
+      ],
+      "passed": false,
+      "left": "46%"
+     }
+    ],
+    "accImg": "data:image/png;base64,",
+    "newsSvg": true
+   }
+  },
+  {
+   "name": "the car's arrow on the route bar is where the car is",
+   "ok": true,
+   "detail": {
+    "car": "0%",
+    "s": 0,
+    "L": 9988.570424636668
+   }
+  },
+  {
+   "name": "faster route bar is slim (at most 5% of the screen)",
+   "ok": true,
+   "detail": {
+    "h": 43,
+    "share": 0.03907766990291262,
+    "vh": 860
+   }
+  },
+  {
+   "name": "Stay keeps this route and ends the countdown",
+   "ok": true,
+   "detail": {
+    "stayed": {
+     "hidden": true,
+     "route": "Lebuhraya Duta-Ulu Kelang",
+     "timer": 0
+    },
+    "routeBefore": "Lebuhraya Duta-Ulu Kelang"
+   }
+  },
+  {
+   "name": "driving: the route line is solid (no congestion colours under it)",
+   "ok": true,
+   "detail": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "incident edge drawn along the route",
+   "ok": true,
+   "detail": 2
+  },
+  {
+   "name": "driving: no congestion colours on the other roads",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ],
+    "all": 4
+   }
+  },
+  {
+   "name": "driving: no incidents off the route (the closure and roadworks nearby are left out)",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ],
+    "all": 4
+   }
+  },
+  {
+   "name": "driving: icons and edges only for the route's own incidents",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ],
+    "all": 4
+   }
+  },
+  {
+   "name": "voice summary of traffic at the start",
+   "ok": true,
+   "detail": {
+    "said": [
+     "",
+     "This is a longer drive. Before you go, check that you have enough fuel, and the car itself: tyres, lights and wipers.",
+     "In 6 kilometres, turn right onto Jalan Tun Razak",
+     "A faster route is available, saving 15 minutes. Switching in 15 seconds unless you stay on this route.",
+     "Traffic on your route adds about 13 minutes. Arriving at 04:14."
+    ],
+    "s": 64,
+    "predrive": 0,
+    "eta": true
+   }
+  },
+  {
+   "name": "spoken warning before the jam",
+   "ok": true,
+   "detail": [
+    "In 6 kilometres, turn right onto Jalan Tun Razak",
+    "A faster route is available, saving 15 minutes. Switching in 15 seconds unless you stay on this route.",
+    "Traffic on your route adds about 13 minutes. Arriving at 04:14.",
+    "Slow traffic ahead, in 1.2 kilometres. About 8 minutes' delay."
+   ]
+  },
+  {
+   "name": "faster route announced",
+   "ok": true,
+   "detail": [
+    "",
+    "This is a longer drive. Before you go, check that you have enough fuel, and the car itself: tyres, lights and wipers.",
+    "In 6 kilometres, turn right onto Jalan Tun Razak",
+    "A faster route is available, saving 15 minutes. Switching in 15 seconds unless you stay on this route.",
+    "Traffic on your route adds about 13 minutes. Arriving at 04:14.",
+    "Slow traffic ahead, in 1.2 kilometres. About 8 minutes' delay."
+   ]
+  },
+  {
+   "name": "no card 700 m before the jam (the chip instead)",
+   "ok": true,
+   "detail": {
+    "shown": false,
+    "title": null,
+    "dist": null,
+    "box": null,
+    "facts": null,
+    "icon": false,
+    "chip": "Slow traffic · in 700 m · +8 min"
+   }
+  },
+  {
+   "name": "card pops up within 500 m of the jam",
+   "ok": true,
+   "detail": {
+    "shown": true,
+    "title": "Slow traffic",
+    "dist": "400 m ahead",
+    "box": {
+     "h": 43,
+     "share": 0.03228155339805825,
+     "vh": 860
+    },
+    "facts": "+8 min",
+    "icon": true,
+    "chip": null
+   }
+  },
+  {
+   "name": "card shows the delay",
+   "ok": true,
+   "detail": "+8 min"
+  },
+  {
+   "name": "card is slim (at most 5% of the screen)",
+   "ok": true,
+   "detail": {
+    "h": 43,
+    "share": 0.03228155339805825,
+    "vh": 860
+   }
+  },
+  {
+   "name": "voice reminder at 500 m",
+   "ok": true,
+   "detail": [
+    "Traffic on your route adds about 13 minutes. Arriving at 04:14.",
+    "Slow traffic ahead, in 1.2 kilometres. About 8 minutes' delay.",
+    "Slow traffic in 400 metres."
+   ]
+  },
+  {
+   "name": "card counts down inside the jam",
+   "ok": true,
+   "detail": {
+    "shown": true,
+    "title": "Slow traffic",
+    "dist": "600 m left",
+    "box": {
+     "h": 43,
+     "share": 0.03033980582524272,
+     "vh": 860
+    },
+    "facts": "+8 min",
+    "icon": true,
+    "chip": null
+   }
+  },
+  {
+   "name": "closing the card brings the chip back",
+   "ok": true,
+   "detail": {
+    "shown": false,
+    "title": "Slow traffic",
+    "dist": "600 m left",
+    "box": null,
+    "facts": "+8 min",
+    "icon": true,
+    "chip": "Slow traffic · here · +8 min"
+   }
+  },
+  {
+   "name": "traffic button has the car traffic jam icon",
+   "ok": true
+  },
+  {
+   "name": "traffic list: route incidents, news on the route, other news",
+   "ok": true,
+   "detail": {
+    "heads": [
+     "On your route",
+     "News about your roads",
+     "Traffic news"
+    ],
+    "rows": [
+     "Slow traffic · +8 min",
+     "Accident · +5 min"
+    ],
+    "eta": "Arrival with traffic 04:06 · +9 min traffic"
+   }
+  },
+  {
+   "name": "traffic list shows arrival with traffic",
+   "ok": true,
+   "detail": "Arrival with traffic 04:06 · +9 min traffic"
+  },
+  {
+   "name": "voice says the traffic is clearing after the jam",
+   "ok": true,
+   "detail": [
+    "Slow traffic ahead, in 1.2 kilometres. About 8 minutes' delay.",
+    "Slow traffic in 400 metres.",
+    "Accident ahead, in 1.1 kilometres. About 5 minutes' delay.",
+    "Traffic is clearing."
+   ]
+  },
+  {
+   "name": "voice gives the new arrival time when traffic changes",
+   "ok": true,
+   "detail": {
+    "said": [
+     "Slow traffic in 400 metres.",
+     "Accident ahead, in 1.1 kilometres. About 5 minutes' delay.",
+     "Traffic is clearing.",
+     "Traffic update: arriving at 04:30, 26 minutes later."
+    ],
+    "state": {
+     "eta": {
+      "travelTime": 2900,
+      "delay": 1680,
+      "fromS": 3559.9999999999914,
+      "at": 1798688510192,
+      "base": 402.25003707016094
+     },
+     "s": 3580.000000000008,
+     "tv": {
+      "arrival": 1798691401880.068,
+      "answered": 1798688510192,
+      "updateAt": 1798688510902
+     },
+     "now": 1798688511610,
+     "tr": {
+      "time": 2890.9780681284915,
+      "delay": 1674.7735015365054,
+      "stopTime": null
+     },
+     "incAt": 1798688491684
+    }
+   }
+  },
+  {
+   "name": "voice reads news about a road on the route",
+   "ok": true,
+   "detail": [
+    "Traffic is clearing.",
+    "Traffic update: arriving at 04:30, 26 minutes later.",
+    "Traffic news on your route: Lorry breaks down on DUKE, 3km crawl towards Sentul."
+   ]
+  },
+  {
+   "name": "driving: no congestion tiles downloaded while the map follows the car",
+   "ok": true,
+   "detail": {
+    "before": 24,
+    "now": 24
+   }
+  },
+  {
+   "name": "after the drive the route screen shows only the chosen route's traffic",
+   "ok": true,
+   "detail": {
+    "flow": "none",
+    "see": 1,
+    "lines": 0,
+    "icons": [
+     "acc-1",
+     "jam-1"
+    ],
+    "edges": [
+     "acc-1",
+     "jam-1"
+    ]
+   }
+  },
+  {
+   "name": "the countdown runs down",
+   "ok": true,
+   "detail": {
+    "count": 9,
+    "left": "0.6"
+   }
+  },
+  {
+   "name": "when the countdown runs out the faster route is taken",
+   "ok": true,
+   "detail": {
+    "before": "Lebuhraya Duta-Ulu Kelang",
+    "after": {
+     "summary": "Jalan Ampang",
+     "toast": "Switched to the faster route.",
+     "faster": false,
+     "said": [
+      "A faster route is available, saving 15 minutes. Switching in 15 seconds unless you stay on this route.",
+      "In 8.2 kilometres, turn right onto Jalan Tun Razak",
+      "Switched to the faster route."
+     ]
+    }
+   }
+  },
+  {
+   "name": "without a travel time, the arrival time counts the incidents ahead",
+   "ok": true,
+   "detail": {
+    "eta": null,
+    "sub": "+13 min | +13 min traffic | eta-stat eta-left is-major",
+    "main": "23min10.0 km+13 min04:05arrival",
+    "base": 625
+   }
+  },
+  {
+   "name": "browsing: congestion colours and the incidents everywhere again",
+   "ok": true,
+   "detail": {
+    "flow": "visible",
+    "see": 0.5,
+    "icons": [
+     "acc-1",
+     "cl-1",
+     "jam-1",
+     "rw-1"
+    ]
+   }
+  },
+  {
+   "name": "tapping an incident shows what it is",
+   "ok": true,
+   "detail": "Road closedClosedJalan Raja Laut to Jalan Kuching800 m"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED"
+   ]
+  }
+ ],
+ "calls": {
+  "incidents": 6,
+  "legacy": 0,
+  "route": 13,
+  "flow": 65,
+  "news": 1,
+  "failRouting": false,
+  "extraDelay": 0
+ },
+ "errors": [
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED"
+ ]
+}

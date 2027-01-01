@@ -1,0 +1,431 @@
+{
+ "results": [
+  {
+   "name": "places download by themselves on first start",
+   "ok": true,
+   "detail": {
+    "st": {
+     "center": [
+      101.6869,
+      3.139
+     ],
+     "radiusKm": 100,
+     "updatedAt": 1798775652145,
+     "built": "2027-01-01T03:54:01.971Z",
+     "sources": {
+      "overture": "test",
+      "osm": "test"
+     },
+     "count": 172,
+     "cells": 1,
+     "bytes": 16146,
+     "area": "Kuala Lumpur"
+    },
+    "manifest": 1,
+    "cells": [
+     "cells/406_12.json?h=7a6d5b4d94e6",
+     "cells/406_12.json?h=abcdef123456"
+    ]
+   }
+  },
+  {
+   "name": "the area is named after its town",
+   "ok": true,
+   "detail": "Kuala Lumpur"
+  },
+  {
+   "name": "only the cells within reach are downloaded",
+   "ok": true,
+   "detail": [
+    "cells/406_12.json?h=7a6d5b4d94e6",
+    "cells/406_12.json?h=abcdef123456"
+   ]
+  },
+  {
+   "name": "places on the map with their kinds",
+   "ok": true,
+   "detail": {
+    "n": 11,
+    "groups": [
+     "cafe",
+     "food",
+     "grocery",
+     "health",
+     "shop"
+    ],
+    "poi": "none",
+    "attribution": "© TomTom | © Overture Maps Foundation © OpenStreetMap | OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+   }
+  },
+  {
+   "name": "the base map's own points of interest step aside where the places cover",
+   "ok": true,
+   "detail": "none"
+  },
+  {
+   "name": "the map credits Overture Maps",
+   "ok": true,
+   "detail": "© TomTom | © Overture Maps Foundation © OpenStreetMap | OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+  },
+  {
+   "name": "tapping a place opens its card",
+   "ok": true,
+   "detail": {
+    "title": "Kopi Kenangan",
+    "sub": "Cafe · 70 m",
+    "details": "Mo-Su 08:00-22:00Lot G-12, Ampang Park, 50450 Kuala Lumpur+60 3-2181 0000kopikenangan.com.myFrom Overture Maps and OpenStreetMap",
+    "icon": true,
+    "tel": "tel:+60321810000"
+   }
+  },
+  {
+   "name": "with opening hours, address, phone and website from both sources",
+   "ok": true,
+   "detail": {
+    "title": "Kopi Kenangan",
+    "sub": "Cafe · 70 m",
+    "details": "Mo-Su 08:00-22:00Lot G-12, Ampang Park, 50450 Kuala Lumpur+60 3-2181 0000kopikenangan.com.myFrom Overture Maps and OpenStreetMap",
+    "icon": true,
+    "tel": "tel:+60321810000"
+   }
+  },
+  {
+   "name": "search finds the places around you along with the online results",
+   "ok": true,
+   "detail": [
+    "Kopi Kenangan",
+    "Menara Kuala Lumpur (Photon)"
+   ]
+  },
+  {
+   "name": "coordinates typed into search",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "3.13900, 101.68690",
+     "sub": "Coordinates · 3°08'20.4\"N 101°41'12.8\"E"
+    }
+   ]
+  },
+  {
+   "name": "picking them opens the point, with what is there",
+   "ok": true,
+   "detail": {
+    "title": "3.13900, 101.68690",
+    "sub": "Coordinates · near Butik Ujian 85 · 10 m",
+    "at": [
+     101.6869,
+     3.139
+    ]
+   }
+  },
+  {
+   "name": "degrees, minutes and seconds as Google Maps writes them",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "3.13900, 101.68689",
+     "sub": "Coordinates · 3°08'20.4\"N 101°41'12.8\"E"
+    }
+   ]
+  },
+  {
+   "name": "with the hemisphere letters in front",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "3.13900, 101.68690",
+     "sub": "Coordinates · 3°08'20.4\"N 101°41'12.8\"E"
+    }
+   ]
+  },
+  {
+   "name": "a Google Maps link to a place: the place's own position",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "Suria KLCC",
+     "sub": "From the Google Maps link · 3.15780, 101.71230"
+    }
+   ]
+  },
+  {
+   "name": "a link to a map view",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "3.15280, 101.70370",
+     "sub": "From the Google Maps link · the map it showed"
+    }
+   ]
+  },
+  {
+   "name": "a short link on the website: a note on what to do instead",
+   "ok": true,
+   "detail": [
+    {
+     "note": true,
+     "tag": "",
+     "name": "Short links open in the Android app",
+     "sub": "A web page cannot follow a maps.app.goo.gl link. Open it in Google Maps, then paste the long link from the address bar, or the coordinates."
+    }
+   ]
+  },
+  {
+   "name": "a full plus code",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "6PM35P56+4W",
+     "sub": "Plus code · 3.15781, 101.71231"
+    }
+   ]
+  },
+  {
+   "name": "a short plus code with its town",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "5P56+4W Kuala Lumpur",
+     "sub": "Plus code · 3.15781, 101.71231"
+    }
+   ]
+  },
+  {
+   "name": "an address the services do not know: the area it is in, marked approximate",
+   "ok": true,
+   "detail": {
+    "r": [
+     {
+      "note": false,
+      "tag": "Approx.",
+      "name": "Taman Ujian (Photon)",
+      "sub": "Approximate (Taman Ujian, 50450 Kuala Lumpur) · Kuala Lumpur"
+     },
+     {
+      "note": false,
+      "tag": "Approx.",
+      "name": "Postcode 50450 Kuala Lumpur",
+      "sub": "Approximate · the middle of 170 places with this postcode"
+     }
+    ],
+    "asked": [
+     "12, Jalan Tiada, Taman Ujian, 50450 Kuala Lumpur",
+     "Jalan Tiada, Taman Ujian, 50450 Kuala Lumpur",
+     "Taman Ujian, 50450 Kuala Lumpur"
+    ]
+   }
+  },
+  {
+   "name": "and where the places around you say its postcode is",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "Approx.",
+     "name": "Taman Ujian (Photon)",
+     "sub": "Approximate (Taman Ujian, 50450 Kuala Lumpur) · Kuala Lumpur"
+    },
+    {
+     "note": false,
+     "tag": "Approx.",
+     "name": "Postcode 50450 Kuala Lumpur",
+     "sub": "Approximate · the middle of 170 places with this postcode"
+    }
+   ]
+  },
+  {
+   "name": "a street the places around you know: its middle",
+   "ok": true,
+   "detail": [
+    {
+     "note": false,
+     "tag": "",
+     "name": "Menara Kuala Lumpur (Photon)",
+     "sub": "Kuala Lumpur"
+    },
+    {
+     "note": false,
+     "tag": "Approx.",
+     "name": "Jalan Ujian, Kuala Lumpur",
+     "sub": "Approximate · the middle of 169 places on this street"
+    }
+   ]
+  },
+  {
+   "name": "petrol nearby includes the places around you",
+   "ok": true,
+   "detail": {
+    "fuel": [
+     "Petronas Jalan Tun Razak"
+    ],
+    "overpass": 2
+   }
+  },
+  {
+   "name": "an update downloads only what changed (nothing here)",
+   "ok": true,
+   "detail": {
+    "cells": 0,
+    "manifest": 2
+   }
+  },
+  {
+   "name": "Settings is in tabs, one section at a time, Save always in reach",
+   "ok": true,
+   "detail": [
+    {
+     "t": "map",
+     "shown": [
+      "set-panel-map"
+     ],
+     "selected": "map",
+     "fits": true,
+     "items": 3
+    },
+    {
+     "t": "voice",
+     "shown": [
+      "set-panel-voice"
+     ],
+     "selected": "voice",
+     "fits": true,
+     "items": 2
+    },
+    {
+     "t": "guidance",
+     "shown": [
+      "set-panel-guidance"
+     ],
+     "selected": "guidance",
+     "fits": true,
+     "items": 7
+    },
+    {
+     "t": "alerts",
+     "shown": [
+      "set-panel-alerts"
+     ],
+     "selected": "alerts",
+     "fits": true,
+     "items": 6
+    },
+    {
+     "t": "camera",
+     "shown": [
+      "set-panel-camera"
+     ],
+     "selected": "camera",
+     "fits": true,
+     "items": 1
+    },
+    {
+     "t": "traffic",
+     "shown": [
+      "set-panel-traffic"
+     ],
+     "selected": "traffic",
+     "fits": true,
+     "items": 2
+    },
+    {
+     "t": "places",
+     "shown": [
+      "set-panel-places"
+     ],
+     "selected": "places",
+     "fits": true,
+     "items": 4
+    },
+    {
+     "t": "offline",
+     "shown": [
+      "set-panel-offline"
+     ],
+     "selected": "offline",
+     "fits": true,
+     "items": 3
+    },
+    {
+     "t": "app",
+     "shown": [
+      "set-panel-app"
+     ],
+     "selected": "app",
+     "fits": true,
+     "items": 4
+    }
+   ]
+  },
+  {
+   "name": "arrow keys move between the tabs",
+   "ok": true,
+   "detail": "guidance|guidance"
+  },
+  {
+   "name": "Settings opens on the tab you were on",
+   "ok": true,
+   "detail": "guidance"
+  },
+  {
+   "name": "Settings shows the places on the device and the schedule",
+   "ok": true,
+   "detail": {
+    "status": "172 places within 100 km of Kuala Lumpur · updated today (data of Jan 1) · 16 KB",
+    "every": "monthly",
+    "radius": "100",
+    "wifi": true
+   }
+  },
+  {
+   "name": "Update now brings just the changed cell",
+   "ok": true,
+   "detail": {
+    "got": [
+     "cells/406_12.json?h=abcdef123456"
+    ],
+    "after": {
+     "count": 173,
+     "status": "173 places within 100 km of Kuala Lumpur · updated today (data of Jan 1) · 16 KB"
+    }
+   }
+  },
+  {
+   "name": "places can be taken off the map (the base map points come back)",
+   "ok": true,
+   "detail": {
+    "n": 0,
+    "poi": "visible",
+    "saved": false
+   }
+  },
+  {
+   "name": "places can be removed",
+   "ok": true,
+   "detail": {
+    "state": null,
+    "available": false
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "errors": []
+}

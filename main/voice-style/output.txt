@@ -1,0 +1,45 @@
+PASS Speaking style: polite assistant (default) or short and plain
+PASS Call me: sir (default), ma’am, my first name, nothing
+PASS Voices from: the phone (default), Google natural voices or Google Gemini voices
+PASS the pre-trip reminder is on by default
+PASS Settings → Guidance → Elevation: the height strip and the hills, both on by default
+PASS Google voices list Google’s voices for the language and gender, the most natural first
+PASS Test voice speaks with Google’s voice and says which one
+PASS Call me is not used in the plain style
+PASS no page errors in Settings
+PASS greets the driver: "Good morning, sir. Heading to …"
+PASS over 30 minutes: reminds to check the Touch n Go balance, fuel and the car
+PASS in order: the greeting with the trip time, the check, then the first instruction
+PASS the "Before you go" card lists the Touch n Go balance, fuel, tyres, lights and wipers
+PASS the card goes once the car is on its way
+PASS the height strip shows on the junction view, and goes with Elevation off
+PASS with hills off the 3D view gets no ground heights
+PASS while the check is said, the drive waits (simulator held) and the card offers Start now
+PASS when it has been said to the end, navigation starts with the first instruction
+PASS other prompts wait until it is over (nothing cuts in)
+PASS Start now ends the check at once (the voice stops) and guidance starts
+PASS a 20-minute drive: no check before setting off
+PASS a heads-up before the destination: "Your destination is … ahead, sir."
+PASS "We have arrived, sir." at the destination itself, not 300 m before
+PASS guidance ends after arriving
+PASS no page errors on the drive
+PASS with Google’s voice, the greeting and first instruction come from Google
+PASS and the phone’s voice stays quiet
+PASS the next turn’s "now" prompt is fetched ahead of time
+PASS a prompt heard before plays from the phone without asking Google again
+PASS Google’s voice refused: the phone’s voice says it
+PASS and a notice says what to turn on
+PASS after that, the phone speaks at once
+PASS no page errors with Google’s voice
+PASS Gemini voices: their own rows, the women’s voices with Sulafat (warm) first, and a key field kept hidden
+PASS without a key it says to paste one; its "i" says where to get one and that it is not the Maps voice itself
+PASS a man’s voice: Charon (informative) first
+PASS Test voice asks Gemini 3.8 Flash-Lite TTS with the key typed (in a header), the voice and the style note, and says which voice spoke
+PASS no page errors (Gemini settings)
+PASS with the Gemini voice, the greeting and first instruction come from Gemini, in Sulafat’s voice
+PASS and the phone’s voice stays quiet
+PASS a prompt heard before plays from the phone without asking Gemini again
+PASS the Gemini key refused: the phone’s voice says it, and a notice says so
+PASS no page errors with the Gemini voice
+
+43/43 passed

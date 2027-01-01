@@ -1,0 +1,396 @@
+[
+  {
+    "name": "the panel is compact: under 58 px tall (was about 70)",
+    "ok": true,
+    "detail": 57.390625
+  },
+  {
+    "name": "its buttons are flat 40 px discs inside it",
+    "ok": true,
+    "detail": [
+      [
+        40,
+        40,
+        true
+      ],
+      [
+        40,
+        40,
+        true
+      ],
+      [
+        40,
+        40,
+        true
+      ],
+      [
+        40,
+        40,
+        true
+      ]
+    ]
+  },
+  {
+    "name": "time left and arrival time side by side, both large (28 px)",
+    "ok": true,
+    "detail": [
+      {
+        "text": "25min",
+        "size": 28,
+        "cut": false,
+        "box": [
+          26,
+          74.4,
+          798.6,
+          826.6
+        ],
+        "color": "rgb(17, 20, 24)"
+      },
+      {
+        "text": "04:05",
+        "size": 28,
+        "cut": false,
+        "box": [
+          97.4,
+          157.8,
+          798.6,
+          826.6
+        ],
+        "color": "rgb(17, 20, 24)"
+      }
+    ]
+  },
+  {
+    "name": "the time left first, then the clock",
+    "ok": true,
+    "detail": [
+      "25min",
+      "04:05"
+    ]
+  },
+  {
+    "name": "captions under them: the distance, and \"arrival\"",
+    "ok": true,
+    "detail": [
+      {
+        "text": "18 km",
+        "cut": false
+      },
+      {
+        "text": "arrival",
+        "cut": false
+      }
+    ]
+  },
+  {
+    "name": "with no live traffic the time left is plain (no traffic colour)",
+    "ok": true,
+    "detail": {
+      "level": "is-none",
+      "colors": [
+        "rgb(17, 20, 24)",
+        "rgb(17, 20, 24)"
+      ]
+    }
+  },
+  {
+    "name": "no stop line without a stop",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "name": "live traffic and a clear road: the time left in green",
+    "ok": true,
+    "detail": {
+      "level": "is-clear",
+      "color": "rgb(21, 128, 61)"
+    }
+  },
+  {
+    "name": "traffic: the time left in the traffic colour (red for a quarter of the time), \"+13 min\" under it",
+    "ok": true,
+    "detail": {
+      "level": "is-major",
+      "delay": "+13 min",
+      "caps": [
+        {
+          "text": "7.4 km+13 min",
+          "cut": false
+        },
+        {
+          "text": "arrival",
+          "cut": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "a next stop: on a small line below, the two readings unchanged",
+    "ok": true,
+    "detail": {
+      "sub": "Stop 1: 04:05 · 18 km",
+      "height": 73.578125,
+      "vals": [
+        "1h35min",
+        "05:15"
+      ]
+    }
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "412 px, five buttons, day: a 10 h 45 min trip and the clock both whole, nothing cut off",
+    "ok": true,
+    "detail": {
+      "vals": [
+        {
+          "text": "10h45min",
+          "size": 21,
+          "cut": false,
+          "box": [
+            26,
+            72.1,
+            805.4,
+            826.4
+          ],
+          "color": "rgb(180, 83, 9)"
+        },
+        {
+          "text": "14:25",
+          "size": 21,
+          "cut": false,
+          "box": [
+            85.1,
+            127.1,
+            805.4,
+            826.4
+          ],
+          "color": "rgb(17, 20, 24)"
+        }
+      ],
+      "visible": [
+        "10h45",
+        "14:25"
+      ],
+      "caps": [
+        {
+          "text": "812 km+35 min",
+          "cut": false
+        },
+        {
+          "text": "arrival",
+          "cut": false
+        }
+      ],
+      "btns": [
+        170,
+        394,
+        804,
+        844
+      ]
+    }
+  },
+  {
+    "name": "412 px, five buttons, day: still large (at least 19 px, the captions 11 to 12) and compact",
+    "ok": true,
+    "detail": {
+      "sizes": [
+        21,
+        21
+      ],
+      "height": 52
+    }
+  },
+  {
+    "name": "412 px, five buttons, night: a 10 h 45 min trip and the clock both whole, nothing cut off",
+    "ok": true,
+    "detail": {
+      "vals": [
+        {
+          "text": "10h45min",
+          "size": 21,
+          "cut": false,
+          "box": [
+            26,
+            72.1,
+            805.4,
+            826.4
+          ],
+          "color": "rgb(250, 204, 21)"
+        },
+        {
+          "text": "14:25",
+          "size": 21,
+          "cut": false,
+          "box": [
+            85.1,
+            127.1,
+            805.4,
+            826.4
+          ],
+          "color": "rgb(243, 245, 242)"
+        }
+      ],
+      "visible": [
+        "10h45",
+        "14:25"
+      ],
+      "caps": [
+        {
+          "text": "812 km+35 min",
+          "cut": false
+        },
+        {
+          "text": "arrival",
+          "cut": false
+        }
+      ],
+      "btns": [
+        170,
+        394,
+        804,
+        844
+      ]
+    }
+  },
+  {
+    "name": "412 px, five buttons, night: still large (at least 19 px, the captions 11 to 12) and compact",
+    "ok": true,
+    "detail": {
+      "sizes": [
+        21,
+        21
+      ],
+      "height": 52
+    }
+  },
+  {
+    "name": "360 px, five buttons, day: a 10 h 45 min trip and the clock both whole, nothing cut off",
+    "ok": true,
+    "detail": {
+      "vals": [
+        {
+          "text": "10h45min",
+          "size": 19,
+          "cut": false,
+          "box": [
+            26,
+            69,
+            807.4,
+            826.4
+          ],
+          "color": "rgb(180, 83, 9)"
+        },
+        {
+          "text": "14:25",
+          "size": 19,
+          "cut": false,
+          "box": [
+            80,
+            119,
+            807.4,
+            826.4
+          ],
+          "color": "rgb(17, 20, 24)"
+        }
+      ],
+      "visible": [
+        "10h45",
+        "14:25"
+      ],
+      "caps": [
+        {
+          "text": "812 km+35 min",
+          "cut": false
+        },
+        {
+          "text": "arrival",
+          "cut": false
+        }
+      ],
+      "btns": [
+        136,
+        342,
+        806,
+        844
+      ]
+    }
+  },
+  {
+    "name": "360 px, five buttons, day: still large (at least 19 px, the captions 11 to 12) and compact",
+    "ok": true,
+    "detail": {
+      "sizes": [
+        19,
+        19
+      ],
+      "height": 50
+    }
+  },
+  {
+    "name": "360 px, five buttons, night: a 10 h 45 min trip and the clock both whole, nothing cut off",
+    "ok": true,
+    "detail": {
+      "vals": [
+        {
+          "text": "10h45min",
+          "size": 19,
+          "cut": false,
+          "box": [
+            26,
+            69,
+            807.4,
+            826.4
+          ],
+          "color": "rgb(250, 204, 21)"
+        },
+        {
+          "text": "14:25",
+          "size": 19,
+          "cut": false,
+          "box": [
+            80,
+            119,
+            807.4,
+            826.4
+          ],
+          "color": "rgb(243, 245, 242)"
+        }
+      ],
+      "visible": [
+        "10h45",
+        "14:25"
+      ],
+      "caps": [
+        {
+          "text": "812 km+35 min",
+          "cut": false
+        },
+        {
+          "text": "arrival",
+          "cut": false
+        }
+      ],
+      "btns": [
+        136,
+        342,
+        806,
+        844
+      ]
+    }
+  },
+  {
+    "name": "360 px, five buttons, night: still large (at least 19 px, the captions 11 to 12) and compact",
+    "ok": true,
+    "detail": {
+      "sizes": [
+        19,
+        19
+      ],
+      "height": 50
+    }
+  }
+]

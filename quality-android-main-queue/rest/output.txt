@@ -1,0 +1,26 @@
+PASS standing at a petrol station: a rest stop, with a card naming it
+PASS said once: "Filling up, sir? Take your time. I’ll carry on when we set off again."
+PASS no new route asked for while pulling in and standing
+PASS the rest card’s × puts it away; the rest stop goes on (nothing said, no new route)
+PASS a long stop with GPS wandering: still resting, nothing more said, still no new route
+PASS anything about the road waits while the car stands
+PASS driving off: the card goes and the rest stop ends
+PASS "Welcome back, sir." with the next instruction, once
+PASS leaving the route at speed still gets a new route
+PASS a second stop: resting again
+PASS Resume now ends it at once and asks for the way back from off the route
+PASS and no new rest stop starts there for a while
+PASS the way back after Resume now starts "Welcome back, sir." with its first turn
+PASS a new route starting with the same turn as one a moment ago is said once
+PASS the toll plaza chip has a ×: closed until the next plaza
+PASS the speed camera chip has a ×: closed until the next camera
+PASS the break chip has a ×: closed until the break, but signs of tiredness still show
+PASS the traffic chip has a × (not opening the list): closed until the next incident
+PASS the tunnel card has a ×: closed for that tunnel
+PASS the close-up comes at the junction (20 m)
+PASS there the route covers 80% of the road it is on (as the map draws that road)
+PASS the route’s middle line is most of that, inside its outline
+PASS the car icon is as usual at the usual scale and a little bigger in close
+PASS no page errors
+
+24/24 passed

@@ -1,0 +1,24 @@
+PASS the map comes from TomTom (TomTom first, key works)
+PASS the classic map service answered first
+PASS roads in three tiers, bridges, buildings, water and land use are drawn from TomTom tiles
+PASS points of interest show with the app’s icons
+PASS a pin finds the road directions on the TomTom map
+PASS a TomTom route on the TomTom map is left as TomTom drew it
+PASS no page errors
+PASS next time the app opens straight on the TomTom map
+PASS night: still TomTom, in the night colours
+PASS a key set up for Orbis only gets the Orbis map
+PASS no page errors (Orbis)
+PASS when TomTom cannot route, the OSRM route is lined up with the TomTom map
+PASS no page errors (OSRM on TomTom)
+PASS a refused key: the map comes from OpenStreetMap
+PASS and TomTom routes are lined up with the OpenStreetMap map
+PASS no page errors (refused)
+PASS tiles refused while drawing: over to the OpenStreetMap map, with a note
+PASS no page errors (refused while drawing)
+PASS tiles not in the expected layout: the OpenStreetMap map
+PASS no page errors (layout)
+PASS OpenStreetMap only: the map is OpenStreetMap and TomTom is not asked
+PASS no page errors (OpenStreetMap only)
+
+22/22 passed

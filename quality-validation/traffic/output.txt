@@ -1,0 +1,64 @@
+PASS traffic sheet lists the incidents in view
+PASS traffic sheet lists the news
+PASS LLM Info Trafik updates are marked LLM, name their roads and open the post
+PASS traffic layers on the map
+PASS congestion tiles asked for
+PASS TomTom credited on the map
+PASS traffic does not upset the map watchdog
+PASS route cards show traffic
+PASS slow route shows its delay
+PASS route screen: no congestion colours, the route solid
+PASS route screen: only the chosen route's incidents
+PASS choosing the other route shows its own traffic instead, as planned
+PASS tapping the planned traffic shows what it is and where
+PASS and back on the first route, its own again
+PASS the banner shows the time to the next turn under its distance
+PASS the faster route counts down to switching by itself, with Stay beside it
+PASS incidents placed on the route
+PASS traffic chip shows the next incident
+PASS arrival time includes traffic: the delay under the time left, which takes the traffic colour
+PASS news on the route flagged
+PASS faster route offered, the saving first
+PASS the route bar under the banner shows the route's traffic as the map does: the jam red, the accident dark red, clear road in the route colour
+PASS above the route bar: the accident badge (the map's own) where it is, the news about DUKE beside it, no icon for the jam (its colour shows it)
+PASS the car's arrow on the route bar is where the car is
+PASS faster route bar is slim (at most 5% of the screen)
+PASS Stay keeps this route and ends the countdown
+PASS driving: the route line is solid (no congestion colours under it)
+PASS incident edge drawn along the route
+PASS driving: no congestion colours on the other roads
+PASS driving: no incidents off the route (the closure and roadworks nearby are left out)
+PASS driving: icons and edges only for the route's own incidents
+PASS voice summary of traffic at the start
+PASS spoken warning before the jam
+PASS faster route announced
+PASS no card 700 m before the jam (the chip instead)
+PASS card pops up within 500 m of the jam
+PASS card shows the delay
+PASS card is slim (at most 5% of the screen)
+PASS voice reminder at 500 m
+PASS card counts down inside the jam
+PASS closing the card brings the chip back
+PASS traffic button has the car traffic jam icon
+PASS traffic list: route incidents, news on the route, other news
+PASS traffic list shows arrival with traffic
+PASS voice says the traffic is clearing after the jam
+PASS voice gives the new arrival time when traffic changes
+PASS voice reads news about a road on the route
+PASS driving: no congestion tiles downloaded while the map follows the car
+PASS after the drive the route screen shows only the chosen route's traffic
+PASS the countdown runs down
+PASS when the countdown runs out the faster route is taken
+PASS without a travel time, the arrival time counts the incidents ahead
+PASS browsing: congestion colours and the incidents everywhere again
+PASS tapping an incident shows what it is
+PASS no page errors
+calls {
+  incidents: 6,
+  legacy: 0,
+  route: 13,
+  flow: 65,
+  news: 1,
+  failRouting: false,
+  extraDelay: 0
+}

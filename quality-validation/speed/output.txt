@@ -1,0 +1,46 @@
+PASS the limit shows beside the speed from the start (80 on Jalan Demo)
+PASS the speed camera is on the map
+PASS on the expressway the limit is 110, and 100 km/h is fine
+PASS near the limit: amber, one tone, "Approaching the speed limit of 110"
+PASS the average speed check is announced and shown
+PASS with the average so far, and all of it in view
+PASS the speed camera is announced with its distance and limit
+PASS and shown over the arrival time
+PASS over the limit: red, three beeps, "Slow down. The speed limit is 90"
+PASS the average speed check ended
+PASS the warning is not repeated at once
+PASS slowing down clears it
+PASS no page errors
+PASS Settings "tone": the tone, no words, the sign
+PASS Settings "sign": no tone, no words, the sign
+PASS Settings "off": no tone, no words, no sign
+PASS camera warnings off: no chip, no icon on the map
+PASS in Bahasa Melayu, and in miles per hour
+PASS lime day: no page errors
+PASS lime night: no page errors
+PASS emerald day: no page errors
+PASS emerald night: no page errors
+PASS blue day: no page errors
+PASS blue night: no page errors
+PASS fuchsia day: no page errors
+PASS fuchsia night: no page errors
+PASS junction day: no page errors
+PASS junction night: no page errors
+PASS casual day: no page errors
+PASS casual night: no page errors
+PASS each look and time of day has its own page colours and its own map
+PASS the page says which look it is
+PASS every look but Casual in Saira, Casual in Nunito
+PASS the route colour differs between looks
+PASS Lime on graphite, Emerald and Blue: the accent and the route in their colour, by day and by night
+PASS Fuchsia: the accent and the route in fuchsia, by day and by night
+PASS Casual: a dial with the limit as a road sign
+PASS every look but Casual: the speed bubble with the limit as a road sign
+PASS the speed instrument does not cover the map controls or the cards in any look
+PASS the speed camera chip shows in full in every look
+PASS the browser bar takes each look’s colour
+PASS Settings offers the six looks, Lime on graphite first (no Fighter jet)
+PASS picking one shows it at once, and Cancel puts the old one back
+PASS Save changes the page, the map and the speed instrument, and is remembered
+
+44/44 passed

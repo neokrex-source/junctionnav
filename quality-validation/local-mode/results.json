@@ -1,0 +1,158 @@
+{
+  "results": [
+    {
+      "name": "Settings → Offline offers \"Phone only, with TomTom and Google\"",
+      "ok": true,
+      "detail": [
+        [
+          "auto",
+          "Use them when there is no internet"
+        ],
+        [
+          "always",
+          "Always use them (saves mobile data)"
+        ],
+        [
+          "local",
+          "Phone only, with TomTom and Google"
+        ]
+      ]
+    },
+    {
+      "name": "its name fits the picker on a 412 px phone",
+      "ok": true
+    },
+    {
+      "name": "it says what comes from where, and that the public servers are never asked",
+      "ok": true,
+      "detail": "TomTom plans routes (with traffic) and searches when it can; Google links open as usual. Everything else comes from the offline maps on this phone: routes when TomTom can’t, search, junction views with their buildings and trees, tunnels, tolls, speed limits, ground heights and the map. The public routing, Overpass, Photon, map and terrain servers are never asked, so the Places tab has no photos."
+    },
+    {
+      "name": "the map is drawn from the offline maps, its labels in their fonts",
+      "ok": true,
+      "detail": {
+        "sources": [
+          "offline-tiles://{z}/{x}/{y}",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson",
+          "geojson"
+        ],
+        "glyphs": "offline://fonts/{fontstack}/{range}.pbf"
+      }
+    },
+    {
+      "name": "search answers from the phone",
+      "ok": true,
+      "detail": [
+        [
+          "Jalan Demo",
+          "Area · offline"
+        ],
+        [
+          "Jalan Kampung",
+          "Area · offline"
+        ],
+        [
+          "Jalan Demo",
+          "Street"
+        ]
+      ]
+    },
+    {
+      "name": "the route is planned on the phone",
+      "ok": true,
+      "detail": [
+        {
+          "provider": "Offline",
+          "km": 7.5
+        }
+      ]
+    },
+    {
+      "name": "the 3D junction view has buildings from the offline maps (no Overpass)",
+      "ok": true,
+      "detail": {
+        "id": "r1:2",
+        "shown": true,
+        "buildings": 157,
+        "heights": 37,
+        "areas": [],
+        "labels": []
+      }
+    },
+    {
+      "name": "and the land use and places around them (a park, a petrol station, a town)",
+      "ok": true,
+      "detail": {
+        "pois": [
+          "Pekan Demo",
+          "Petronas Demo"
+        ],
+        "parks": 1,
+        "buildings": 212
+      }
+    },
+    {
+      "name": "the drive runs, junction detail from the phone",
+      "ok": true,
+      "detail": {
+        "s": 3435.9691714652345,
+        "view": "nav",
+        "jdata": "Offline"
+      }
+    },
+    {
+      "name": "Discover uses no online sources (no Overpass, Wikipedia, Wikidata, Wikivoyage or Tripadvisor)",
+      "ok": true,
+      "detail": {
+        "used": [],
+        "n": 0
+      }
+    },
+    {
+      "name": "without TomTom: no request left the phone at all",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "with a TomTom key TomTom is asked first, and when it cannot answer the phone plans the route",
+      "ok": true,
+      "detail": {
+        "tomtomAsked": 3,
+        "tt": [
+          "Offline"
+        ]
+      }
+    },
+    {
+      "name": "with TomTom: TomTom only, no other server",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no public server was asked at any time in this setting",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "outside": [
+    "https://api.tomtom.com/routing/1/calculateRoute/2.862950,100.820000:2.929261,100.826104/json?key=TEST-KEY&travelMode=car&routeType=fastest&instructionsType=coded&computeTravelTimeFor=all&language=en-GB&traffic=true&sectionType=lanes&sectionType=motorway&sectionType=toll&sectionType=tunnel&sectionType=ferry&sectionType=traffic&sectionType=speedLimit&avoid=tollRoads",
+    "https://api.tomtom.com/routing/1/calculateRoute/2.862950,100.820000:2.929261,100.826104/json?key=TEST-KEY&travelMode=car&routeType=fastest&instructionsType=coded&computeTravelTimeFor=all&language=en-GB&traffic=true&sectionType=lanes&sectionType=motorway&sectionType=toll&sectionType=tunnel&sectionType=ferry&sectionType=traffic&sectionType=speedLimit&maxAlternatives=2",
+    "https://api.tomtom.com/routing/1/calculateRoute/2.862950,100.820000:2.929268,100.825402/json?traffic=true&key=TEST-KEY&travelMode=car&routeType=fastest&routeRepresentation=summaryOnly&computeTravelTimeFor=all"
+  ]
+}

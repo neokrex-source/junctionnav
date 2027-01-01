@@ -1,0 +1,10 @@
+PASS by default the prompts use a female voice
+PASS Settings lists the English voices, marked male or female
+PASS Test voice says the sample with the male voice
+PASS in Bahasa Melayu the male voice is Osman
+PASS no male Japanese voice: Settings says so and the usual voice speaks lower
+PASS saved: the prompts speak with the male voice
+PASS and still after reopening the app
+PASS no page errors
+
+8/8 passed

@@ -1,0 +1,816 @@
+[
+  {
+    "name": "the route bar shows under the banner while driving",
+    "ok": true,
+    "detail": {
+      "banner": [
+        0,
+        101.515625,
+        0,
+        412
+      ],
+      "bar": [
+        75.515625,
+        96.515625
+      ],
+      "rail": [
+        14,
+        398,
+        89.515625,
+        95.515625
+      ],
+      "car": [
+        5.1875,
+        24.1875,
+        83.015625,
+        102.015625
+      ],
+      "marks": [
+        [
+          147.125,
+          150.125,
+          86.515625,
+          98.515625
+        ],
+        [
+          204.1875,
+          207.1875,
+          86.515625,
+          98.515625
+        ],
+        [
+          240.625,
+          243.625,
+          86.515625,
+          98.515625
+        ],
+        [
+          286.25,
+          289.25,
+          86.515625,
+          98.515625
+        ],
+        [
+          350.828125,
+          353.828125,
+          86.515625,
+          98.515625
+        ],
+        [
+          390.5,
+          405.5,
+          85.015625,
+          100.015625
+        ]
+      ],
+      "contentBottom": 72.515625
+    }
+  },
+  {
+    "name": "it runs across the banner, inside its edges, start to destination",
+    "ok": true,
+    "detail": {
+      "banner": [
+        0,
+        101.515625,
+        0,
+        412
+      ],
+      "bar": [
+        75.515625,
+        96.515625
+      ],
+      "rail": [
+        14,
+        398,
+        89.515625,
+        95.515625
+      ],
+      "car": [
+        5.1875,
+        24.1875,
+        83.015625,
+        102.015625
+      ],
+      "marks": [
+        [
+          147.125,
+          150.125,
+          86.515625,
+          98.515625
+        ],
+        [
+          204.1875,
+          207.1875,
+          86.515625,
+          98.515625
+        ],
+        [
+          240.625,
+          243.625,
+          86.515625,
+          98.515625
+        ],
+        [
+          286.25,
+          289.25,
+          86.515625,
+          98.515625
+        ],
+        [
+          350.828125,
+          353.828125,
+          86.515625,
+          98.515625
+        ],
+        [
+          390.5,
+          405.5,
+          85.015625,
+          100.015625
+        ]
+      ],
+      "contentBottom": 72.515625
+    }
+  },
+  {
+    "name": "every icon on it stays inside the banner",
+    "ok": true,
+    "detail": {
+      "banner": [
+        0,
+        101.515625,
+        0,
+        412
+      ],
+      "bar": [
+        75.515625,
+        96.515625
+      ],
+      "rail": [
+        14,
+        398,
+        89.515625,
+        95.515625
+      ],
+      "car": [
+        5.1875,
+        24.1875,
+        83.015625,
+        102.015625
+      ],
+      "marks": [
+        [
+          147.125,
+          150.125,
+          86.515625,
+          98.515625
+        ],
+        [
+          204.1875,
+          207.1875,
+          86.515625,
+          98.515625
+        ],
+        [
+          240.625,
+          243.625,
+          86.515625,
+          98.515625
+        ],
+        [
+          286.25,
+          289.25,
+          86.515625,
+          98.515625
+        ],
+        [
+          350.828125,
+          353.828125,
+          86.515625,
+          98.515625
+        ],
+        [
+          390.5,
+          405.5,
+          85.015625,
+          100.015625
+        ]
+      ],
+      "contentBottom": 72.515625
+    }
+  },
+  {
+    "name": "with no traffic the bar is the route colour (Lime: its bright shade)",
+    "ok": true,
+    "detail": {
+      "bg": "var(--rb-route)",
+      "route": "#a3e635",
+      "rail": "rgb(163, 230, 53)"
+    }
+  },
+  {
+    "name": "the junctions the junction view shows are icons on it (close ones share one)",
+    "ok": true,
+    "detail": {
+      "marks": 5,
+      "covered": 5,
+      "junctions": 5
+    }
+  },
+  {
+    "name": "each junction icon sits at its place along the route",
+    "ok": true,
+    "detail": [
+      [
+        "35.06%",
+        2595.898934246067
+      ],
+      [
+        "49.92%",
+        3695.9444805604835
+      ],
+      [
+        "59.41%",
+        4398.0955931424205
+      ],
+      [
+        "71.29%",
+        5278.095593142435
+      ],
+      [
+        "88.11%",
+        6523.299840079447
+      ]
+    ]
+  },
+  {
+    "name": "each junction is a thin bar across the line, not an icon",
+    "ok": true,
+    "detail": {
+      "bars": [
+        [
+          3,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          3,
+          12
+        ]
+      ],
+      "railH": 6
+    }
+  },
+  {
+    "name": "the destination flag at the right end",
+    "ok": true,
+    "detail": {
+      "kind": "end",
+      "s": 7403.209648861043,
+      "n": 1,
+      "glyph": null,
+      "side": null,
+      "passed": false,
+      "left": "100%"
+    }
+  },
+  {
+    "name": "the car's arrow is where the car is",
+    "ok": true,
+    "detail": {
+      "car": "0.18%",
+      "frac": 0.0017533536209439664
+    }
+  },
+  {
+    "name": "a junction passed is greyed, the ones ahead are not",
+    "ok": true,
+    "detail": {
+      "m1": {
+        "kind": "junction",
+        "s": 2595.898934246067,
+        "n": 1,
+        "glyph": "split",
+        "side": "right",
+        "passed": true,
+        "left": "35.06%"
+      },
+      "next": {
+        "kind": "junction",
+        "s": 3695.9444805604835,
+        "n": 1,
+        "glyph": "join",
+        "side": "right",
+        "passed": false,
+        "left": "49.92%"
+      }
+    }
+  },
+  {
+    "name": "the arrow moved on with the car, the grey behind it",
+    "ok": true,
+    "detail": {
+      "before": "0.18%",
+      "after": "39.12%"
+    }
+  },
+  {
+    "name": "traffic in the map colours, in place: slow yellow, standing dark red inside it, red, a short closure still seen",
+    "ok": true,
+    "detail": "linear-gradient(90deg, var(--rb-route) 0% 40%, #eab308 40% 44%, #991b1b 44% 46%, #eab308 46% 48%, var(--rb-route) 48% 70%, #ef4444 70% 74%, var(--rb-route) 74% 89.614%, #7f1d1d 89.614% 90.656%, var(--rb-route) 90.656% 100%)"
+  },
+  {
+    "name": "road conditions above the line in the map's own badges, the news as a newspaper",
+    "ok": true,
+    "detail": [
+      {
+        "cls": "rb-ev rb-ev-flooding is-passed",
+        "x": 90.796875,
+        "bottom": 124.515625,
+        "img": "data:image/png;base64,",
+        "svg": false,
+        "n": null
+      },
+      {
+        "cls": "rb-ev rb-ev-accident",
+        "x": 186.796875,
+        "bottom": 124.515625,
+        "img": "data:image/png;base64,",
+        "svg": false,
+        "n": null
+      },
+      {
+        "cls": "rb-ev rb-ev-roadworks",
+        "x": 244.390625,
+        "bottom": 124.515625,
+        "img": "data:image/png;base64,",
+        "svg": false,
+        "n": null
+      },
+      {
+        "cls": "rb-ev rb-ev-news",
+        "x": 321.1875,
+        "bottom": 124.515625,
+        "img": null,
+        "svg": true,
+        "n": null
+      },
+      {
+        "cls": "rb-ev rb-ev-closure",
+        "x": 359.59375,
+        "bottom": 124.515625,
+        "img": "data:image/png;base64,",
+        "svg": false,
+        "n": "2"
+      },
+      {
+        "cls": "rb-ev rb-ev-news",
+        "x": 375.609375,
+        "bottom": 124.515625,
+        "img": null,
+        "svg": true,
+        "n": null
+      }
+    ]
+  },
+  {
+    "name": "each stands over its place, just above the line",
+    "ok": true,
+    "detail": {
+      "evs": [
+        {
+          "cls": "rb-ev rb-ev-flooding is-passed",
+          "x": 90.796875,
+          "bottom": 124.515625,
+          "img": "data:image/png;base64,",
+          "svg": false,
+          "n": null
+        },
+        {
+          "cls": "rb-ev rb-ev-accident",
+          "x": 186.796875,
+          "bottom": 124.515625,
+          "img": "data:image/png;base64,",
+          "svg": false,
+          "n": null
+        },
+        {
+          "cls": "rb-ev rb-ev-roadworks",
+          "x": 244.390625,
+          "bottom": 124.515625,
+          "img": "data:image/png;base64,",
+          "svg": false,
+          "n": null
+        },
+        {
+          "cls": "rb-ev rb-ev-news",
+          "x": 321.1875,
+          "bottom": 124.515625,
+          "img": null,
+          "svg": true,
+          "n": null
+        },
+        {
+          "cls": "rb-ev rb-ev-closure",
+          "x": 359.59375,
+          "bottom": 124.515625,
+          "img": "data:image/png;base64,",
+          "svg": false,
+          "n": "2"
+        },
+        {
+          "cls": "rb-ev rb-ev-news",
+          "x": 375.609375,
+          "bottom": 124.515625,
+          "img": null,
+          "svg": true,
+          "n": null
+        }
+      ],
+      "rail": [
+        14,
+        398,
+        124.515625,
+        130.515625
+      ]
+    }
+  },
+  {
+    "name": "two road conditions too close to tell apart share one icon: the closure, before the accident",
+    "ok": true,
+    "detail": [
+      {
+        "kind": "flooding",
+        "s": 1480.6419297722086,
+        "n": 1,
+        "kinds": [
+          "flooding"
+        ],
+        "passed": true,
+        "left": "20%"
+      },
+      {
+        "kind": "accident",
+        "s": 3331.4443419874697,
+        "n": 1,
+        "kinds": [
+          "accident"
+        ],
+        "passed": false,
+        "left": "45%"
+      },
+      {
+        "kind": "roadworks",
+        "s": 4441.925789316626,
+        "n": 1,
+        "kinds": [
+          "roadworks"
+        ],
+        "passed": false,
+        "left": "60%"
+      },
+      {
+        "kind": "news",
+        "s": 5922.567719088835,
+        "n": 1,
+        "kinds": [
+          "news"
+        ],
+        "passed": false,
+        "left": "80%"
+      },
+      {
+        "kind": "closure",
+        "s": 6662.888683974939,
+        "n": 2,
+        "kinds": [
+          "closure",
+          "accident"
+        ],
+        "passed": false,
+        "left": "90%"
+      },
+      {
+        "kind": "news",
+        "s": 6971.355752677483,
+        "n": 1,
+        "kinds": [
+          "news"
+        ],
+        "passed": false,
+        "left": "94.17%"
+      }
+    ]
+  },
+  {
+    "name": "news (no exact place, only its road) moves just clear of the closure rather than hide under it",
+    "ok": true,
+    "detail": {
+      "news": [
+        0.8,
+        0.9417
+      ],
+      "newsX": [
+        321.1875,
+        375.609375
+      ],
+      "closureX": 359.59375
+    }
+  },
+  {
+    "name": "one already passed is greyed",
+    "ok": true,
+    "detail": [
+      {
+        "kind": "flooding",
+        "s": 1480.6419297722086,
+        "n": 1,
+        "kinds": [
+          "flooding"
+        ],
+        "passed": true,
+        "left": "20%"
+      },
+      {
+        "kind": "accident",
+        "s": 3331.4443419874697,
+        "n": 1,
+        "kinds": [
+          "accident"
+        ],
+        "passed": false,
+        "left": "45%"
+      },
+      {
+        "kind": "roadworks",
+        "s": 4441.925789316626,
+        "n": 1,
+        "kinds": [
+          "roadworks"
+        ],
+        "passed": false,
+        "left": "60%"
+      },
+      {
+        "kind": "news",
+        "s": 5922.567719088835,
+        "n": 1,
+        "kinds": [
+          "news"
+        ],
+        "passed": false,
+        "left": "80%"
+      },
+      {
+        "kind": "closure",
+        "s": 6662.888683974939,
+        "n": 2,
+        "kinds": [
+          "closure",
+          "accident"
+        ],
+        "passed": false,
+        "left": "90%"
+      },
+      {
+        "kind": "news",
+        "s": 6971.355752677483,
+        "n": 1,
+        "kinds": [
+          "news"
+        ],
+        "passed": false,
+        "left": "94.17%"
+      }
+    ]
+  },
+  {
+    "name": "after a reroute the bar shows the new route and its traffic only",
+    "ok": true,
+    "detail": {
+      "bg": "var(--rb-route)",
+      "js": 2
+    }
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "lime day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#a3e635",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "lime night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#a3e635",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "emerald day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#34d399",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "emerald night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#34d399",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "blue day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#60a5fa",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "blue night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#60a5fa",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "fuchsia day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#f472d0",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "fuchsia night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#f472d0",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "junction day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#b77bff",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "junction night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#b77bff",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "casual day: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#4fe3d2",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  },
+  {
+    "name": "casual night: the bar in the look's route colour, inside the banner",
+    "ok": true,
+    "detail": {
+      "route": "#4fe3d2",
+      "box": [
+        110.515625,
+        131.515625
+      ],
+      "banner": [
+        0,
+        136.515625,
+        0,
+        412
+      ]
+    }
+  }
+]

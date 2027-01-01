@@ -1,0 +1,801 @@
+{
+ "results": [
+  {
+   "name": "place search comes from TomTom",
+   "ok": true,
+   "detail": {
+    "sugg": [
+     "Suria KLCC (TomTom)"
+    ],
+    "photon": 0
+   }
+  },
+  {
+   "name": "petrol nearby comes from TomTom",
+   "ok": true,
+   "detail": {
+    "cat": [
+     "Petronas Jalan Ampang (TomTom)"
+    ],
+    "overpass": 0
+   }
+  },
+  {
+   "name": "routes come from TomTom",
+   "ok": true,
+   "detail": {
+    "providers": [
+     "TomTom",
+     "TomTom",
+     "TomTom"
+    ],
+    "labels": [
+     "Fastest",
+     "Alternative",
+     "Toll-free"
+    ],
+    "traffic": [
+     "+3 min traffic",
+     "+1 min traffic",
+     "+4 min traffic"
+    ],
+    "times": [
+     "13 min",
+     "15 min",
+     "18 min"
+    ],
+    "src": "Routes by TomTom, with live traffic in the times."
+   }
+  },
+  {
+   "name": "route options: fastest, alternative and toll-free",
+   "ok": true,
+   "detail": [
+    "Fastest",
+    "Alternative",
+    "Toll-free"
+   ]
+  },
+  {
+   "name": "route times and traffic come from TomTom's own answer",
+   "ok": true,
+   "detail": {
+    "providers": [
+     "TomTom",
+     "TomTom",
+     "TomTom"
+    ],
+    "labels": [
+     "Fastest",
+     "Alternative",
+     "Toll-free"
+    ],
+    "traffic": [
+     "+3 min traffic",
+     "+1 min traffic",
+     "+4 min traffic"
+    ],
+    "times": [
+     "13 min",
+     "15 min",
+     "18 min"
+    ],
+    "src": "Routes by TomTom, with live traffic in the times."
+   }
+  },
+  {
+   "name": "the routes say who planned them",
+   "ok": true,
+   "detail": "Routes by TomTom, with live traffic in the times."
+  },
+  {
+   "name": "TomTom asked for traffic, lanes and alternatives",
+   "ok": true,
+   "detail": [
+    "https://api.tomtom.com/routing/1/calculateRoute/3.139000,101.686900:3.200983,101.685101/json?key=TEST-KEY&travelMode=car&routeType=fastest&instructionsType=coded&computeTravelTimeFor=all&language=en-GB&traffic=true&sectionType=lanes&sectionType=motorway&sectionType=toll&sectionType=tunnel&sectionType=ferry&sectionType=traffic&sectionType=speedLimit&avoid=tollRoads",
+    "https://api.tomtom.com/routing/1/calculateRoute/3.139000,101.686900:3.200983,101.685101/json?key=TEST-KEY&travelMode=car&routeType=fastest&instructionsType=coded&computeTravelTimeFor=all&language=en-GB&traffic=true&sectionType=lanes&sectionType=motorway&sectionType=toll&sectionType=tunnel&sectionType=ferry&sectionType=traffic&sectionType=speedLimit&maxAlternatives=2"
+   ]
+  },
+  {
+   "name": "no extra travel-time requests for TomTom routes",
+   "ok": true
+  },
+  {
+   "name": "junction views on the TomTom route (fork and exit)",
+   "ok": true,
+   "detail": [
+    "fork",
+    "exit"
+   ]
+  },
+  {
+   "name": "banner reads the TomTom instruction",
+   "ok": true,
+   "detail": "150 m15 sKuala LumpurKeep left toward Kuala LumpurYou're in a correct lane"
+  },
+  {
+   "name": "lane advice from TomTom's lanes",
+   "ok": true,
+   "detail": {
+    "from": 0,
+    "to": 1,
+    "count": 3,
+    "known": true
+   }
+  },
+  {
+   "name": "arrival shows the traffic TomTom counted",
+   "ok": true,
+   "detail": "+2 min | +2 min traffic | eta-stat eta-left is-moderate"
+  },
+  {
+   "name": "toll plazas from TomTom and OpenStreetMap",
+   "ok": true,
+   "detail": {
+    "plazas": [
+     {
+      "s": 4747,
+      "name": "Plaza Tol Jalan Duta"
+     },
+     {
+      "s": 6381,
+      "name": "Plaza Tol Jalan Kuching"
+     }
+    ],
+    "overpass": 1
+   }
+  },
+  {
+   "name": "toll plazas on the map",
+   "ok": true,
+   "detail": {
+    "points": 2,
+    "layer": true
+   }
+  },
+  {
+   "name": "toll chip over the arrival time (name, distance, Touch 'n Go)",
+   "ok": true,
+   "detail": "Plaza Tol Jalan Duta600 mTouch 'n Go"
+  },
+  {
+   "name": "voice: get your Touch n Go card ready before the plaza",
+   "ok": true,
+   "detail": [
+    "In 2 kilometres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Duta in 500 metres. Get your Touch n Go card ready."
+   ]
+  },
+  {
+   "name": "voice: the second plaza on the exit ramp too",
+   "ok": true,
+   "detail": [
+    "In 2 kilometres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Duta in 500 metres. Get your Touch n Go card ready.",
+    "In 1 kilometre, take exit 234 on the left toward Jalan Duta",
+    "In 400 metres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Kuching in 500 metres. Get your Touch n Go card ready.",
+    "Take exit 234 on the left toward Jalan Duta",
+    "In 500 metres, turn right onto Jalan Kuching",
+    "In 200 metres, turn right onto Jalan Kuching",
+    "Turn right onto Jalan Kuching",
+    "In 300 metres, turn right onto Jalan Ipoh"
+   ]
+  },
+  {
+   "name": "voice: the turn and how far, no lane words",
+   "ok": true,
+   "detail": [
+    "In 2 kilometres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Duta in 500 metres. Get your Touch n Go card ready.",
+    "In 1 kilometre, take exit 234 on the left toward Jalan Duta",
+    "In 400 metres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Kuching in 500 metres. Get your Touch n Go card ready.",
+    "Take exit 234 on the left toward Jalan Duta",
+    "In 500 metres, turn right onto Jalan Kuching",
+    "In 200 metres, turn right onto Jalan Kuching",
+    "Turn right onto Jalan Kuching",
+    "In 300 metres, turn right onto Jalan Ipoh"
+   ]
+  },
+  {
+   "name": "voice: plaza reminders are not repeated",
+   "ok": true,
+   "detail": [
+    "In 2 kilometres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Duta in 500 metres. Get your Touch n Go card ready.",
+    "In 1 kilometre, take exit 234 on the left toward Jalan Duta",
+    "In 400 metres, take exit 234 on the left toward Jalan Duta",
+    "Plaza Tol Jalan Kuching in 500 metres. Get your Touch n Go card ready.",
+    "Take exit 234 on the left toward Jalan Duta",
+    "In 500 metres, turn right onto Jalan Kuching",
+    "In 200 metres, turn right onto Jalan Kuching",
+    "Turn right onto Jalan Kuching",
+    "In 300 metres, turn right onto Jalan Ipoh"
+   ]
+  },
+  {
+   "name": "map shows 100 m between turns and junctions",
+   "ok": true,
+   "detail": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ]
+  },
+  {
+   "name": "map zooms in to 20 m at the exit",
+   "ok": true,
+   "detail": [
+    24,
+    24,
+    24,
+    24,
+    24,
+    23,
+    23,
+    23,
+    23,
+    23,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    20,
+    20
+   ]
+  },
+  {
+   "name": "and back out to 100 m once past it",
+   "ok": true,
+   "detail": [
+    90,
+    90,
+    91,
+    91,
+    91,
+    92,
+    92,
+    93,
+    93,
+    94,
+    94,
+    94,
+    95,
+    95,
+    95,
+    95,
+    96,
+    96,
+    96,
+    96,
+    96,
+    97,
+    97,
+    97,
+    97,
+    97,
+    97,
+    97
+   ]
+  },
+  {
+   "name": "when TomTom refuses, OSRM plans the routes",
+   "ok": true,
+   "detail": {
+    "providers": [
+     "OSRM"
+    ],
+    "labels": [
+     "Fastest"
+    ],
+    "traffic": [],
+    "times": [
+     "10 min"
+    ],
+    "src": "TomTom could not plan this (key refused or daily allowance used up), so these routes come from OpenStreetMap, without live traffic."
+   }
+  },
+  {
+   "name": "and the routes say why",
+   "ok": true,
+   "detail": "TomTom could not plan this (key refused or daily allowance used up), so these routes come from OpenStreetMap, without live traffic."
+  },
+  {
+   "name": "TomTom rests after refusing (routing and traffic not asked again straight away)",
+   "ok": true,
+   "detail": {
+    "asked": 0,
+    "travel": 0,
+    "src": "Routes by OpenStreetMap for now: TomTom refused the key or its allowance for today is used up."
+   }
+  },
+  {
+   "name": "search falls back to Photon while TomTom rests",
+   "ok": true,
+   "detail": [
+    "Suria KLCC (Photon)"
+   ]
+  },
+  {
+   "name": "OpenStreetMap only: OSRM routes, TomTom not asked",
+   "ok": true,
+   "detail": {
+    "t4": {
+     "providers": [
+      "OSRM"
+     ],
+     "labels": [
+      "Fastest"
+     ],
+     "traffic": [
+      "+3 min traffic"
+     ],
+     "times": [
+      "13 min"
+     ],
+     "src": null
+    },
+    "asked": 0
+   }
+  },
+  {
+   "name": "back to TomTom first",
+   "ok": true,
+   "detail": {
+    "providers": [
+     "TomTom",
+     "TomTom",
+     "TomTom"
+    ],
+    "labels": [
+     "Fastest",
+     "Alternative",
+     "Toll-free"
+    ],
+    "traffic": [
+     "+3 min traffic",
+     "+1 min traffic",
+     "+4 min traffic"
+    ],
+    "times": [
+     "13 min",
+     "15 min",
+     "18 min"
+    ],
+    "src": "Routes by TomTom, with live traffic in the times."
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED"
+   ]
+  }
+ ],
+ "errors": [
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: net::ERR_FAILED",
+  "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+  "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+  "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+  "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+ ]
+}

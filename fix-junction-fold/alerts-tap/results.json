@@ -1,0 +1,988 @@
+[
+  {
+    "name": "1:3: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "1:3: the alerts are at the bottom, over the arrival panel",
+    "ok": true,
+    "detail": {
+      "cards": [
+        {
+          "cls": "cam-chip",
+          "x": 12,
+          "y": 647,
+          "w": 272,
+          "h": 43,
+          "b": 690,
+          "r": 284
+        },
+        {
+          "cls": "rr-card",
+          "x": 12,
+          "y": 588,
+          "w": 301,
+          "h": 52,
+          "b": 639,
+          "r": 313
+        },
+        {
+          "cls": "alert-chip",
+          "x": 12,
+          "y": 533,
+          "w": 294,
+          "h": 46,
+          "b": 580,
+          "r": 306
+        }
+      ],
+      "eta": {
+        "x": 12,
+        "y": 793,
+        "w": 388,
+        "h": 57,
+        "b": 850,
+        "r": 400
+      }
+    }
+  },
+  {
+    "name": "1:3: the recenter button (top right) and the scale bar (top left) under the banner and the junction view",
+    "ok": true,
+    "detail": {
+      "top": {
+        "recenter": {
+          "x": 342,
+          "y": 328,
+          "w": 58,
+          "h": 58,
+          "b": 386,
+          "r": 400
+        },
+        "scale": {
+          "x": 10,
+          "y": 328,
+          "w": 110,
+          "h": 27,
+          "b": 355,
+          "r": 120
+        }
+      },
+      "scaleRaw": {
+        "x": 10,
+        "y": 328,
+        "b": 355,
+        "r": 120
+      },
+      "guideBottom": 318,
+      "scaleCrowded": false
+    }
+  },
+  {
+    "name": "1:3: the scale bar steps aside when the alerts reach it, and only then",
+    "ok": true,
+    "detail": {
+      "reached": false,
+      "crowded": false,
+      "scale": {
+        "x": 10,
+        "y": 328,
+        "b": 355,
+        "r": 120
+      },
+      "cards": [
+        [
+          "cam-chip",
+          647,
+          690
+        ],
+        [
+          "rr-card",
+          588,
+          639
+        ],
+        [
+          "alert-chip",
+          533,
+          580
+        ]
+      ]
+    }
+  },
+  {
+    "name": "1:3: nothing covers the alerts' buttons (×, Stop here, Find R&R)",
+    "ok": true,
+    "detail": [
+      {
+        "card": "cam-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "rr-card",
+        "button": "rr-go",
+        "ok": true,
+        "at": "rr-go"
+      },
+      {
+        "card": "rr-card",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "alert-chip",
+        "button": "alert-find",
+        "ok": true,
+        "at": "alert-find"
+      },
+      {
+        "card": "alert-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      }
+    ]
+  },
+  {
+    "name": "1:3: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "1:3: the recenter button can be tapped",
+    "ok": true,
+    "detail": {
+      "recenter": {
+        "x": 342,
+        "y": 328,
+        "w": 58,
+        "h": 58,
+        "b": 386,
+        "r": 400
+      },
+      "scale": {
+        "x": 10,
+        "y": 328,
+        "w": 110,
+        "h": 27,
+        "b": 355,
+        "r": 120
+      }
+    }
+  },
+  {
+    "name": "1:3: no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "2:3: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "2:3: the alerts are at the bottom, over the arrival panel",
+    "ok": true,
+    "detail": {
+      "cards": [
+        {
+          "cls": "cam-chip",
+          "x": 12,
+          "y": 647,
+          "w": 272,
+          "h": 43,
+          "b": 690,
+          "r": 284
+        },
+        {
+          "cls": "rr-card",
+          "x": 12,
+          "y": 588,
+          "w": 301,
+          "h": 52,
+          "b": 639,
+          "r": 313
+        },
+        {
+          "cls": "alert-chip",
+          "x": 12,
+          "y": 533,
+          "w": 294,
+          "h": 46,
+          "b": 580,
+          "r": 306
+        }
+      ],
+      "eta": {
+        "x": 12,
+        "y": 793,
+        "w": 388,
+        "h": 57,
+        "b": 850,
+        "r": 400
+      }
+    }
+  },
+  {
+    "name": "2:3: the recenter button (top right) and the scale bar (top left) under the banner and the junction view",
+    "ok": true,
+    "detail": {
+      "top": {
+        "recenter": {
+          "x": 342,
+          "y": 436,
+          "w": 58,
+          "h": 58,
+          "b": 494,
+          "r": 400
+        },
+        "scale": {
+          "x": 10,
+          "y": 436,
+          "w": 104,
+          "h": 27,
+          "b": 463,
+          "r": 114
+        }
+      },
+      "scaleRaw": {
+        "x": 10,
+        "y": 436,
+        "b": 463,
+        "r": 114
+      },
+      "guideBottom": 426,
+      "scaleCrowded": false
+    }
+  },
+  {
+    "name": "2:3: the scale bar steps aside when the alerts reach it, and only then",
+    "ok": true,
+    "detail": {
+      "reached": false,
+      "crowded": false,
+      "scale": {
+        "x": 10,
+        "y": 436,
+        "b": 463,
+        "r": 114
+      },
+      "cards": [
+        [
+          "cam-chip",
+          647,
+          690
+        ],
+        [
+          "rr-card",
+          588,
+          639
+        ],
+        [
+          "alert-chip",
+          533,
+          580
+        ]
+      ]
+    }
+  },
+  {
+    "name": "2:3: nothing covers the alerts' buttons (×, Stop here, Find R&R)",
+    "ok": true,
+    "detail": [
+      {
+        "card": "cam-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "rr-card",
+        "button": "rr-go",
+        "ok": true,
+        "at": "rr-go"
+      },
+      {
+        "card": "rr-card",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "alert-chip",
+        "button": "alert-find",
+        "ok": true,
+        "at": "alert-find"
+      },
+      {
+        "card": "alert-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      }
+    ]
+  },
+  {
+    "name": "2:3: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "2:3: the recenter button can be tapped",
+    "ok": true,
+    "detail": {
+      "recenter": {
+        "x": 342,
+        "y": 436,
+        "w": 58,
+        "h": 58,
+        "b": 494,
+        "r": 400
+      },
+      "scale": {
+        "x": 10,
+        "y": 436,
+        "w": 104,
+        "h": 27,
+        "b": 463,
+        "r": 114
+      }
+    }
+  },
+  {
+    "name": "2:3: with the junction view closed it moves up under the banner",
+    "ok": true,
+    "detail": {
+      "closed": {
+        "jv": false,
+        "recTop": 147,
+        "guideBottom": 137
+      },
+      "before": {
+        "x": 342,
+        "y": 436,
+        "w": 58,
+        "h": 58,
+        "b": 494,
+        "r": 400
+      }
+    }
+  },
+  {
+    "name": "2:3: a tap on it changes the map scale",
+    "ok": true,
+    "detail": {
+      "before": "70 m",
+      "after": "1 km"
+    }
+  },
+  {
+    "name": "2:3: moved away it shows Re-centre, and a tap brings the map back to the car",
+    "ok": true,
+    "detail": {
+      "free": {
+        "following": false,
+        "free": true
+      },
+      "back": {
+        "following": true,
+        "free": false
+      }
+    }
+  },
+  {
+    "name": "2:3: a tap on the R&R card's × closes it",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "name": "2:3: a tap on the break chip's × closes it",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "name": "2:3: no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "small phone: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "small phone: the alerts are at the bottom, over the arrival panel",
+    "ok": true,
+    "detail": {
+      "cards": [
+        {
+          "cls": "cam-chip",
+          "x": 12,
+          "y": 438,
+          "w": 272,
+          "h": 36,
+          "b": 474,
+          "r": 284
+        },
+        {
+          "cls": "rr-card",
+          "x": 12,
+          "y": 381,
+          "w": 270,
+          "h": 50,
+          "b": 430,
+          "r": 282
+        },
+        {
+          "cls": "alert-chip",
+          "x": 12,
+          "y": 333,
+          "w": 271,
+          "h": 40,
+          "b": 373,
+          "r": 283
+        }
+      ],
+      "eta": {
+        "x": 12,
+        "y": 577,
+        "w": 336,
+        "h": 53,
+        "b": 630,
+        "r": 348
+      }
+    }
+  },
+  {
+    "name": "small phone: the recenter button (top right) and the scale bar (top left) under the banner and the junction view",
+    "ok": true,
+    "detail": {
+      "top": {
+        "recenter": {
+          "x": 290,
+          "y": 271,
+          "w": 58,
+          "h": 58,
+          "b": 329,
+          "r": 348
+        },
+        "scale": {
+          "x": 10,
+          "y": 271,
+          "w": 86,
+          "h": 27,
+          "b": 298,
+          "r": 96
+        }
+      },
+      "scaleRaw": {
+        "x": 10,
+        "y": 271,
+        "b": 298,
+        "r": 96
+      },
+      "guideBottom": 261,
+      "scaleCrowded": false
+    }
+  },
+  {
+    "name": "small phone: the scale bar steps aside when the alerts reach it, and only then",
+    "ok": true,
+    "detail": {
+      "reached": false,
+      "crowded": false,
+      "scale": {
+        "x": 10,
+        "y": 271,
+        "b": 298,
+        "r": 96
+      },
+      "cards": [
+        [
+          "cam-chip",
+          438,
+          474
+        ],
+        [
+          "rr-card",
+          381,
+          430
+        ],
+        [
+          "alert-chip",
+          333,
+          373
+        ]
+      ]
+    }
+  },
+  {
+    "name": "small phone: nothing covers the alerts' buttons (×, Stop here, Find R&R)",
+    "ok": true,
+    "detail": [
+      {
+        "card": "cam-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "rr-card",
+        "button": "rr-go",
+        "ok": true,
+        "at": "rr-go"
+      },
+      {
+        "card": "rr-card",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "alert-chip",
+        "button": "alert-find",
+        "ok": true,
+        "at": "alert-find"
+      },
+      {
+        "card": "alert-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      }
+    ]
+  },
+  {
+    "name": "small phone: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "small phone: the recenter button can be tapped",
+    "ok": true,
+    "detail": {
+      "recenter": {
+        "x": 290,
+        "y": 271,
+        "w": 58,
+        "h": 58,
+        "b": 329,
+        "r": 348
+      },
+      "scale": {
+        "x": 10,
+        "y": 271,
+        "w": 86,
+        "h": 27,
+        "b": 298,
+        "r": 96
+      }
+    }
+  },
+  {
+    "name": "small phone: no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "casual theme: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "casual theme: the alerts are at the bottom, over the arrival panel",
+    "ok": true,
+    "detail": {
+      "cards": [
+        {
+          "cls": "cam-chip",
+          "x": 12,
+          "y": 647,
+          "w": 317,
+          "h": 43,
+          "b": 690,
+          "r": 329
+        },
+        {
+          "cls": "rr-card",
+          "x": 12,
+          "y": 588,
+          "w": 322,
+          "h": 52,
+          "b": 639,
+          "r": 334
+        },
+        {
+          "cls": "alert-chip",
+          "x": 12,
+          "y": 533,
+          "w": 322,
+          "h": 46,
+          "b": 580,
+          "r": 334
+        }
+      ],
+      "eta": {
+        "x": 12,
+        "y": 793,
+        "w": 388,
+        "h": 57,
+        "b": 850,
+        "r": 400
+      }
+    }
+  },
+  {
+    "name": "casual theme: the recenter button (top right) and the scale bar (top left) under the banner and the junction view",
+    "ok": true,
+    "detail": {
+      "top": {
+        "recenter": {
+          "x": 342,
+          "y": 328,
+          "w": 58,
+          "h": 58,
+          "b": 386,
+          "r": 400
+        },
+        "scale": {
+          "x": 10,
+          "y": 328,
+          "w": 96,
+          "h": 27,
+          "b": 355,
+          "r": 106
+        }
+      },
+      "scaleRaw": {
+        "x": 10,
+        "y": 328,
+        "b": 355,
+        "r": 106
+      },
+      "guideBottom": 318,
+      "scaleCrowded": false
+    }
+  },
+  {
+    "name": "casual theme: the scale bar steps aside when the alerts reach it, and only then",
+    "ok": true,
+    "detail": {
+      "reached": false,
+      "crowded": false,
+      "scale": {
+        "x": 10,
+        "y": 328,
+        "b": 355,
+        "r": 106
+      },
+      "cards": [
+        [
+          "cam-chip",
+          647,
+          690
+        ],
+        [
+          "rr-card",
+          588,
+          639
+        ],
+        [
+          "alert-chip",
+          533,
+          580
+        ]
+      ]
+    }
+  },
+  {
+    "name": "casual theme: nothing covers the alerts' buttons (×, Stop here, Find R&R)",
+    "ok": true,
+    "detail": [
+      {
+        "card": "cam-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "rr-card",
+        "button": "rr-go",
+        "ok": true,
+        "at": "rr-go"
+      },
+      {
+        "card": "rr-card",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "alert-chip",
+        "button": "alert-find",
+        "ok": true,
+        "at": "alert-find"
+      },
+      {
+        "card": "alert-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      }
+    ]
+  },
+  {
+    "name": "casual theme: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "casual theme: the recenter button can be tapped",
+    "ok": true,
+    "detail": {
+      "recenter": {
+        "x": 342,
+        "y": 328,
+        "w": 58,
+        "h": 58,
+        "b": 386,
+        "r": 400
+      },
+      "scale": {
+        "x": 10,
+        "y": 328,
+        "w": 96,
+        "h": 27,
+        "b": 355,
+        "r": 106
+      }
+    }
+  },
+  {
+    "name": "casual theme: no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "landscape: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "landscape: the alerts are at the bottom, over the arrival panel",
+    "ok": true,
+    "detail": {
+      "cards": [
+        {
+          "cls": "cam-chip",
+          "x": 426,
+          "y": 274,
+          "w": 272,
+          "h": 36,
+          "b": 310,
+          "r": 698
+        },
+        {
+          "cls": "rr-card",
+          "x": 426,
+          "y": 217,
+          "w": 307,
+          "h": 50,
+          "b": 266,
+          "r": 733
+        },
+        {
+          "cls": "alert-chip",
+          "x": 426,
+          "y": 169,
+          "w": 339,
+          "h": 40,
+          "b": 209,
+          "r": 765
+        }
+      ],
+      "eta": {
+        "x": 426,
+        "y": 413,
+        "w": 388,
+        "h": 57,
+        "b": 470,
+        "r": 814
+      }
+    }
+  },
+  {
+    "name": "landscape: the recenter button and the scale bar in the map's top corners",
+    "ok": true,
+    "detail": {
+      "top": {
+        "recenter": {
+          "x": 830,
+          "y": 12,
+          "w": 58,
+          "h": 58,
+          "b": 70,
+          "r": 888
+        },
+        "scale": {
+          "x": 426,
+          "y": 12,
+          "w": 104,
+          "h": 27,
+          "b": 39,
+          "r": 530
+        }
+      },
+      "guideRight": 414
+    }
+  },
+  {
+    "name": "landscape: nothing covers the alerts' buttons (×, Stop here, Find R&R)",
+    "ok": true,
+    "detail": [
+      {
+        "card": "cam-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "rr-card",
+        "button": "rr-go",
+        "ok": true,
+        "at": "rr-go"
+      },
+      {
+        "card": "rr-card",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      },
+      {
+        "card": "alert-chip",
+        "button": "alert-find",
+        "ok": true,
+        "at": "alert-find"
+      },
+      {
+        "card": "alert-chip",
+        "button": "mini chip-close",
+        "ok": true,
+        "at": "path"
+      }
+    ]
+  },
+  {
+    "name": "landscape: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "landscape: the recenter button can be tapped",
+    "ok": true,
+    "detail": {
+      "recenter": {
+        "x": 830,
+        "y": 12,
+        "w": 58,
+        "h": 58,
+        "b": 70,
+        "r": 888
+      },
+      "scale": {
+        "x": 426,
+        "y": 12,
+        "w": 104,
+        "h": 27,
+        "b": 39,
+        "r": 530
+      }
+    }
+  },
+  {
+    "name": "landscape: no page errors",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "full view: the R&R card and the break chip are up with the junction view",
+    "ok": true,
+    "detail": {
+      "st": {
+        "ready": true,
+        "j": "r3:4"
+      },
+      "kinds": [
+        "cam-chip",
+        "rr-card",
+        "alert-chip"
+      ]
+    }
+  },
+  {
+    "name": "full view: the recenter button and the scale bar step aside under it, as before",
+    "ok": true,
+    "detail": {
+      "recenter": null,
+      "scale": null
+    }
+  },
+  {
+    "name": "full view: no page errors",
+    "ok": true,
+    "detail": []
+  }
+]

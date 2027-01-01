@@ -1,0 +1,201 @@
+{
+  "results": [
+    {
+      "name": "a shared short link of a named place opens its card at the coordinates Google Maps found",
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "name": "Suria KLCC",
+        "at": [
+          101.7122917,
+          3.1579272
+        ],
+        "sub": "From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur",
+        "box": "Suria KLCC",
+        "sheet": "Suria KLCC From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur Directions Start Add to my places Google Maps Save Set as Home Set as Work Copy coordinates 3.15793, 101.71229",
+        "calls": {
+          "resolve": [
+            "https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw"
+          ],
+          "find": [
+            [
+              "https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw",
+              30000
+            ]
+          ],
+          "search": 1,
+          "toasts": [
+            "Asking Google Maps where the place is…"
+          ]
+        }
+      }
+    },
+    {
+      "name": "with its address under the name; the link followed, then Google Maps asked once, with 30 s for it",
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "name": "Suria KLCC",
+        "at": [
+          101.7122917,
+          3.1579272
+        ],
+        "sub": "From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur",
+        "box": "Suria KLCC",
+        "sheet": "Suria KLCC From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur Directions Start Add to my places Google Maps Save Set as Home Set as Work Copy coordinates 3.15793, 101.71229",
+        "calls": {
+          "resolve": [
+            "https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw"
+          ],
+          "find": [
+            [
+              "https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw",
+              30000
+            ]
+          ],
+          "search": 1,
+          "toasts": [
+            "Asking Google Maps where the place is…"
+          ]
+        }
+      }
+    },
+    {
+      "name": "while it waits: \"Asking Google Maps where the place is…\", put away once the place is found",
+      "ok": true,
+      "detail": {
+        "toasts": [
+          "Asking Google Maps where the place is…"
+        ],
+        "toastNow": false
+      }
+    },
+    {
+      "name": "the search box shows the place",
+      "ok": true,
+      "detail": "Suria KLCC"
+    },
+    {
+      "name": "the same link straight after is not opened twice",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "a geo: link opens its point",
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "name": "3.14780, 101.68690",
+        "at": [
+          101.6869,
+          3.1478
+        ],
+        "sub": "Coordinates · 3°08'52.1\"N 101°41'12.8\"E",
+        "box": "3.14780, 101.68690",
+        "sheet": "3.14780, 101.68690 Coordinates · 3°08'52.1\"N 101°41'12.8\"E Directions Start Add to my places Google Maps Save Set as Home Set as Work Copy coordinates 3.14780, 101.68690",
+        "calls": {
+          "resolve": [
+            "https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw"
+          ],
+          "find": [
+            [
+              "https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw",
+              30000
+            ]
+          ],
+          "search": 2,
+          "toasts": [
+            "Asking Google Maps where the place is…"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a Google Maps link tapped in another app opens its place",
+      "ok": true,
+      "detail": {
+        "view": "place",
+        "name": "3.13900, 101.68690",
+        "at": [
+          101.6869,
+          3.139
+        ],
+        "sub": "From the Google Maps link · 3.13900, 101.68690",
+        "box": "3.13900, 101.68690",
+        "sheet": "3.13900, 101.68690 From the Google Maps link · 3.13900, 101.68690 Directions Start Add to my places Google Maps Save Set as Home Set as Work Copy coordinates 3.13900, 101.68690",
+        "calls": {
+          "resolve": [
+            "https://maps.app.goo.gl/zYwefHC2CoNKYL1T8?g_st=iw"
+          ],
+          "find": [
+            [
+              "https://maps.google.com/?q=Suria+KLCC,+Kuala+Lumpur+City+Centre,+50088+Kuala+Lumpur&ftid=0x31cc37d12d669c1f:0xe4a4c8b7a0f3c6b9&entry=gps&g_st=iw",
+              30000
+            ]
+          ],
+          "search": 3,
+          "toasts": [
+            "Asking Google Maps where the place is…"
+          ]
+        }
+      }
+    },
+    {
+      "name": "the sign-in link is still the sign-in link (no place opened)",
+      "ok": true
+    },
+    {
+      "name": "no page errors (shared)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "a link pasted into search says \"Asking Google Maps where the place is…\" while it looks",
+      "ok": true,
+      "detail": "Asking Google Maps where the place is…"
+    },
+    {
+      "name": "then lists the place",
+      "ok": true,
+      "detail": "Suria KLCC From the Google Maps link · Kuala Lumpur City Centre, 50088 Kuala Lumpur"
+    },
+    {
+      "name": "typing something else meanwhile is not overwritten by the link’s result",
+      "ok": true,
+      "detail": "Search is unavailable\nFailed to execute 'json' on 'Response': Unexpected end of JSON input"
+    },
+    {
+      "name": "no page errors (search box)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "on the web a short link says it opens in the Android app",
+      "ok": true,
+      "detail": "Short links open in the Android app. A web page cannot follow a maps.app.goo.gl link. Open it in Google Maps, then paste the long link from the address bar, or the coordinates."
+    },
+    {
+      "name": "no page errors (web)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "while navigating, a shared place offers Add as stop and Go here instead",
+      "ok": true,
+      "detail": {
+        "view": "nav",
+        "overlay": "place",
+        "name": "Suria KLCC",
+        "buttons": [
+          "Add as stop",
+          "Go here"
+        ]
+      }
+    },
+    {
+      "name": "no page errors (navigating)",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

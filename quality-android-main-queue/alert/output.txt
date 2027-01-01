@@ -1,0 +1,41 @@
+PASS Settings has Stay alert: a break reminder after 2 hours by default
+PASS it counts highway driving only by default, or all roads
+PASS talk to keep me awake, with eight topics all on
+PASS the tiredness check is on
+PASS the speed guide can be switched for highways and other roads
+PASS the toll voice reminder: 2 km and 600 m by default
+PASS the refresh melody on highways: every 15 minutes by default, 10 minutes to an hour, or off
+PASS Alerts tab: each explanation opens from the "i" by its title, one at a time, and closes again
+PASS "Play it" plays the melody
+PASS "Say one now" speaks a joke, fact or riddle
+PASS and says it twice ("Once more: …")
+PASS and in Malay with the app in Malay
+PASS a riddle is said twice, then its answer twice
+PASS no page errors in Settings
+PASS at the focus limit: a tone and "You have been driving for 2 hours. Time for a break"
+PASS the break chip shows the driving time and Find R&R
+PASS the first chat says why, then a joke or riddle
+PASS then says it again ("Once more: …"), so it is not missed
+PASS a riddle’s answer follows a few seconds later
+PASS guidance cuts in over a joke instead of waiting for it
+PASS Find R&R opens the rest areas along the route
+PASS signs of tiredness: the wake-up tone and "Stay alert. Your car seems to be wandering in the lane"
+PASS the chip turns red: Signs of tiredness
+PASS the simulator’s tired driver drifts across the lane
+PASS a 15-minute stop is a break: the clock starts again and the chip goes
+PASS no page errors on the drive
+PASS highways only: on Jalan Demo the clock waits and no break reminder comes
+PASS and on E1 it counts, and the reminder comes at the limit
+PASS no page errors (highways only)
+PASS 5 minutes stopped at the roadside is not a break
+PASS 5 minutes at a petrol station is a break: the clock starts again
+PASS no page errors (rest stop)
+PASS no melody on a town road
+PASS on E1 the melody plays once 15 minutes of highway driving are up, and its count starts again
+PASS no page errors (melody)
+PASS the toll reminder is spoken on the way to the plaza
+PASS speed guide off on highways: still on Jalan Demo (80)
+PASS and no sign or warning on E1, even at 125 km/h
+PASS no page errors
+
+39/39 passed

@@ -1,0 +1,22 @@
+PASS the first call waits for the merge onto E35 to be said, then comes in the gap after it
+PASS no page errors (the gap)
+PASS the demo drive’s R&R is found beside E35, on the left, its way in from the left lane
+PASS no card while it is more than 2 km on
+PASS within 2 km the card shows its name, the distance and the side
+PASS with what it has: petrol, EV charging and food around it, toilets from its tags
+PASS and the voice says only "In 2 kilometres, there is an R&R.", once (no name, side, what it has or lane)
+PASS not said a second time before 1 km
+PASS about 1 km before, once more: "In 1 kilometre, there is an R&R."
+PASS Stop here makes it the next stop and the route turns off into it
+PASS "Stopping at R&R Demo Timur. Take its exit on the left."
+PASS the card goes once it is chosen
+PASS the junction view comes up at the R&R’s exit, its sign naming it as the way to take
+PASS and the guidance takes the car into it
+PASS the car stops at the R&R and drives on to the destination
+PASS the card does not come back for the R&R it stopped at
+PASS no page errors
+PASS its × puts the card away for the rest of the drive
+PASS with the R&R guide off in Settings there is no card
+PASS no page errors (closed, off)
+
+20/20 passed

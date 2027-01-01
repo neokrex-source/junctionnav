@@ -1,0 +1,946 @@
+{
+ "results": [
+  {
+   "name": "the limit shows beside the speed from the start (80 on Jalan Demo)",
+   "ok": true,
+   "detail": {
+    "limit": 80,
+    "speeding": "ok",
+    "meter": "ok",
+    "sign": "80",
+    "number": "68",
+    "chip": null,
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+    ],
+    "tones": [],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "the speed camera is on the map",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "name": "on the expressway the limit is 110, and 100 km/h is fine",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "ok",
+    "meter": "ok",
+    "sign": "110",
+    "number": "100",
+    "chip": "Average speed check10 m110",
+    "chipState": "ok",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R."
+    ],
+    "tones": [],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "near the limit: amber, one tone, \"Approaching the speed limit of 110\"",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "near",
+    "meter": "near",
+    "sign": "110",
+    "number": "107",
+    "chip": "Average speed check800 m110",
+    "chipState": "ok",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R.",
+     "Approaching the speed limit of 110."
+    ],
+    "tones": [
+     "near",
+     "camera"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "the average speed check is announced and shown",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "near",
+    "meter": "near",
+    "sign": "110",
+    "number": "104",
+    "chip": "Average speed check700 m110",
+    "chipState": "ok",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R.",
+     "Approaching the speed limit of 110.",
+     "Average speed check for 800 metres. Speed limit 110."
+    ],
+    "tones": [
+     "near",
+     "camera"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "with the average so far, and all of it in view",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "near",
+    "meter": "near",
+    "sign": "110",
+    "number": "104",
+    "chip": "Average speed104600 m110",
+    "chipState": "ok",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R.",
+     "Approaching the speed limit of 110.",
+     "Average speed check for 800 metres. Speed limit 110."
+    ],
+    "tones": [
+     "near",
+     "camera"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "the speed camera is announced with its distance and limit",
+   "ok": true,
+   "detail": [
+    "",
+    "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+    "In 1.4 kilometres, there is an R&R.",
+    "Approaching the speed limit of 110.",
+    "Average speed check for 800 metres. Speed limit 110.",
+    "Speed camera in 500 metres. Speed limit 90.",
+    "End of the average speed check.",
+    "Slow down. The speed limit is 90."
+   ]
+  },
+  {
+   "name": "and shown over the arrival time",
+   "ok": true,
+   "detail": "Speed camera450 m90"
+  },
+  {
+   "name": "over the limit: red, three beeps, \"Slow down. The speed limit is 90\"",
+   "ok": true,
+   "detail": {
+    "limit": 90,
+    "speeding": "over",
+    "meter": "over",
+    "sign": "90",
+    "number": "101",
+    "chip": "Speed camera450 m90",
+    "chipState": "over",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R.",
+     "Approaching the speed limit of 110.",
+     "Average speed check for 800 metres. Speed limit 110.",
+     "Speed camera in 500 metres. Speed limit 90.",
+     "End of the average speed check.",
+     "Slow down. The speed limit is 90."
+    ],
+    "tones": [
+     "near",
+     "camera",
+     "camera",
+     "camera",
+     "over"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "the average speed check ended",
+   "ok": true,
+   "detail": [
+    "",
+    "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+    "In 1.4 kilometres, there is an R&R.",
+    "Approaching the speed limit of 110.",
+    "Average speed check for 800 metres. Speed limit 110.",
+    "Speed camera in 500 metres. Speed limit 90.",
+    "End of the average speed check.",
+    "Slow down. The speed limit is 90."
+   ]
+  },
+  {
+   "name": "the warning is not repeated at once",
+   "ok": true,
+   "detail": [
+    "",
+    "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+    "In 1.4 kilometres, there is an R&R.",
+    "Approaching the speed limit of 110.",
+    "Average speed check for 800 metres. Speed limit 110.",
+    "Speed camera in 500 metres. Speed limit 90.",
+    "End of the average speed check.",
+    "Slow down. The speed limit is 90.",
+    "In 1 kilometre, take exit 114 on the left toward Sungai Buloh and Kuala Selangor"
+   ]
+  },
+  {
+   "name": "slowing down clears it",
+   "ok": true,
+   "detail": {
+    "limit": 90,
+    "speeding": "ok",
+    "meter": "ok",
+    "sign": "90",
+    "number": "80",
+    "chip": "Speed camera300 m90",
+    "chipState": "ok",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R.",
+     "Approaching the speed limit of 110.",
+     "Average speed check for 800 metres. Speed limit 110.",
+     "Speed camera in 500 metres. Speed limit 90.",
+     "End of the average speed check.",
+     "Slow down. The speed limit is 90.",
+     "In 1 kilometre, take exit 114 on the left toward Sungai Buloh and Kuala Selangor"
+    ],
+    "tones": [
+     "near",
+     "camera",
+     "camera",
+     "camera",
+     "over"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "Settings \"tone\": the tone, no words, the sign",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "over",
+    "meter": "over",
+    "sign": "110",
+    "number": "118",
+    "chip": null,
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R."
+    ],
+    "tones": [
+     "over"
+    ],
+    "camerasOnMap": 0
+   }
+  },
+  {
+   "name": "Settings \"sign\": no tone, no words, the sign",
+   "ok": true,
+   "detail": {
+    "limit": 110,
+    "speeding": "over",
+    "meter": "over",
+    "sign": "110",
+    "number": "118",
+    "chip": null,
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R."
+    ],
+    "tones": [],
+    "camerasOnMap": 0
+   }
+  },
+  {
+   "name": "Settings \"off\": no tone, no words, no sign",
+   "ok": true,
+   "detail": {
+    "limit": null,
+    "speeding": "ok",
+    "meter": "ok",
+    "sign": null,
+    "number": "118",
+    "chip": null,
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R."
+    ],
+    "tones": [],
+    "camerasOnMap": 0
+   }
+  },
+  {
+   "name": "camera warnings off: no chip, no icon on the map",
+   "ok": true,
+   "detail": {
+    "limit": null,
+    "speeding": "ok",
+    "meter": "ok",
+    "sign": null,
+    "number": "80",
+    "chip": null,
+    "chipFits": true,
+    "spoken": [
+     "",
+     "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+     "In 1.4 kilometres, there is an R&R."
+    ],
+    "tones": [],
+    "camerasOnMap": 0
+   }
+  },
+  {
+   "name": "in Bahasa Melayu, and in miles per hour",
+   "ok": true,
+   "detail": {
+    "limit": 90,
+    "speeding": "over",
+    "meter": "over",
+    "sign": "56",
+    "number": "63",
+    "chip": "Kamera had laju0.3 mi56",
+    "chipState": "over",
+    "chipFits": true,
+    "spoken": [
+     "",
+     "Dalam 2 perpuluhan 6 kilometer, ambil simpang kanan ke arah Kuala Lumpur dan Lebuhraya Demo",
+     "Kamera had laju dalam 500 meter. Had laju 56.",
+     "Sila perlahankan. Had laju 56."
+    ],
+    "tones": [
+     "camera",
+     "over"
+    ],
+    "camerasOnMap": 1
+   }
+  },
+  {
+   "name": "lime day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "lime night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "emerald day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "emerald night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "blue day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "blue night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "fuchsia day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "fuchsia night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "junction day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "junction night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "casual day: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "casual night: no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "each look and time of day has its own page colours and its own map",
+   "ok": true,
+   "detail": [
+    [
+     "#f1f2f3",
+     "#f1f2f3"
+    ],
+    [
+     "#0b0d10",
+     "#0b0d10"
+    ],
+    [
+     "#f3f4f3",
+     "#f3f4f3"
+    ],
+    [
+     "#0a0f0d",
+     "#0a0f0d"
+    ],
+    [
+     "#f2f4f7",
+     "#f2f4f7"
+    ],
+    [
+     "#0a0d14",
+     "#0a0d14"
+    ],
+    [
+     "#f4f3f4",
+     "#f4f3f4"
+    ],
+    [
+     "#0d0b0e",
+     "#0d0b0e"
+    ],
+    [
+     "#f2f0f6",
+     "#f4f3f7"
+    ],
+    [
+     "#0b0910",
+     "#0d0a14"
+    ],
+    [
+     "#fff6ec",
+     "#fbf4ea"
+    ],
+    [
+     "#121829",
+     "#121829"
+    ]
+   ]
+  },
+  {
+   "name": "the page says which look it is",
+   "ok": true,
+   "detail": [
+    [
+     "lime",
+     "light"
+    ],
+    [
+     "lime",
+     "dark"
+    ],
+    [
+     "emerald",
+     "light"
+    ],
+    [
+     "emerald",
+     "dark"
+    ],
+    [
+     "blue",
+     "light"
+    ],
+    [
+     "blue",
+     "dark"
+    ],
+    [
+     "fuchsia",
+     "light"
+    ],
+    [
+     "fuchsia",
+     "dark"
+    ],
+    [
+     "junction",
+     "light"
+    ],
+    [
+     "junction",
+     "dark"
+    ],
+    [
+     "casual",
+     "light"
+    ],
+    [
+     "casual",
+     "dark"
+    ]
+   ]
+  },
+  {
+   "name": "every look but Casual in Saira, Casual in Nunito",
+   "ok": true,
+   "detail": [
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Saira",
+    "Nunito",
+    "Nunito"
+   ]
+  },
+  {
+   "name": "the route colour differs between looks",
+   "ok": true
+  },
+  {
+   "name": "Lime on graphite, Emerald and Blue: the accent and the route in their colour, by day and by night",
+   "ok": true,
+   "detail": [
+    [
+     "lime",
+     "#65a30d",
+     "#a3e635"
+    ],
+    [
+     "emerald",
+     "#059669",
+     "#34d399"
+    ],
+    [
+     "blue",
+     "#2563eb",
+     "#60a5fa"
+    ]
+   ]
+  },
+  {
+   "name": "Fuchsia: the accent and the route in fuchsia, by day and by night",
+   "ok": true,
+   "detail": [
+    [
+     "#c026d3",
+     "[\"step\",[\"line-progress\"],\"#b8acbb\",0.7316594072202068,\"#c026d3\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#c026d3\"]"
+    ],
+    [
+     "#f472d0",
+     "[\"step\",[\"line-progress\"],\"#4d3a50\",0.7311731616660894,\"#f472d0\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#f472d0\"]"
+    ]
+   ]
+  },
+  {
+   "name": "Casual: a dial with the limit as a road sign",
+   "ok": true,
+   "detail": {
+    "skin": "casual",
+    "theme": "light",
+    "bg": "#fff6ec",
+    "accent": "#ff6b4a",
+    "font": "Nunito",
+    "land": "#fbf4ea",
+    "route": "[\"step\",[\"line-progress\"],\"#c9b8a6\",0.7289486610473915,\"#0d9488\",0.8406218566344232,\"#f97316\",0.8676371661401819,\"#c2410c\",0.8946524756459405,\"#0d9488\"]",
+    "bar": "#ff6b4a",
+    "dial": true,
+    "signShown": true,
+    "size": [
+     64,
+     64
+    ],
+    "chipFits": true,
+    "overlap": []
+   }
+  },
+  {
+   "name": "every look but Casual: the speed bubble with the limit as a road sign",
+   "ok": true,
+   "detail": [
+    {
+     "skin": "junction",
+     "theme": "light",
+     "bg": "#f2f0f6",
+     "accent": "#7c3aed",
+     "font": "Saira",
+     "land": "#f4f3f7",
+     "route": "[\"step\",[\"line-progress\"],\"#b1a9bf\",0.7303193202964016,\"#7c3aed\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#7c3aed\"]",
+     "bar": "#7c3aed",
+     "dial": false,
+     "signShown": true,
+     "size": [
+      54,
+      54
+     ],
+     "chipFits": true,
+     "overlap": []
+    },
+    {
+     "skin": "fuchsia",
+     "theme": "light",
+     "bg": "#f4f3f4",
+     "accent": "#c026d3",
+     "font": "Saira",
+     "land": "#f4f3f4",
+     "route": "[\"step\",[\"line-progress\"],\"#b8acbb\",0.7316594072202068,\"#c026d3\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#c026d3\"]",
+     "bar": "#a21caf",
+     "dial": false,
+     "signShown": true,
+     "size": [
+      54,
+      54
+     ],
+     "chipFits": true,
+     "overlap": []
+    }
+   ]
+  },
+  {
+   "name": "the speed instrument does not cover the map controls or the cards in any look",
+   "ok": true,
+   "detail": {
+    "lime-day": [],
+    "lime-night": [],
+    "emerald-day": [],
+    "emerald-night": [],
+    "blue-day": [],
+    "blue-night": [],
+    "fuchsia-day": [],
+    "fuchsia-night": [],
+    "junction-day": [],
+    "junction-night": [],
+    "casual-day": [],
+    "casual-night": []
+   }
+  },
+  {
+   "name": "the speed camera chip shows in full in every look",
+   "ok": true,
+   "detail": {
+    "lime-day": true,
+    "lime-night": true,
+    "emerald-day": true,
+    "emerald-night": true,
+    "blue-day": true,
+    "blue-night": true,
+    "fuchsia-day": true,
+    "fuchsia-night": true,
+    "junction-day": true,
+    "junction-night": true,
+    "casual-day": true,
+    "casual-night": true
+   }
+  },
+  {
+   "name": "the browser bar takes each look’s colour",
+   "ok": true,
+   "detail": [
+    "#1f2937",
+    "#111827",
+    "#047857",
+    "#052e1f",
+    "#1d4ed8",
+    "#0b1a3a",
+    "#a21caf",
+    "#2a0a2e",
+    "#7c3aed",
+    "#1a0d2e",
+    "#ff6b4a",
+    "#232b4a"
+   ]
+  },
+  {
+   "name": "Settings offers the six looks, Lime on graphite first (no Fighter jet)",
+   "ok": true,
+   "detail": [
+    "Lime on graphite",
+    "Emerald",
+    "Blue",
+    "Fuchsia",
+    "JunctionNav",
+    "Casual"
+   ]
+  },
+  {
+   "name": "picking one shows it at once, and Cancel puts the old one back",
+   "ok": true,
+   "detail": {
+    "preview": "fuchsia",
+    "back": [
+     "lime",
+     "lime"
+    ]
+   }
+  },
+  {
+   "name": "Save changes the page, the map and the speed instrument, and is remembered",
+   "ok": true,
+   "detail": {
+    "skin": "casual",
+    "theme": "casual",
+    "stored": "casual",
+    "land": "#fbf4ea",
+    "dial": true
+   }
+  }
+ ],
+ "looks": {
+  "lime-day": {
+   "skin": "lime",
+   "theme": "light",
+   "bg": "#f1f2f3",
+   "accent": "#65a30d",
+   "font": "Saira",
+   "land": "#f1f2f3",
+   "route": "[\"step\",[\"line-progress\"],\"#b0b5bb\",0.7311935432162942,\"#65a30d\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#65a30d\"]",
+   "bar": "#1f2937",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "lime-night": {
+   "skin": "lime",
+   "theme": "dark",
+   "bg": "#0b0d10",
+   "accent": "#a3e635",
+   "font": "Saira",
+   "land": "#0b0d10",
+   "route": "[\"step\",[\"line-progress\"],\"#3a4233\",0.730579912973617,\"#a3e635\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#a3e635\"]",
+   "bar": "#111827",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "emerald-day": {
+   "skin": "emerald",
+   "theme": "light",
+   "bg": "#f3f4f3",
+   "accent": "#059669",
+   "font": "Saira",
+   "land": "#f3f4f3",
+   "route": "[\"step\",[\"line-progress\"],\"#aeb8b3\",0.733640421105624,\"#059669\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#059669\"]",
+   "bar": "#047857",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "emerald-night": {
+   "skin": "emerald",
+   "theme": "dark",
+   "bg": "#0a0f0d",
+   "accent": "#34d399",
+   "font": "Saira",
+   "land": "#0a0f0d",
+   "route": "[\"step\",[\"line-progress\"],\"#33443c\",0.7325019659460553,\"#34d399\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#34d399\"]",
+   "bar": "#052e1f",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "blue-day": {
+   "skin": "blue",
+   "theme": "light",
+   "bg": "#f2f4f7",
+   "accent": "#2563eb",
+   "font": "Saira",
+   "land": "#f2f4f7",
+   "route": "[\"step\",[\"line-progress\"],\"#adb5c2\",0.7311010983280086,\"#2563eb\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#2563eb\"]",
+   "bar": "#1d4ed8",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "blue-night": {
+   "skin": "blue",
+   "theme": "dark",
+   "bg": "#0a0d14",
+   "accent": "#60a5fa",
+   "font": "Saira",
+   "land": "#0a0d14",
+   "route": "[\"step\",[\"line-progress\"],\"#323b4d\",0.7309202120702345,\"#60a5fa\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#60a5fa\"]",
+   "bar": "#0b1a3a",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "fuchsia-day": {
+   "skin": "fuchsia",
+   "theme": "light",
+   "bg": "#f4f3f4",
+   "accent": "#c026d3",
+   "font": "Saira",
+   "land": "#f4f3f4",
+   "route": "[\"step\",[\"line-progress\"],\"#b8acbb\",0.7316594072202068,\"#c026d3\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#c026d3\"]",
+   "bar": "#a21caf",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "fuchsia-night": {
+   "skin": "fuchsia",
+   "theme": "dark",
+   "bg": "#0d0b0e",
+   "accent": "#f472d0",
+   "font": "Saira",
+   "land": "#0d0b0e",
+   "route": "[\"step\",[\"line-progress\"],\"#4d3a50\",0.7311731616660894,\"#f472d0\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#f472d0\"]",
+   "bar": "#2a0a2e",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "junction-day": {
+   "skin": "junction",
+   "theme": "light",
+   "bg": "#f2f0f6",
+   "accent": "#7c3aed",
+   "font": "Saira",
+   "land": "#f4f3f7",
+   "route": "[\"step\",[\"line-progress\"],\"#b1a9bf\",0.7303193202964016,\"#7c3aed\",0.8406218566344232,\"#ea580c\",0.8676371661401819,\"#9a3412\",0.8946524756459405,\"#7c3aed\"]",
+   "bar": "#7c3aed",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "junction-night": {
+   "skin": "junction",
+   "theme": "dark",
+   "bg": "#0b0910",
+   "accent": "#b77bff",
+   "font": "Saira",
+   "land": "#0d0a14",
+   "route": "[\"step\",[\"line-progress\"],\"#4a3d63\",0.7305944712237236,\"#b77bff\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#b77bff\"]",
+   "bar": "#1a0d2e",
+   "dial": false,
+   "signShown": true,
+   "size": [
+    54,
+    54
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "casual-day": {
+   "skin": "casual",
+   "theme": "light",
+   "bg": "#fff6ec",
+   "accent": "#ff6b4a",
+   "font": "Nunito",
+   "land": "#fbf4ea",
+   "route": "[\"step\",[\"line-progress\"],\"#c9b8a6\",0.7289486610473915,\"#0d9488\",0.8406218566344232,\"#f97316\",0.8676371661401819,\"#c2410c\",0.8946524756459405,\"#0d9488\"]",
+   "bar": "#ff6b4a",
+   "dial": true,
+   "signShown": true,
+   "size": [
+    64,
+    64
+   ],
+   "chipFits": true,
+   "overlap": []
+  },
+  "casual-night": {
+   "skin": "casual",
+   "theme": "dark",
+   "bg": "#121829",
+   "accent": "#ff8a66",
+   "font": "Nunito",
+   "land": "#121829",
+   "route": "[\"step\",[\"line-progress\"],\"#3a4566\",0.7315877078383267,\"#4fe3d2\",0.8406218566344232,\"#fb923c\",0.8676371661401819,\"#ea580c\",0.8946524756459405,\"#4fe3d2\"]",
+   "bar": "#232b4a",
+   "dial": true,
+   "signShown": true,
+   "size": [
+    64,
+    64
+   ],
+   "chipFits": true,
+   "overlap": []
+  }
+ }
+}

@@ -1,0 +1,267 @@
+{
+ "results": [
+  {
+   "name": "the splash credits the developer",
+   "ok": true
+  },
+  {
+   "name": "the sign-in screen credits the developer",
+   "ok": true,
+   "detail": "Developed by Dr. Mohd Anuaruddin AhmadonUniversiti Teknologi PETRONAS"
+  },
+  {
+   "name": "the pin button opens the crosshair with its sheet",
+   "ok": true,
+   "detail": {
+    "cross": true,
+    "title": "Drop a pin",
+    "confirm": "Place pin",
+    "topbar": true,
+    "fabs": true
+   }
+  },
+  {
+   "name": "a tap brings the spot under the crosshair, with the road both ways",
+   "ok": true,
+   "detail": [
+    {
+     "text": "Any direction",
+     "on": true,
+     "road": false
+    },
+    {
+     "text": "E · Jalan Ujian",
+     "on": false,
+     "road": true
+    },
+    {
+     "text": "W · Jalan Ujian",
+     "on": false,
+     "road": true
+    },
+    {
+     "text": "Turn by hand",
+     "on": false,
+     "road": false
+    }
+   ]
+  },
+  {
+   "name": "and what is there",
+   "ok": true,
+   "detail": "Jalan Ujian · 3.13910, 101.68690"
+  },
+  {
+   "name": "picking a road direction sets the heading and shows the ring",
+   "ok": true,
+   "detail": {
+    "readout": "Heading east (90°). Drag the ring to turn the arrow.",
+    "ring": true,
+    "rot": "90deg",
+    "now": "90"
+   }
+  },
+  {
+   "name": "dragging the ring turns the heading (south), the map stays put",
+   "ok": true,
+   "detail": {
+    "ui": {
+     "readout": "Heading south (180°). Drag the ring to turn the arrow.",
+     "center": [
+      101.68689999999992,
+      3.138254501913366
+     ]
+    },
+    "c": [
+     {
+      "text": "Any direction",
+      "on": false,
+      "road": false
+     },
+     {
+      "text": "E · Jalan Ujian",
+      "on": false,
+      "road": true
+     },
+     {
+      "text": "W · Jalan Ujian",
+      "on": false,
+      "road": true
+     },
+     {
+      "text": "Turn by hand",
+      "on": true,
+      "road": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "arrow keys turn it too",
+   "ok": true
+  },
+  {
+   "name": "Place pin keeps it on the map with its direction",
+   "ok": true,
+   "detail": {
+    "pins": [
+     {
+      "id": "pmych2jgm542g",
+      "lngLat": [
+       101.6869,
+       3.139106
+      ],
+      "name": "Jalan Ujian",
+      "sub": "Kuala Lumpur",
+      "heading": 90,
+      "at": 1798776475654
+     }
+    ],
+    "card": {
+     "title": "Jalan Ujian",
+     "heading": "Direction of traveleast (90°)Direction",
+     "markers": 1,
+     "arrows": 1,
+     "cross": true
+    }
+   }
+  },
+  {
+   "name": "its card shows what is there and the direction of travel",
+   "ok": true,
+   "detail": {
+    "title": "Jalan Ujian",
+    "heading": "Direction of traveleast (90°)Direction",
+    "markers": 1,
+    "arrows": 1,
+    "cross": true
+   }
+  },
+  {
+   "name": "dragging a pin moves it (and keeps its direction)",
+   "ok": true,
+   "detail": {
+    "before": [
+     101.6869,
+     3.139106
+    ],
+    "after": {
+     "id": "pmych2jgm542g",
+     "lngLat": [
+      101.687329,
+      3.139106
+     ],
+     "name": "Jalan Ujian",
+     "sub": "Kuala Lumpur",
+     "heading": 90,
+     "at": 1798776475654
+    }
+   }
+  },
+  {
+   "name": "the long-press spot is open map",
+   "ok": true,
+   "detail": "maplibregl-canvas"
+  },
+  {
+   "name": "a long-press drops a pin too, any direction",
+   "ok": true,
+   "detail": {
+    "n": 2,
+    "second": "Direction of travelAny directionDirection"
+   }
+  },
+  {
+   "name": "your pins are in the search list",
+   "ok": true,
+   "detail": [
+    "PinJalan UjianKuala Lumpur70 m",
+    "PinJalan UjianKuala Lumpur50 m"
+   ]
+  },
+  {
+   "name": "a pin's direction comes along into the directions",
+   "ok": true,
+   "detail": "Heading east (90°)"
+  },
+  {
+   "name": "the router is asked to arrive heading that way",
+   "ok": true,
+   "detail": "https://routing.openstreetmap.de/routed-car/route/v1/driving/101.686900,3.139000;101.687329,3.139106?overview=full&geometries=geojson&steps=true&alternatives=3&continue_straight=default&bearings=%3B90%2C60"
+  },
+  {
+   "name": "Choose on map opens the crosshair for that field, with its direction",
+   "ok": true,
+   "detail": {
+    "title": "Choose on map",
+    "confirm": "Set as destination",
+    "readout": "Heading east (90°). Drag the ring to turn the arrow."
+   }
+  },
+  {
+   "name": "the chosen point and its direction fill the destination",
+   "ok": true,
+   "detail": {
+    "dest": {
+     "name": "Jalan Ujian",
+     "sub": "Kuala Lumpur",
+     "lngLat": [
+      101.68731587516311,
+      3.1391253251293563
+     ],
+     "bearing": 270
+    },
+    "line": "Arriving heading west (270°)",
+    "arrow": true,
+    "view": "directions"
+   }
+  },
+  {
+   "name": "the route is asked to arrive westbound, the sheet and map say so",
+   "ok": true,
+   "detail": {
+    "req": "https://routing.openstreetmap.de/routed-car/route/v1/driving/101.686900,3.139000;101.687316,3.139125?overview=full&geometries=geojson&steps=true&alternatives=3&continue_straight=default&bearings=%3B270%2C60",
+    "dirs": {
+     "dest": {
+      "name": "Jalan Ujian",
+      "sub": "Kuala Lumpur",
+      "lngLat": [
+       101.68731587516311,
+       3.1391253251293563
+      ],
+      "bearing": 270
+     },
+     "line": "Arriving heading west (270°)",
+     "arrow": true,
+     "view": "directions"
+    }
+   }
+  },
+  {
+   "name": "Remove pin takes it off the map",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "name": "Settings shows the pins",
+   "ok": true,
+   "detail": "PinsiEach pin can have a direction of travel, so a route to it arrives on the right side of a divided road. Pins are kept in this browser with your account.1 pin on the map.Remove all pins"
+  },
+  {
+   "name": "Remove all pins (tapped twice)",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "name": "Settings credits the developer",
+   "ok": true,
+   "detail": "AboutJunctionNavdevelopment buildDeveloped by Dr. Mohd Anuaruddin AhmadonUniversiti Teknologi PETRONAS"
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "errors": []
+}

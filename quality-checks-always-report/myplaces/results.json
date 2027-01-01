@@ -1,0 +1,409 @@
+{
+  "results": [
+    {
+      "name": "the sign-in screen offers Google and Apple",
+      "ok": true,
+      "detail": [
+        "Continue with Google",
+        "Continue with Apple"
+      ]
+    },
+    {
+      "name": "cancelling at Apple comes back to the sign-in screen saying so",
+      "ok": true,
+      "detail": "Sign-in was cancelled."
+    },
+    {
+      "name": "the error is taken off the address",
+      "ok": true,
+      "detail": "http://localhost:4181/"
+    },
+    {
+      "name": "Apple was asked to come back to this page",
+      "ok": true,
+      "detail": {
+        "provider": "apple",
+        "back": "http://localhost:4181/"
+      }
+    },
+    {
+      "name": "signing in with Google signs in with the Google account",
+      "ok": true,
+      "detail": {
+        "id": "u-aina",
+        "email": "aina@gmail.com",
+        "name": "Aina Rahman"
+      }
+    },
+    {
+      "name": "the tokens are taken off the address",
+      "ok": true,
+      "detail": "http://localhost:4181/"
+    },
+    {
+      "name": "\"Keep me signed in\" keeps the Google session",
+      "ok": true
+    },
+    {
+      "name": "a place card offers Add to my places and Google Maps",
+      "ok": true,
+      "detail": "Jalan Ujian\n\nKuala Lumpur · 100 m\n\nDirections\nStart\nAdd to my places\nGoogle Maps\nDIRECTION OF TRAVEL\nAny direction\nDirection\nMove\nRemove pin\nSave\nSet as Home\nSet as Work\nCopy coordinates\n\n3.14005, 101.68690"
+    },
+    {
+      "name": "the Google Maps button opens the spot in Google Maps",
+      "ok": true,
+      "detail": "https://www.google.com/maps/search/?api=1&query=3.140054%2C101.686900"
+    },
+    {
+      "name": "the form opens for a new place, named after nothing yet for a bare pin",
+      "ok": true,
+      "detail": {
+        "title": "Add a place",
+        "name": "",
+        "pub": {
+          "disabled": false,
+          "hint": "Public\nEveryone using JunctionNav can find it, with your first name on it."
+        }
+      }
+    },
+    {
+      "name": "Public can be chosen when signed in to the shared places service",
+      "ok": true,
+      "detail": {
+        "disabled": false,
+        "hint": "Public\nEveryone using JunctionNav can find it, with your first name on it."
+      }
+    },
+    {
+      "name": "a place needs a name",
+      "ok": true,
+      "detail": "Give the place a name."
+    },
+    {
+      "name": "Move pin uses the crosshair, with Use this spot",
+      "ok": true,
+      "detail": [
+        "Move pin",
+        "Use this spot"
+      ]
+    },
+    {
+      "name": "coming back from the crosshair keeps what was typed",
+      "ok": true,
+      "detail": {
+        "name": "Kopitiam Lama",
+        "note": "The real entrance is on Jalan Lama, not the highway side.\nParking at the back.",
+        "pub": true,
+        "where": "3.14006, 101.68690\nArrive heading north (5°)"
+      }
+    },
+    {
+      "name": "the form shows the direction of travel there",
+      "ok": true,
+      "detail": "3.14006, 101.68690\nArrive heading north (5°)"
+    },
+    {
+      "name": "the saved place opens as your place, with its note",
+      "ok": true,
+      "detail": "Kopitiam Lama\n\nFood and drink · Your place · Public · 100 m\n\n+60 3-2222 3333\n\nThe real entrance is on Jalan Lama, not the highway side.\nParking at the back.\n\nDirections\nStart\nEdit\nShare\nGoogle Maps\nSave\nSet as Home\nSet as Work\nCopy coordinates\nLook it up\nTikTok\nInstagram\nFacebook\nGoogle Maps\n\n3.14006, 101.68690"
+    },
+    {
+      "name": "the card offers Edit, Share and Google Maps",
+      "ok": true,
+      "detail": "Kopitiam Lama\n\nFood and drink · Your place · Public · 100 m\n\n+60 3-2222 3333\n\nThe real entrance is on Jalan Lama, not the highway side.\nParking at the back.\n\nDirections\nStart\nEdit\nShare\nGoogle Maps\nSave\nSet as Home\nSet as Work\nCopy coordinates\nLook it up\nTikTok\nInstagram\nFacebook\nGoogle Maps\n\n3.14006, 101.68690"
+    },
+    {
+      "name": "the pin it came from is replaced by the place",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "the place is kept with the account",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Kopitiam Lama",
+          "vis": "public",
+          "synced": true,
+          "heading": 5,
+          "owner": "u-aina"
+        }
+      ]
+    },
+    {
+      "name": "the place is on the shared service as a public place by its owner",
+      "ok": true,
+      "detail": {
+        "id": "93343190-091a-4ec2-b1cb-d48798c71453",
+        "owner_name": "Aina",
+        "name": "Kopitiam Lama SS2",
+        "category": "food",
+        "note": "The real entrance is on Jalan Lama, not the highway side.\nParking at the back.",
+        "phone": "+60 3-2222 3333",
+        "website": "",
+        "lon": 101.6869,
+        "lat": 3.1400578,
+        "heading": 5,
+        "visibility": "public",
+        "owner": "u-aina",
+        "hidden": false,
+        "reports": 0,
+        "updated_at": "2027-01-01T03:53:42.552Z"
+      }
+    },
+    {
+      "name": "your place is on the map",
+      "ok": true,
+      "detail": [
+        {
+          "n": "Kopitiam Lama",
+          "own": true
+        }
+      ]
+    },
+    {
+      "name": "search lists your place first",
+      "ok": true,
+      "detail": [
+        "Kopitiam Lama Food and drink · Your place · Public 100 m",
+        "Kedai Kopi Lain Kuala Lumpur 1.1 km",
+        "Search Google Maps for “kopitiam”"
+      ]
+    },
+    {
+      "name": "the online search’s place of the same name nearby is left out",
+      "ok": true,
+      "detail": [
+        "Kopitiam Lama Food and drink · Your place · Public 100 m",
+        "Kedai Kopi Lain Kuala Lumpur 1.1 km",
+        "Search Google Maps for “kopitiam”"
+      ]
+    },
+    {
+      "name": "Search Google Maps is offered under the results",
+      "ok": true,
+      "detail": [
+        "Kopitiam Lama Food and drink · Your place · Public 100 m",
+        "Kedai Kopi Lain Kuala Lumpur 1.1 km",
+        "Search Google Maps for “kopitiam”"
+      ]
+    },
+    {
+      "name": "Google’s own search list is shown for what was typed, near you",
+      "ok": true,
+      "detail": {
+        "q": {
+          "text": "kopitiam",
+          "bias": {
+            "lat": 3.139,
+            "lng": 101.6869
+          },
+          "max": 10
+        },
+        "src": "https://maps.googleapis.com/maps/api/js?key=gk-test&v=weekly&loading=async&libraries=places&language=en&callback=__junctionnavGoogleReady",
+        "lib": "places"
+      }
+    },
+    {
+      "name": "Google’s script is loaded with the key, async, in the app’s language",
+      "ok": true,
+      "detail": "https://maps.googleapis.com/maps/api/js?key=gk-test&v=weekly&loading=async&libraries=places&language=en&callback=__junctionnavGoogleReady"
+    },
+    {
+      "name": "Google’s place card, with Open in Google Maps by its id",
+      "ok": true,
+      "detail": "https://www.google.com/maps/search/?api=1&query=3.140200%2C101.688100&query_place_id=gp-1"
+    },
+    {
+      "name": "Directions plans the route to Google’s spot, named by the app’s own search",
+      "ok": true,
+      "detail": {
+        "name": "Jalan Ujian",
+        "sub": "Kuala Lumpur",
+        "lngLat": [
+          101.6881,
+          3.1402
+        ]
+      }
+    },
+    {
+      "name": "the Google panel is gone",
+      "ok": true
+    },
+    {
+      "name": "your places are in the list under an empty search box",
+      "ok": true,
+      "detail": [
+        "MineKopitiam Lama Food and drink · Your place · Public 100 m",
+        "RecentJalan Ujian Kuala Lumpur 200 m"
+      ]
+    },
+    {
+      "name": "Edit opens the form with the place",
+      "ok": true
+    },
+    {
+      "name": "the change reaches the shared service",
+      "ok": true,
+      "detail": [
+        "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+        "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&limit=24&name=ilike.*kopitiam*&lon=gte.100.2869&lon=lte.103.0869&lat=gte.1.7390&lat=lte.4.5390",
+        "PATCH shared_places?id=eq.93343190-091a-4ec2-b1cb-d48798c71453",
+        "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000"
+      ]
+    },
+    {
+      "name": "a public place is shared by its id",
+      "ok": true,
+      "detail": "http://localhost:4181/?sp=93343190-091a-4ec2-b1cb-d48798c71453"
+    },
+    {
+      "name": "your place is still there after a reload",
+      "ok": true
+    },
+    {
+      "name": "everyone’s public places around are on the map, others’ private ones are not",
+      "ok": true,
+      "detail": [
+        [
+          "Kopitiam Lama SS2",
+          true
+        ],
+        [
+          "Bengkel Ah Seng",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "tapping someone’s public place opens its card: who added it, its note",
+      "ok": true,
+      "detail": "Bengkel Ah Seng\n\nCar services · Added by Ali · 250 m\n\nBehind the Shell, open till 7 pm\n\nDirections\nStart\nSave to my places\nShare\nReport\nGoogle Maps\nSave\nSet as Home\nSet as Work\nCopy coordinates\nLook it up\nTikTok\nInstagram\nFacebook\nGoogle Maps\n\n3.14000, 101.68890"
+    },
+    {
+      "name": "their place can be saved to yours, shared and reported, not edited",
+      "ok": true,
+      "detail": "Bengkel Ah Seng\n\nCar services · Added by Ali · 250 m\n\nBehind the Shell, open till 7 pm\n\nDirections\nStart\nSave to my places\nShare\nReport\nGoogle Maps\nSave\nSet as Home\nSet as Work\nCopy coordinates\nLook it up\nTikTok\nInstagram\nFacebook\nGoogle Maps\n\n3.14000, 101.68890"
+    },
+    {
+      "name": "a report reaches the service with the reason",
+      "ok": true,
+      "detail": [
+        {
+          "place_id": "5c0b8f2e-6a7d-4f1e-9a43-0d1b2c3e4f50",
+          "reason": "Closed or gone",
+          "reporter": "u-aina"
+        }
+      ]
+    },
+    {
+      "name": "a shared link opens the public place",
+      "ok": true
+    },
+    {
+      "name": "the link is taken off the address once open",
+      "ok": true,
+      "detail": "http://localhost:4181/"
+    },
+    {
+      "name": "a place link opens the place: Shared with you, its note, Save to my places",
+      "ok": true,
+      "detail": "Gerai Pak Mat\n\nFood and drink · Added by a JunctionNav user\n\nOnly mornings\n\nShared with you\n\nDirections\nStart\nSave to my places\nGoogle Maps\nSave\nSet as Home\nSet as Work\nCopy coordinates\nLook it up\nTikTok\nInstagram\nFacebook\nGoogle Maps\n\n3.14020, 101.69050"
+    },
+    {
+      "name": "saving it fills the form from the link, private",
+      "ok": true,
+      "detail": {
+        "name": "Gerai Pak Mat",
+        "kind": "food",
+        "note": "Only mornings",
+        "where": "3.14020, 101.69050\nArrive heading south (180°)",
+        "priv": true
+      }
+    },
+    {
+      "name": "it is now one of your places",
+      "ok": true
+    },
+    {
+      "name": "a private place is kept on the service for your other devices, without your name on it",
+      "ok": true,
+      "detail": {
+        "id": "7f8ddb2c-1090-4531-8504-092dcaa6023f",
+        "owner_name": "",
+        "name": "Gerai Pak Mat",
+        "category": "food",
+        "note": "Only mornings",
+        "phone": "",
+        "website": "",
+        "lon": 101.6905,
+        "lat": 3.1402,
+        "heading": 180,
+        "visibility": "private",
+        "owner": "u-aina",
+        "hidden": false,
+        "reports": 0,
+        "updated_at": "2027-01-01T03:53:53.851Z"
+      }
+    },
+    {
+      "name": "Settings shows your places and where they are kept",
+      "ok": true,
+      "detail": "My places\ni"
+    },
+    {
+      "name": "Settings has the Google Maps places key",
+      "ok": true
+    },
+    {
+      "name": "Delete asks for a second tap",
+      "ok": true,
+      "detail": "Tap again to delete"
+    },
+    {
+      "name": "the place is deleted",
+      "ok": true
+    },
+    {
+      "name": "and deleted on the service",
+      "ok": true
+    },
+    {
+      "name": "no errors on the page",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "calls": [
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "POST shared_places",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&limit=24&name=ilike.*kopitiam*&lon=gte.100.2869&lon=lte.103.0869&lat=gte.1.7390&lat=lte.4.5390",
+    "PATCH shared_places?id=eq.93343190-091a-4ec2-b1cb-d48798c71453",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "POST shared_place_reports",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&id=eq.5c0b8f2e-6a7d-4f1e-9a43-0d1b2c3e4f50",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "POST shared_places",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.00000&lat=lte.3.20000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&order=updated_at.desc&limit=300&lon=gte.101.60000&lon=lte.101.80000&lat=gte.3.20000&lat=lte.3.40000",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000",
+    "DELETE shared_places?id=eq.93343190-091a-4ec2-b1cb-d48798c71453",
+    "GET shared_places?select=id,owner,owner_name,name,category,note,phone,website,lon,lat,heading,visibility,hidden,updated_at&owner=eq.u-aina&order=updated_at.desc&limit=1000"
+  ]
+}

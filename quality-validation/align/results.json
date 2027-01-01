@@ -1,0 +1,121 @@
+[
+ {
+  "name": "A: the TomTom route comes back lined up all the way",
+  "ok": true,
+  "detail": {
+   "aligned": "full",
+   "provider": "TomTom"
+  }
+ },
+ {
+  "name": "A: it sits on the roads (95% within 1 m, was up to 9 m off)",
+  "ok": true,
+  "detail": {
+   "raw": {
+    "p50": 2.366794006476115,
+    "p95": 7.15241900072802,
+    "max": 8.578950486799695
+   },
+   "got": {
+    "p50": 0.13662600297948832,
+    "p95": 0.39175449023618286,
+    "max": 0.7134913110112437
+   }
+  }
+ },
+ {
+  "name": "A: the turns sit on the new line, the end where it ends",
+  "ok": true,
+  "detail": {
+   "stepOff": 0,
+   "steps": 4
+  }
+ },
+ {
+  "name": "A: guidance runs on the lined-up route",
+  "ok": true,
+  "detail": {
+   "onRoute": true,
+   "s": 28.0965457768648,
+   "snapped": [
+    101.6869292241675,
+    3.133743219611007
+   ]
+  }
+ },
+ {
+  "name": "A: no page errors",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "B: routes come back without waiting for the late tile",
+  "ok": true,
+  "detail": {
+   "waited": 1713
+  }
+ },
+ {
+  "name": "B: lined up as far as the tiles go",
+  "ok": true,
+  "detail": "partial"
+ },
+ {
+  "name": "B: the rest follows while the routes are on offer",
+  "ok": true,
+  "detail": {
+   "aligned": "full",
+   "got": {
+    "p50": 0.13662600297948832,
+    "p95": 0.39175449023618286,
+    "max": 0.7134913110112437
+   }
+  }
+ },
+ {
+  "name": "B: no page errors",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "C: the drive started on the partly lined-up route",
+  "ok": true,
+  "detail": "partial"
+ },
+ {
+  "name": "C: and went over to the fully lined-up one",
+  "ok": true,
+  "detail": {
+   "aligned": "full",
+   "swapped": true,
+   "view": "nav",
+   "said": [
+    "",
+    "Good evening, sir. Heading to Bukit Bintang: about 10 minutes, arriving around 03:49.",
+    "In 900 metres, turn left onto Jalan Test",
+    "No traffic delays on your route, sir. Arriving at 03:49."
+   ],
+   "onRoute": true,
+   "s": 36.12309819702889,
+   "shown": true
+  }
+ },
+ {
+  "name": "C: quietly (the first instruction is not said again)",
+  "ok": true,
+  "detail": {
+   "swapped": true,
+   "said": [
+    "",
+    "Good evening, sir. Heading to Bukit Bintang: about 10 minutes, arriving around 03:49.",
+    "In 900 metres, turn left onto Jalan Test",
+    "No traffic delays on your route, sir. Arriving at 03:49."
+   ]
+  }
+ },
+ {
+  "name": "C: no page errors",
+  "ok": true,
+  "detail": []
+ }
+]

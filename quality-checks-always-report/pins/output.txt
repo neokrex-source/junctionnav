@@ -1,0 +1,25 @@
+PASS the splash credits the developer
+PASS the sign-in screen credits the developer
+PASS the pin button opens the crosshair with its sheet
+PASS a tap brings the spot under the crosshair, with the road both ways
+PASS and what is there
+PASS picking a road direction sets the heading and shows the ring
+PASS dragging the ring turns the heading (south), the map stays put
+PASS arrow keys turn it too
+PASS Place pin keeps it on the map with its direction
+PASS its card shows what is there and the direction of travel
+PASS dragging a pin moves it (and keeps its direction)
+PASS the long-press spot is open map
+PASS a long-press drops a pin too, any direction
+PASS your pins are in the search list
+PASS a pin's direction comes along into the directions
+PASS the router is asked to arrive heading that way
+PASS Choose on map opens the crosshair for that field, with its direction
+PASS the chosen point and its direction fill the destination
+PASS the route is asked to arrive westbound, the sheet and map say so
+PASS Remove pin takes it off the map
+PASS Settings shows the pins
+PASS Remove all pins (tapped twice)
+PASS Settings credits the developer
+PASS no page errors
+calls { osrm: 4, reverse: 5 }

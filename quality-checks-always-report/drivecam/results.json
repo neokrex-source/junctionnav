@@ -1,0 +1,560 @@
+{
+ "results": [
+  {
+   "name": "ask: \"Record this drive?\" as the drive starts, with the space set aside for 3 hours",
+   "ok": true,
+   "detail": {
+    "title": "Record this drive?",
+    "text": "The drive camera films the road ahead, with your position on the map. 4.2 GB is set aside for 3 hours at HD (720p); past 3 hours the oldest recording goes.",
+    "buttons": [
+     "Not now",
+     "Record"
+    ]
+   }
+  },
+  {
+   "name": "Record: the recorder starts at the quality chosen, the REC chip counts, the camera button shows it",
+   "ok": true,
+   "detail": {
+    "rec": {
+     "chip": "REC 0:01",
+     "hidden": false,
+     "btn": "icon-btn dc-btn is-recording",
+     "btnHidden": false
+    },
+    "calls": [
+     "start 720p"
+    ]
+   }
+  },
+  {
+   "name": "one tap on REC asks for a second (no stop yet)",
+   "ok": true,
+   "detail": {
+    "armed": "Tap again to stop",
+    "calls": [
+     "start 720p"
+    ]
+   }
+  },
+  {
+   "name": "the second tap stops it: the chip goes, the button is back",
+   "ok": true,
+   "detail": {
+    "stopped": {
+     "hidden": true,
+     "btn": "icon-btn dc-btn"
+    },
+    "calls": [
+     "start 720p",
+     "stop"
+    ]
+   }
+  },
+  {
+   "name": "not enough space for 3 hours: it does not record, and says how much is needed and free",
+   "ok": true,
+   "detail": "Not enough space to record: 3 hours at HD (720p) need 4.4 GB free, and 1.2 GB is. Free up space, or choose a lower quality in Settings → Camera."
+  },
+  {
+   "name": "the camera button starts it when there is room (no question: the tap is the yes)",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p"
+   ]
+  },
+  {
+   "name": "the voice says the turn and how far (\"In 500 metres, …\"), and never the lanes",
+   "ok": true,
+   "detail": [
+    "In 2 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo, sir.",
+    "We’re coming up to the speed limit of 80, sir.",
+    "In 1 kilometre, take the right fork toward Kuala Lumpur and Lebuhraya Demo, sir.",
+    "A little over the limit, sir. It’s 80 here.",
+    "Plaza Tol Demo in 1.7 kilometres, sir. Please have your Touch n Go card ready.",
+    "In 400 metres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+   ]
+  },
+  {
+   "name": "ending the drive stops recording",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p",
+    "stop"
+   ]
+  },
+  {
+   "name": "Settings: Off / Ask before each drive / Record every drive automatically, and the quality with its 3-hour size",
+   "ok": true,
+   "detail": {
+    "mode": "ask",
+    "modes": [
+     "Off",
+     "Ask before each drive",
+     "Record every drive automatically"
+    ],
+    "qualities": [
+     "Standard (480p): 2.1 GB for 3 hours",
+     "HD (720p): 4.2 GB for 3 hours",
+     "Full HD (1080p): 8.3 GB for 3 hours"
+    ],
+    "space": "Kept now: 12 s of 3 h (500 MB). HD (720p) sets aside 4.2 GB more before recording; 50 GB is free.",
+    "lane": "Lane guide"
+   }
+  },
+  {
+   "name": "the recordings: how much of 3 hours is kept, each drive with its length, size and parts",
+   "ok": true,
+   "detail": {
+    "head": "Kept: 12 s of 3 h 00 min · 453 kB",
+    "rows": [
+     {
+      "meta": "12 s · 453 kB · 2 parts · 720p",
+      "acts": [
+       "Play",
+       "Save to phone",
+       "Delete"
+      ],
+      "still": {
+       "src": "/_drivecam_/20261224-060000/seg-001.jpg",
+       "w": 360,
+       "shown": true
+      },
+      "dur": "0:12",
+      "size": [
+       116,
+       65
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "each drive shows a still from its video (made by the phone), its length over it",
+   "ok": true,
+   "detail": {
+    "meta": "12 s · 453 kB · 2 parts · 720p",
+    "acts": [
+     "Play",
+     "Save to phone",
+     "Delete"
+    ],
+    "still": {
+     "src": "/_drivecam_/20261224-060000/seg-001.jpg",
+     "w": 360,
+     "shown": true
+    },
+    "dur": "0:12",
+    "size": [
+     116,
+     65
+    ]
+   }
+  },
+  {
+   "name": "Save to phone asks the recorder to copy it to the phone’s videos",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p",
+    "stop",
+    "list",
+    "save 20261224-060000"
+   ]
+  },
+  {
+   "name": "the replay shows the part’s still until it plays, and a still for each part, the first marked",
+   "ok": true,
+   "detail": {
+    "poster": "/_drivecam_/20261224-060000/seg-001.jpg",
+    "parts": [
+     {
+      "on": true,
+      "img": "/_drivecam_/20261224-060000/seg-001.jpg",
+      "loaded": true,
+      "t": "06:00 AM"
+     },
+     {
+      "on": false,
+      "img": "/_drivecam_/20261224-060000/seg-002.jpg",
+      "loaded": true,
+      "t": "06:00 AM"
+     }
+    ]
+   }
+  },
+  {
+   "name": "each part is made ready by the phone (its index put first) before it plays",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p",
+    "stop",
+    "list",
+    "save 20261224-060000",
+    "prepare 20261224-060000 seg-001.webm"
+   ]
+  },
+  {
+   "name": "the replay: the first part loads, the track is drawn, the car at its start, 12 s and 0.2 km",
+   "ok": true,
+   "detail": {
+    "first": {
+     "dist": "12 s · 0.2 km",
+     "src": "/_drivecam_/20261224-060000/seg-001.webm",
+     "clock": "06:00:00 AM",
+     "pos": "0:00 / 0:12",
+     "speed": "54 km/h",
+     "track": true
+    },
+    "car0": [
+     124,
+     658
+    ],
+    "media": [
+     "seg-001.jpg",
+     "track.jsonl",
+     "seg-002.jpg",
+     "seg-001.webm",
+     "seg-002.webm",
+     "seg-001.webm",
+     "seg-002.webm",
+     "seg-001.webm",
+     "seg-002.webm",
+     "track.jsonl",
+     "seg-001.webm",
+     "seg-002.webm",
+     "seg-002.webm",
+     "seg-001.webm"
+    ]
+   }
+  },
+  {
+   "name": "Play: the video runs, the time bar follows, the car moves along the track (east)",
+   "ok": true,
+   "detail": {
+    "playing": {
+     "t": 2.5028,
+     "bar": 2500,
+     "paused": false
+    },
+    "car0": [
+     124,
+     658
+    ],
+    "car1": [
+     156,
+     658
+    ]
+   }
+  },
+  {
+   "name": "the time bar goes into the second part at the right moment (9 s = 3 s into part 2)",
+   "ok": true,
+   "detail": {
+    "src": "/_drivecam_/20261224-060000/seg-002.webm",
+    "t": 4.1657,
+    "clock": "06:00:10 AM",
+    "pos": "0:10 / 0:12"
+   }
+  },
+  {
+   "name": "at the end of a part the next one plays on by itself",
+   "ok": true,
+   "detail": {
+    "src": "/_drivecam_/20261224-060000/seg-002.webm",
+    "t": 0.3063,
+    "paused": false
+   }
+  },
+  {
+   "name": "a tap on the track goes to the moment the car was there",
+   "ok": true,
+   "detail": {
+    "before": 0.3078,
+    "tapped": {
+     "src": "/_drivecam_/20261224-060000/seg-001.webm",
+     "t": 3,
+     "pos": "0:03 / 0:12"
+    }
+   }
+  },
+  {
+   "name": "a tap on a part’s still plays from there, and marks it",
+   "ok": true,
+   "detail": {
+    "src": "/_drivecam_/20261224-060000/seg-001.webm",
+    "t": 0,
+    "paused": false,
+    "on": [
+     true,
+     false
+    ]
+   }
+  },
+  {
+   "name": "the second part was made ready too before it played",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p",
+    "stop",
+    "list",
+    "save 20261224-060000",
+    "prepare 20261224-060000 seg-001.webm",
+    "prepare 20261224-060000 seg-002.webm"
+   ]
+  },
+  {
+   "name": "the replay opens on the whole drive, north up and flat, not following",
+   "ok": true,
+   "detail": {
+    "zoom": 16,
+    "bearing": 0,
+    "pitch": 0,
+    "following": false,
+    "carY": 0.5000967080577153,
+    "carX": 0.30097087378640774
+   }
+  },
+  {
+   "name": "pinching out zooms the replay map in",
+   "ok": true,
+   "detail": {
+    "before": 16,
+    "after": 17.49304931028823
+   }
+  },
+  {
+   "name": "twisting two fingers rotates it",
+   "ok": true,
+   "detail": {
+    "before": 0,
+    "after": 318.6838892105927
+   }
+  },
+  {
+   "name": "two fingers up tilts it",
+   "ok": true,
+   "detail": {
+    "zoom": 17.49304931028823,
+    "bearing": 318.6838892105927,
+    "pitch": 49.99999999999999,
+    "following": false,
+    "carY": 0.2970871533016131,
+    "carX": 0.14805825242718446
+   }
+  },
+  {
+   "name": "the compass turns it back north (and flat)",
+   "ok": true,
+   "detail": {
+    "zoom": 17.49304931028823,
+    "bearing": 359.68290680723726,
+    "pitch": 0.3837403699237285,
+    "following": false,
+    "carY": 0.4969555850112181,
+    "carX": -0.057256286584057854
+   }
+  },
+  {
+   "name": "Follow: the map drives along with the car as in navigation: heading up (east), tilted, close, the car low in the middle",
+   "ok": true,
+   "detail": {
+    "zoom": 16.5,
+    "bearing": 89.9999963641028,
+    "pitch": 55.00000000000001,
+    "following": true,
+    "carY": 0.6907276314262505,
+    "carX": 0.5
+   }
+  },
+  {
+   "name": "pinching while following keeps following, at the new zoom",
+   "ok": true,
+   "detail": {
+    "zoom": 17.40046417969056,
+    "bearing": 89.99999629357285,
+    "pitch": 55.00000000000001,
+    "following": true,
+    "carY": 0.6907276314262505,
+    "carX": 0.5
+   }
+  },
+  {
+   "name": "the wheel while following steps the zoom (out, half a step a notch) and keeps following",
+   "ok": true,
+   "detail": {
+    "before": 17.40046417969056,
+    "after": 16.90046417969056
+   }
+  },
+  {
+   "name": "twisting while following stops it; the map stays where the fingers put it",
+   "ok": true,
+   "detail": {
+    "folTwist": {
+     "zoom": 16.90046417969056,
+     "bearing": 137.14286236377916,
+     "pitch": 55.00000000000001,
+     "following": false,
+     "carY": 0.5793199489381455,
+     "carX": 0.6796116504854369
+    },
+    "folTwist2": {
+     "zoom": 16.90046417969056,
+     "bearing": 137.14286236377916,
+     "pitch": 55.00000000000001,
+     "following": false,
+     "carY": 0.5644655912730648,
+     "carX": 0.6480582524271845
+    }
+   }
+  },
+  {
+   "name": "Follow again picks the car up, heading up",
+   "ok": true,
+   "detail": {
+    "zoom": 16.90046417969056,
+    "bearing": 89.99999629357228,
+    "pitch": 55.00000000000001,
+    "following": true,
+    "carY": 0.6907276314262505,
+    "carX": 0.5
+   }
+  },
+  {
+   "name": "dragging the map stops following",
+   "ok": true
+  },
+  {
+   "name": "Follow off by its button: back to the whole drive, north up and flat",
+   "ok": true,
+   "detail": {
+    "off": {
+     "zoom": 16,
+     "bearing": 0,
+     "pitch": 0,
+     "following": false,
+     "carY": 0.5000967080577153,
+     "carX": 0.6771844660194175
+    },
+    "free0": {
+     "zoom": 16,
+     "bearing": 0,
+     "pitch": 0,
+     "following": false,
+     "carY": 0.5000967080577153,
+     "carX": 0.30097087378640774
+    }
+   }
+  },
+  {
+   "name": "closing the replay leaves the app as it was",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "a part that will not play: tried once more, then a note offering the phone’s own player (no next part after the last)",
+   "ok": true,
+   "detail": {
+    "unplayable": {
+     "note": "Part 2 could not be played here.The phone’s own video player can open it.Open in video player",
+     "buttons": [
+      "Open in video player"
+     ]
+    },
+    "preparedBefore": 1,
+    "preparedAfter": 3
+   }
+  },
+  {
+   "name": "\"Open in video player\" hands that part to the phone",
+   "ok": true,
+   "detail": [
+    "start 720p",
+    "stop",
+    "start 720p",
+    "start 720p",
+    "stop",
+    "list",
+    "save 20261224-060000",
+    "prepare 20261224-060000 seg-001.webm",
+    "prepare 20261224-060000 seg-002.webm",
+    "list",
+    "prepare 20261224-060000 seg-001.webm",
+    "prepare 20261224-060000 seg-002.webm",
+    "prepare 20261224-060000 seg-002.webm",
+    "open 20261224-060000 seg-002.webm"
+   ]
+  },
+  {
+   "name": "a part that plays again clears the note",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Delete takes two taps, then the drive is gone from the list",
+   "ok": true,
+   "detail": {
+    "armedDel": "Tap again to delete",
+    "calls": [
+     "start 720p",
+     "stop",
+     "start 720p",
+     "start 720p",
+     "stop",
+     "list",
+     "save 20261224-060000",
+     "prepare 20261224-060000 seg-001.webm",
+     "prepare 20261224-060000 seg-002.webm",
+     "list",
+     "prepare 20261224-060000 seg-001.webm",
+     "prepare 20261224-060000 seg-002.webm",
+     "prepare 20261224-060000 seg-002.webm",
+     "open 20261224-060000 seg-002.webm",
+     "list",
+     "remove 20261224-060000",
+     "list"
+    ]
+   }
+  },
+  {
+   "name": "no page errors",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "automatically: it records from the start of the drive without asking",
+   "ok": true,
+   "detail": {
+    "calls": [
+     "start 720p"
+    ],
+    "asked": false,
+    "chip": true
+   }
+  },
+  {
+   "name": "off: no question, no recording, no camera button",
+   "ok": true,
+   "detail": {
+    "calls": [],
+    "asked": false,
+    "btn": true
+   }
+  }
+ ]
+}

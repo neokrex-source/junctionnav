@@ -1,0 +1,16 @@
+drawn apart: {"p50":2.366794006476115,"p95":7.15241900072802,"max":8.578950486799695} lined up: {"p50":0.13662600297948832,"p95":0.39175449023618286,"max":0.7134913110112437}
+PASS A: the TomTom route comes back lined up all the way
+PASS A: it sits on the roads (95% within 1 m, was up to 9 m off)
+PASS A: the turns sit on the new line, the end where it ends
+PASS A: guidance runs on the lined-up route
+PASS A: no page errors
+PASS B: routes come back without waiting for the late tile
+PASS B: lined up as far as the tiles go
+PASS B: the rest follows while the routes are on offer
+PASS B: no page errors
+PASS C: the drive started on the partly lined-up route
+PASS C: and went over to the fully lined-up one
+PASS C: quietly (the first instruction is not said again)
+PASS C: no page errors
+
+13/13 passed

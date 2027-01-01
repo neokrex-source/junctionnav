@@ -1,0 +1,302 @@
+[
+ {
+  "name": "the map comes from TomTom (TomTom first, key works)",
+  "ok": true,
+  "detail": [
+   "tomtom",
+   "routes",
+   "route-main",
+   "maneuver",
+   "tunnels",
+   "tolls",
+   "cameras",
+   "route-pulse",
+   "forks",
+   "traffic-inc",
+   "traffic-route",
+   "traffic-pts",
+   "places",
+   "community"
+  ]
+ },
+ {
+  "name": "the classic map service answered first",
+  "ok": true,
+  "detail": {
+   "seen": {
+    "classic": 32,
+    "orbis": 0,
+    "ofm": 0,
+    "ttZ15": 0,
+    "route": 2,
+    "osrm": 0
+   }
+  }
+ },
+ {
+  "name": "roads in three tiers, bridges, buildings, water and land use are drawn from TomTom tiles",
+  "ok": true,
+  "detail": {
+   "poi": 15,
+   "road-bridge-highway": 17,
+   "road-bridge-major": 20,
+   "road-bridge-minor": 4,
+   "road-bridge-highway-case": 17,
+   "road-bridge-major-case": 20,
+   "road-bridge-minor-case": 4,
+   "rail": 12,
+   "road-none-highway": 31,
+   "road-none-major": 142,
+   "road-none-minor": 181,
+   "road-none-highway-case": 31,
+   "road-none-major-case": 142,
+   "road-none-minor-case": 181,
+   "road-tunnel": 2,
+   "building": 41,
+   "waterway": 3,
+   "water": 6,
+   "landuse-industrial": 1,
+   "landuse-urban": 10,
+   "landcover-green": 14,
+   "landcover-wood": 2
+  }
+ },
+ {
+  "name": "points of interest show with the app’s icons",
+  "ok": true,
+  "detail": 15
+ },
+ {
+  "name": "a pin finds the road directions on the TomTom map",
+  "ok": true,
+  "detail": [
+   {
+    "bearing": 80.53767426486718,
+    "name": "Bulatan Sultan Muhammad"
+   },
+   {
+    "bearing": 260.5376742648672,
+    "name": "Bulatan Sultan Muhammad"
+   }
+  ]
+ },
+ {
+  "name": "a TomTom route on the TomTom map is left as TomTom drew it",
+  "ok": true,
+  "detail": {
+   "provider": "TomTom",
+   "aligned": null
+  }
+ },
+ {
+  "name": "no page errors",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "next time the app opens straight on the TomTom map",
+  "ok": true,
+  "detail": [
+   "tomtom",
+   "routes",
+   "route-main",
+   "maneuver",
+   "tunnels",
+   "tolls",
+   "cameras",
+   "route-pulse",
+   "forks",
+   "traffic-inc",
+   "traffic-route",
+   "traffic-pts",
+   "places",
+   "community"
+  ]
+ },
+ {
+  "name": "night: still TomTom, in the night colours",
+  "ok": true,
+  "detail": [
+   "tomtom",
+   "routes",
+   "route-main",
+   "maneuver",
+   "tunnels",
+   "tolls",
+   "cameras",
+   "route-pulse",
+   "forks",
+   "traffic-inc",
+   "traffic-route",
+   "traffic-pts",
+   "places",
+   "community"
+  ]
+ },
+ {
+  "name": "a key set up for Orbis only gets the Orbis map",
+  "ok": true,
+  "detail": {
+   "url": "https://api.tomtom.com/maps/orbis/display/vector/tile/{z}/{x}/{y}.pbf?apiVersion=2&key=TEST-KEY",
+   "seen": {
+    "classic": 1,
+    "orbis": 5,
+    "ofm": 4,
+    "ttZ15": 0,
+    "route": 0,
+    "osrm": 0
+   }
+  }
+ },
+ {
+  "name": "no page errors (Orbis)",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "when TomTom cannot route, the OSRM route is lined up with the TomTom map",
+  "ok": true,
+  "detail": {
+   "r": {
+    "provider": "OSRM",
+    "aligned": "full"
+   },
+   "seen": {
+    "classic": 9,
+    "orbis": 0,
+    "ofm": 0,
+    "ttZ15": 4,
+    "route": 4,
+    "osrm": 2
+   }
+  }
+ },
+ {
+  "name": "no page errors (OSRM on TomTom)",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "a refused key: the map comes from OpenStreetMap",
+  "ok": true,
+  "detail": [
+   "openmaptiles",
+   "routes",
+   "route-main",
+   "maneuver",
+   "tunnels",
+   "tolls",
+   "cameras",
+   "route-pulse",
+   "forks",
+   "traffic-inc",
+   "traffic-route",
+   "traffic-pts",
+   "places",
+   "community"
+  ]
+ },
+ {
+  "name": "and TomTom routes are lined up with the OpenStreetMap map",
+  "ok": true,
+  "detail": {
+   "provider": "TomTom",
+   "aligned": "full"
+  }
+ },
+ {
+  "name": "no page errors (refused)",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "tiles refused while drawing: over to the OpenStreetMap map, with a note",
+  "ok": true,
+  "detail": {
+   "src": [
+    "openmaptiles",
+    "routes",
+    "route-main",
+    "maneuver",
+    "tunnels",
+    "tolls",
+    "cameras",
+    "route-pulse",
+    "forks",
+    "traffic-inc",
+    "traffic-route",
+    "traffic-pts",
+    "places",
+    "community"
+   ],
+   "toasts": [
+    "Map from OpenStreetMap for now: TomTom refused the key or its allowance for today is used up."
+   ]
+  }
+ },
+ {
+  "name": "no page errors (refused while drawing)",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "tiles not in the expected layout: the OpenStreetMap map",
+  "ok": true,
+  "detail": [
+   "openmaptiles",
+   "routes",
+   "route-main",
+   "maneuver",
+   "tunnels",
+   "tolls",
+   "cameras",
+   "route-pulse",
+   "forks",
+   "traffic-inc",
+   "traffic-route",
+   "traffic-pts",
+   "places",
+   "community"
+  ]
+ },
+ {
+  "name": "no page errors (layout)",
+  "ok": true,
+  "detail": []
+ },
+ {
+  "name": "OpenStreetMap only: the map is OpenStreetMap and TomTom is not asked",
+  "ok": true,
+  "detail": {
+   "src": [
+    "openmaptiles",
+    "routes",
+    "route-main",
+    "maneuver",
+    "tunnels",
+    "tolls",
+    "cameras",
+    "route-pulse",
+    "forks",
+    "traffic-inc",
+    "traffic-route",
+    "traffic-pts",
+    "places",
+    "community"
+   ],
+   "seen": {
+    "classic": 0,
+    "orbis": 0,
+    "ofm": 4,
+    "ttZ15": 0,
+    "route": 0,
+    "osrm": 0
+   }
+  }
+ },
+ {
+  "name": "no page errors (OpenStreetMap only)",
+  "ok": true,
+  "detail": []
+ }
+]

@@ -1,0 +1,28 @@
+[33m[plugin vite:reporter] 
+(!) /home/runner/work/junctionnav/junctionnav/src/native/appMode.ts is dynamically imported by /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts but also statically imported by /home/runner/work/junctionnav/junctionnav/src/ui/settingsDialog.ts, dynamic import will not move module into another chunk.
+[39m
+[33m
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[plugin vite:reporter] 
+(!) /home/runner/work/junctionnav/junctionnav/src/native/appMode.ts is dynamically imported by /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts but also statically imported by /home/runner/work/junctionnav/junctionnav/src/ui/settingsDialog.ts, dynamic import will not move module into another chunk.
+[39m
+[33m
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[36mvite v7.3.6 [32mbuilding client environment for artifact...[36m[39m
+transforming...
+[32m✓[39m 217 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-B1vseb7M.js
+[plugin vite:singlefile] Inlining: style-6gCCnsCs.css
+computing gzip size...
+[2mdist-artifact/[22m[32mindex.html  [39m[1m[2m3,491.71 kB[22m[1m[22m[2m │ gzip: 1,168.50 kB[22m
+[32m✓ built in 7.45s[39m
+wrote dist-artifact/junctionnav-preview.html (3322 KB)

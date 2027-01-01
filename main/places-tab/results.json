@@ -1,0 +1,721 @@
+{
+  "results": [
+    {
+      "name": "a Places chip leads the chips under the search bar",
+      "ok": true,
+      "detail": "btn-places"
+    },
+    {
+      "name": "the tab has Discover (open) and Saved",
+      "ok": true,
+      "detail": [
+        [
+          "Discover",
+          "true"
+        ],
+        [
+          "Saved",
+          "false"
+        ]
+      ]
+    },
+    {
+      "name": "Discover offers Attractions, Hotels, Foods, Resorts, Theme parks and Shopping malls",
+      "ok": true,
+      "detail": [
+        "Attractions",
+        "Hotels",
+        "Foods",
+        "Resorts",
+        "Theme parks",
+        "Shopping malls"
+      ]
+    },
+    {
+      "name": "Foods are fetched when tapped: OpenStreetMap asked for eateries around the map centre",
+      "ok": true,
+      "detail": [
+        "[out:json][timeout:25];(nwr[\"amenity\"~\"^(restaurant|cafe|food_court|ice_cream|fast_food)$\"][\"name\"][~\"^(wikidata|wikipedia|image|wikimedia_commons|website|contact:website|facebook|contact:facebook|instagram|contact:instagram|tiktok|contact:tiktok)$\"~\".\"](around:5000,3.15300,101.70000););out center tags 300;"
+      ]
+    },
+    {
+      "name": "the same eatery from OpenStreetMap and Wikivoyage is one card, a traveller pick, with its Instagram and TikTok",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Restoran Yut Kee",
+          "photo": null,
+          "badges": [
+            "Traveller pick",
+            "TikTok",
+            "Instagram"
+          ],
+          "about": "Hainanese kopitiam famous for its roti babi and chicken chop."
+        },
+        {
+          "name": "Jalan Alor Night Market",
+          "photo": null,
+          "badges": [
+            "Traveller pick"
+          ],
+          "about": "A street of hawker stalls, busiest at night."
+        },
+        {
+          "name": "Kopi Corner",
+          "photo": "https://example.org/img/kopi.jpg",
+          "badges": [],
+          "about": ""
+        }
+      ]
+    },
+    {
+      "name": "a photo where the source has one",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Restoran Yut Kee",
+          "photo": null,
+          "badges": [
+            "Traveller pick",
+            "TikTok",
+            "Instagram"
+          ],
+          "about": "Hainanese kopitiam famous for its roti babi and chicken chop."
+        },
+        {
+          "name": "Jalan Alor Night Market",
+          "photo": null,
+          "badges": [
+            "Traveller pick"
+          ],
+          "about": "A street of hawker stalls, busiest at night."
+        },
+        {
+          "name": "Kopi Corner",
+          "photo": "https://example.org/img/kopi.jpg",
+          "badges": [],
+          "about": ""
+        }
+      ]
+    },
+    {
+      "name": "chain fast food is left out; the night market from Wikivoyage is in",
+      "ok": true,
+      "detail": [
+        "Restoran Yut Kee",
+        "Jalan Alor Night Market",
+        "Kopi Corner"
+      ]
+    },
+    {
+      "name": "the places are on the map, with their photos",
+      "ok": true,
+      "detail": {
+        "n": 3,
+        "photos": 1
+      }
+    },
+    {
+      "name": "the markers are in view between the search bar and the list",
+      "ok": true,
+      "detail": [
+        {
+          "top": 84,
+          "bottom": 134,
+          "left": 111,
+          "sheetTop": 280,
+          "tbBottom": 62,
+          "op": "1"
+        },
+        {
+          "top": 202,
+          "bottom": 252,
+          "left": 259,
+          "sheetTop": 280,
+          "tbBottom": 62,
+          "op": "1"
+        },
+        {
+          "top": 135,
+          "bottom": 185,
+          "left": 172,
+          "sheetTop": 280,
+          "tbBottom": 62,
+          "op": "1"
+        }
+      ]
+    },
+    {
+      "name": "it says where it looked and when",
+      "ok": true,
+      "detail": "Around the map centre, within 5 km · Updated just nowRefresh"
+    },
+    {
+      "name": "Attractions: the towers once (OpenStreetMap, Wikivoyage and Wikipedia together), the district left out",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Petronas Twin Towers",
+          "photo": "https://upload.wikimedia.org/thumb/petronas.jpg"
+        },
+        {
+          "name": "National Museum",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Muzium_Negara.jpg?width=480"
+        },
+        {
+          "name": "KL Tower",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/KL_Tower.jpg?width=480"
+        },
+        {
+          "name": "Masjid Jamek",
+          "photo": null
+        }
+      ]
+    },
+    {
+      "name": "photos from Wikidata for places with an item and no photo",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Petronas Twin Towers",
+          "photo": "https://upload.wikimedia.org/thumb/petronas.jpg"
+        },
+        {
+          "name": "National Museum",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Muzium_Negara.jpg?width=480"
+        },
+        {
+          "name": "KL Tower",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/KL_Tower.jpg?width=480"
+        },
+        {
+          "name": "Masjid Jamek",
+          "photo": null
+        }
+      ]
+    },
+    {
+      "name": "landmarks from Wikipedia too (KL Tower)",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Petronas Twin Towers",
+          "photo": "https://upload.wikimedia.org/thumb/petronas.jpg"
+        },
+        {
+          "name": "National Museum",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/Muzium_Negara.jpg?width=480"
+        },
+        {
+          "name": "KL Tower",
+          "photo": "https://commons.wikimedia.org/wiki/Special:FilePath/KL_Tower.jpg?width=480"
+        },
+        {
+          "name": "Masjid Jamek",
+          "photo": null
+        }
+      ]
+    },
+    {
+      "name": "the place page shows the photo with its credit from Commons",
+      "ok": true,
+      "detail": {
+        "title": "Petronas Twin Towers",
+        "photo": "https://upload.wikimedia.org/thumb/petronas.jpg",
+        "credit": "Photo: Jane Doe, CC BY-SA 4.0",
+        "about": "The tallest twin towers in the world, joined by a skybridge on the 41st floor.From Wikivoyage",
+        "sources": [
+          [
+            "OpenStreetMap",
+            "https://www.openstreetmap.org/way/1"
+          ],
+          [
+            "Wikipedia",
+            "https://en.wikipedia.org/wiki/Petronas_Towers"
+          ],
+          [
+            "Wikidata",
+            "https://www.wikidata.org/wiki/Q83063"
+          ],
+          [
+            "Wikivoyage",
+            "https://en.wikivoyage.org/wiki/Kuala_Lumpur/City_Centre"
+          ],
+          [
+            "Website",
+            "https://www.petronastwintowers.com.my/"
+          ]
+        ],
+        "lookup": [
+          [
+            "TikTok",
+            "https://www.tiktok.com/search?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+          ],
+          [
+            "Instagram",
+            "https://www.instagram.com/explore/search/keyword/?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+          ],
+          [
+            "Facebook",
+            "https://www.facebook.com/search/top/?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+          ],
+          [
+            "Google Maps",
+            "https://www.google.com/maps/search/?api=1&query=Petronas%20Twin%20Towers%203.15785%2C101.71165"
+          ]
+        ],
+        "hours": "Tu-Su 09:00-21:00petronastwintowers.com.myMYR 98"
+      }
+    },
+    {
+      "name": "the words about it, and where they are from",
+      "ok": true,
+      "detail": "The tallest twin towers in the world, joined by a skybridge on the 41st floor.From Wikivoyage"
+    },
+    {
+      "name": "the source links: OpenStreetMap, Wikipedia, Wikidata, Wikivoyage and the website",
+      "ok": true,
+      "detail": [
+        [
+          "OpenStreetMap",
+          "https://www.openstreetmap.org/way/1"
+        ],
+        [
+          "Wikipedia",
+          "https://en.wikipedia.org/wiki/Petronas_Towers"
+        ],
+        [
+          "Wikidata",
+          "https://www.wikidata.org/wiki/Q83063"
+        ],
+        [
+          "Wikivoyage",
+          "https://en.wikivoyage.org/wiki/Kuala_Lumpur/City_Centre"
+        ],
+        [
+          "Website",
+          "https://www.petronastwintowers.com.my/"
+        ]
+      ]
+    },
+    {
+      "name": "Look it up on TikTok, Instagram, Facebook and Google Maps",
+      "ok": true,
+      "detail": [
+        [
+          "TikTok",
+          "https://www.tiktok.com/search?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+        ],
+        [
+          "Instagram",
+          "https://www.instagram.com/explore/search/keyword/?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+        ],
+        [
+          "Facebook",
+          "https://www.facebook.com/search/top/?q=Petronas%20Twin%20Towers%20Kuala%20Lumpur"
+        ],
+        [
+          "Google Maps",
+          "https://www.google.com/maps/search/?api=1&query=Petronas%20Twin%20Towers%203.15785%2C101.71165"
+        ]
+      ]
+    },
+    {
+      "name": "its opening hours and details",
+      "ok": true,
+      "detail": "Tu-Su 09:00-21:00petronastwintowers.com.myMYR 98"
+    },
+    {
+      "name": "an attraction has Tickets & tours: Klook, GetYourGuide, Viator, Trip.com and Tripadvisor at that place, opening outside the app",
+      "ok": true,
+      "detail": {
+        "label": "Tickets & tours",
+        "kind": "tickets",
+        "links": [
+          [
+            "Klook",
+            "https://www.klook.com/search/result/?query=Petronas%20Twin%20Towers%2C%20Kuala%20Lumpur",
+            "_blank"
+          ],
+          [
+            "GetYourGuide",
+            "https://www.getyourguide.com/s/?q=Petronas%20Twin%20Towers%2C%20Kuala%20Lumpur",
+            "_blank"
+          ],
+          [
+            "Viator",
+            "https://www.viator.com/searchResults/all?text=Petronas%20Twin%20Towers%2C%20Kuala%20Lumpur",
+            "_blank"
+          ],
+          [
+            "Trip.com",
+            "https://www.google.com/search?q=Petronas%20Twin%20Towers%2C%20Kuala%20Lumpur%20site%3Atrip.com%2Fthings-to-do",
+            "_blank"
+          ],
+          [
+            "Tripadvisor",
+            "https://www.tripadvisor.com/Search?q=Petronas%20Twin%20Towers%2C%20Kuala%20Lumpur",
+            "_blank"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "without a Tripadvisor key nothing is asked of it",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "Save to lists Favourites and Want to go",
+      "ok": true,
+      "detail": [
+        [
+          "Favourites",
+          "false"
+        ],
+        [
+          "Want to go",
+          "false"
+        ]
+      ]
+    },
+    {
+      "name": "saved to Want to go and to a new group made there",
+      "ok": true,
+      "detail": [
+        [
+          "Favourites",
+          "false"
+        ],
+        [
+          "Want to go",
+          "true"
+        ],
+        [
+          "Penang trip",
+          "true"
+        ]
+      ]
+    },
+    {
+      "name": "your note and link show on the place page",
+      "ok": true,
+      "detail": {
+        "text": "“Go up the skybridge at sunset”tiktok.com",
+        "href": "https://www.tiktok.com/@someone/video/123"
+      }
+    },
+    {
+      "name": "back goes to Discover, the places still on the map",
+      "ok": true
+    },
+    {
+      "name": "Refresh asks the sources again",
+      "ok": true,
+      "detail": {
+        "before": 2,
+        "after": 3
+      }
+    },
+    {
+      "name": "Wikipedia down: malls from the other sources, and a note saying so",
+      "ok": true,
+      "detail": {
+        "cards": [
+          "Pavilion KL",
+          "Pavilion Kuala Lumpur"
+        ],
+        "note": "Wikipedia could not be reached; showing the rest."
+      }
+    },
+    {
+      "name": "Saved lists the groups with how many places each has",
+      "ok": true,
+      "detail": [
+        [
+          "Favourites",
+          "0 places"
+        ],
+        [
+          "Want to go",
+          "1 place"
+        ],
+        [
+          "Penang trip",
+          "1 place"
+        ]
+      ]
+    },
+    {
+      "name": "a group lists its places with their photo and your note",
+      "ok": true,
+      "detail": {
+        "name": "Petronas Twin Towers",
+        "sub": "“Go up the skybridge at sunset”",
+        "photo": true
+      }
+    },
+    {
+      "name": "Show on map puts the group on the map",
+      "ok": true
+    },
+    {
+      "name": "Move to puts it in another group (here Favourites)",
+      "ok": true,
+      "detail": {
+        "left": 0,
+        "fav": [
+          "Petronas Twin Towers"
+        ]
+      }
+    },
+    {
+      "name": "Rename",
+      "ok": true
+    },
+    {
+      "name": "Delete group asks once, then deletes it",
+      "ok": true,
+      "detail": {
+        "confirm": "Delete this group? Tap again to delete.",
+        "left": [
+          "Favourites",
+          "Want to go"
+        ]
+      }
+    },
+    {
+      "name": "New group from the Saved tab",
+      "ok": true
+    },
+    {
+      "name": "groups, places, notes and photos are kept after a reload",
+      "ok": true,
+      "detail": {
+        "groups": [
+          "want",
+          "Weekend"
+        ],
+        "want": [
+          [
+            "Petronas Twin Towers",
+            "Go up the skybridge at sunset",
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "in Malay: Tempat, Tarikan, Hotel, Makanan, Resort, Taman tema, Pusat beli-belah",
+      "ok": true,
+      "detail": {
+        "chip": "Tempat",
+        "cats": [
+          "Tarikan",
+          "Hotel",
+          "Makanan",
+          "Resort",
+          "Taman tema",
+          "Pusat beli-belah"
+        ]
+      }
+    },
+    {
+      "name": "the app names itself to the Wikimedia APIs (Api-User-Agent)",
+      "ok": true
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "Hotels asks OpenStreetMap for places to stay, and Tripadvisor for its nearest hotels",
+      "ok": true,
+      "detail": {
+        "q": [
+          "[out:json][timeout:25];(nwr[\"tourism\"~\"^(hotel|motel|guest_house|hostel|apartment)$\"][\"name\"](around:4000,3.15300,101.70000););out center tags 300;"
+        ],
+        "ta": [
+          "https://api.content.tripadvisor.com/api/v1/location/nearby_search?key=TA-KEY&latLong=3.15300%2C101.70000&category=hotels&radius=4&radiusUnit=km&language=en",
+          "https://api.content.tripadvisor.com/api/v1/location/301/details?key=TA-KEY&language=en&currency=MYR",
+          "https://api.content.tripadvisor.com/api/v1/location/302/details?key=TA-KEY&language=en&currency=MYR",
+          "https://api.content.tripadvisor.com/api/v1/location/nearby_search?key=WRONG&latLong=3.15512%2C101.69708&category=attractions&radius=10&radiusUnit=km&language=en"
+        ]
+      }
+    },
+    {
+      "name": "the same hotel from OpenStreetMap and Tripadvisor is one card: its stars, its Tripadvisor bubbles and reviews",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Hotel Stripes",
+          "kind": "5-star hotel · Kuala Lumpur",
+          "rating": "2,345 reviewsTripadvisor",
+          "bubbles": "https://www.tripadvisor.com/img/cdsi/img2/ratings/traveler/4.5-12345-5.svg",
+          "link": false
+        },
+        {
+          "name": "Sky Loft Suites",
+          "kind": "Hotel · Kuala Lumpur",
+          "rating": "4/5310 reviewsTripadvisor",
+          "bubbles": null,
+          "link": false
+        },
+        {
+          "name": "Bintang Guest House",
+          "kind": "Guest house · Kuala Lumpur",
+          "rating": null,
+          "bubbles": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "name": "a hotel Tripadvisor lists and OpenStreetMap does not is added; a guest house from OpenStreetMap is in",
+      "ok": true,
+      "detail": [
+        {
+          "name": "Hotel Stripes",
+          "kind": "5-star hotel · Kuala Lumpur",
+          "rating": "2,345 reviewsTripadvisor",
+          "bubbles": "https://www.tripadvisor.com/img/cdsi/img2/ratings/traveler/4.5-12345-5.svg",
+          "link": false
+        },
+        {
+          "name": "Sky Loft Suites",
+          "kind": "Hotel · Kuala Lumpur",
+          "rating": "4/5310 reviewsTripadvisor",
+          "bubbles": null,
+          "link": false
+        },
+        {
+          "name": "Bintang Guest House",
+          "kind": "Guest house · Kuala Lumpur",
+          "rating": null,
+          "bubbles": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "name": "the better reviewed, higher class hotel comes first",
+      "ok": true,
+      "detail": [
+        "Hotel Stripes",
+        "Sky Loft Suites",
+        "Bintang Guest House"
+      ]
+    },
+    {
+      "name": "the hotel page shows the rating with its rank, linked to its Tripadvisor page",
+      "ok": true,
+      "detail": {
+        "rating": "2,345 reviews#12 of 820 hotels in Kuala LumpurTripadvisor",
+        "href": "https://www.tripadvisor.com/Hotel_Review-g298570-d301-Reviews-Hotel_Stripes.html",
+        "stars": [
+          "Kuala Lumpur",
+          "5-star hotel"
+        ],
+        "book": {
+          "label": "Book a stay",
+          "links": [
+            [
+              "Booking.com",
+              "https://www.booking.com/searchresults.html?ss=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+            ],
+            [
+              "Agoda",
+              "https://www.google.com/search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur%20site%3Aagoda.com"
+            ],
+            [
+              "Expedia",
+              "https://www.expedia.com/Hotel-Search?destination=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+            ],
+            [
+              "Trip.com",
+              "https://www.google.com/search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur%20site%3Atrip.com%2Fhotels"
+            ],
+            [
+              "Tripadvisor",
+              "https://www.tripadvisor.com/Search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+            ]
+          ]
+        },
+        "sources": [
+          [
+            "OpenStreetMap",
+            "https://www.openstreetmap.org/node/21"
+          ],
+          [
+            "Tripadvisor",
+            "https://www.tripadvisor.com/Hotel_Review-g298570-d301-Reviews-Hotel_Stripes.html"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Book a stay: Booking.com, Agoda, Expedia, Trip.com and Tripadvisor at that hotel",
+      "ok": true,
+      "detail": {
+        "label": "Book a stay",
+        "links": [
+          [
+            "Booking.com",
+            "https://www.booking.com/searchresults.html?ss=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+          ],
+          [
+            "Agoda",
+            "https://www.google.com/search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur%20site%3Aagoda.com"
+          ],
+          [
+            "Expedia",
+            "https://www.expedia.com/Hotel-Search?destination=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+          ],
+          [
+            "Trip.com",
+            "https://www.google.com/search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur%20site%3Atrip.com%2Fhotels"
+          ],
+          [
+            "Tripadvisor",
+            "https://www.tripadvisor.com/Search?q=Hotel%20Stripes%2C%20Kuala%20Lumpur"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Tripadvisor is among the sources",
+      "ok": true,
+      "detail": [
+        [
+          "OpenStreetMap",
+          "https://www.openstreetmap.org/node/21"
+        ],
+        [
+          "Tripadvisor",
+          "https://www.tripadvisor.com/Hotel_Review-g298570-d301-Reviews-Hotel_Stripes.html"
+        ]
+      ]
+    },
+    {
+      "name": "a food place has no booking row, and Foods spend no Tripadvisor calls",
+      "ok": true,
+      "detail": {
+        "ta": 0
+      }
+    },
+    {
+      "name": "a key Tripadvisor does not accept: the other sources still answer, and the note says why",
+      "ok": true,
+      "detail": {
+        "note": "Tripadvisor: the key was not accepted (Unauthorized)",
+        "cards": 4
+      }
+    },
+    {
+      "name": "no page errors with Tripadvisor",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

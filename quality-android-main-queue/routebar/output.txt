@@ -1,0 +1,32 @@
+PASS the route bar shows under the banner while driving
+PASS it runs across the banner, inside its edges, start to destination
+PASS every icon on it stays inside the banner
+PASS with no traffic the bar is the route colour (Lime: its bright shade)
+PASS the junctions the junction view shows are icons on it (close ones share one)
+PASS each junction icon sits at its place along the route
+PASS each junction is a thin bar across the line, not an icon
+PASS the destination flag at the right end
+PASS the car's arrow is where the car is
+PASS a junction passed is greyed, the ones ahead are not
+PASS the arrow moved on with the car, the grey behind it
+PASS traffic in the map colours, in place: slow yellow, standing dark red inside it, red, a short closure still seen
+PASS road conditions above the line in the map's own badges, the news as a newspaper
+PASS each stands over its place, just above the line
+PASS two road conditions too close to tell apart share one icon: the closure, before the accident
+PASS news (no exact place, only its road) moves just clear of the closure rather than hide under it
+PASS one already passed is greyed
+PASS after a reroute the bar shows the new route and its traffic only
+PASS no page errors
+PASS lime day: the bar in the look's route colour, inside the banner
+PASS lime night: the bar in the look's route colour, inside the banner
+PASS emerald day: the bar in the look's route colour, inside the banner
+PASS emerald night: the bar in the look's route colour, inside the banner
+PASS blue day: the bar in the look's route colour, inside the banner
+PASS blue night: the bar in the look's route colour, inside the banner
+PASS fuchsia day: the bar in the look's route colour, inside the banner
+PASS fuchsia night: the bar in the look's route colour, inside the banner
+PASS junction day: the bar in the look's route colour, inside the banner
+PASS junction night: the bar in the look's route colour, inside the banner
+PASS casual day: the bar in the look's route colour, inside the banner
+PASS casual night: the bar in the look's route colour, inside the banner
+31/31 passed

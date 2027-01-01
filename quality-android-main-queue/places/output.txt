@@ -1,0 +1,43 @@
+[places] Overture sample: {"categories":{"primary":"malaysian_restaurant"},"keys":["names","categories","confidence","addresses"]}
+[places] Overture sample: {"categories":{"primary":"coffee_shop"},"keys":["names","categories","confidence","addresses"]}
+[places] Overture sample: {"categories":{"primary":"convenience_store"},"keys":["names","categories","confidence","addresses"]}
+[places] OpenStreetMap 3; Overture 170 read, 169 added, 1 matched to OSM, 0 duplicates
+[places] within 100 km of Kuala Lumpur: 172 places, 0.0 MB in 1 cells
+[places] within 100 km of Johor Bahru: 0 places, 0.0 MB in 0 cells
+[places] within 100 km of George Town: 0 places, 0.0 MB in 0 cells
+[places] within 100 km of Kota Kinabalu: 0 places, 0.0 MB in 0 cells
+[places] 172 places in 1 cells, 0.0 MB
+[places] by group: cafe 35, food 34, grocery 34, health 34, shop 33, fuel 1, locality 1
+[places] most common ungrouped categories: 
+PASS places download by themselves on first start
+PASS the area is named after its town
+PASS only the cells within reach are downloaded
+PASS places on the map with their kinds
+PASS the base map's own points of interest step aside where the places cover
+PASS the map credits Overture Maps
+PASS tapping a place opens its card
+PASS with opening hours, address, phone and website from both sources
+PASS search finds the places around you along with the online results
+PASS coordinates typed into search
+PASS picking them opens the point, with what is there
+PASS degrees, minutes and seconds as Google Maps writes them
+PASS with the hemisphere letters in front
+PASS a Google Maps link to a place: the place's own position
+PASS a link to a map view
+PASS a short link on the website: a note on what to do instead
+PASS a full plus code
+PASS a short plus code with its town
+PASS an address the services do not know: the area it is in, marked approximate
+PASS and where the places around you say its postcode is
+PASS a street the places around you know: its middle
+PASS petrol nearby includes the places around you
+PASS an update downloads only what changed (nothing here)
+PASS Settings is in tabs, one section at a time, Save always in reach
+PASS arrow keys move between the tabs
+PASS Settings opens on the tab you were on
+PASS Settings shows the places on the device and the schedule
+PASS Update now brings just the changed cell
+PASS places can be taken off the map (the base map points come back)
+PASS places can be removed
+PASS no page errors
+calls { manifest: 3, cells: 2, photon: 6, overpass: 2 }

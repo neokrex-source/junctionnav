@@ -1,0 +1,17 @@
+PASS Settings → Offline offers "Phone only, with TomTom and Google"
+PASS its name fits the picker on a 412 px phone
+PASS it says what comes from where, and that the public servers are never asked
+PASS the map is drawn from the offline maps, its labels in their fonts
+PASS search answers from the phone
+PASS the route is planned on the phone
+PASS the 3D junction view has buildings from the offline maps (no Overpass)
+PASS and the land use and places around them (a park, a petrol station, a town)
+PASS the drive runs, junction detail from the phone
+PASS Discover uses no online sources (no Overpass, Wikipedia, Wikidata, Wikivoyage or Tripadvisor)
+PASS without TomTom: no request left the phone at all
+PASS with a TomTom key TomTom is asked first, and when it cannot answer the phone plans the route
+PASS with TomTom: TomTom only, no other server
+PASS no public server was asked at any time in this setting
+PASS no page errors
+
+15/15 passed

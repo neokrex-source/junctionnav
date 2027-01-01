@@ -1,0 +1,18 @@
+PASS the junction view is the 3D view alone, with no button for a map
+PASS the JCT has its three splits: the slip road before it (left), its own, the exit after it (right)
+PASS the camera stands at the car’s real distance before the split
+PASS far out it is a long lens on the split
+PASS a pin on the route’s split with its distance
+PASS the split sits in the middle part of the view
+PASS the camera follows the car in
+PASS and opens the view as it comes nearer
+PASS the distances count down
+PASS every pin is on a split still ahead of the car
+PASS the exit after the split has its blue pin in the 3D view, further than the split
+PASS the camera comes no closer than 100 m before the split
+PASS from there the view holds still on the fork
+PASS while the split’s pin counts the real distance down
+PASS one junction view at a time: each gives way once the car is past its split
+PASS no page errors
+
+16/16 passed

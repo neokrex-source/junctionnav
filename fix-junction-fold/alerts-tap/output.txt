@@ -1,0 +1,49 @@
+PASS 1:3: the R&R card and the break chip are up with the junction view
+PASS 1:3: the alerts are at the bottom, over the arrival panel
+PASS 1:3: the recenter button (top right) and the scale bar (top left) under the banner and the junction view
+PASS 1:3: the scale bar steps aside when the alerts reach it, and only then
+PASS 1:3: nothing covers the alerts' buttons (×, Stop here, Find R&R)
+PASS 1:3: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)
+PASS 1:3: the recenter button can be tapped
+PASS 1:3: no page errors
+PASS 2:3: the R&R card and the break chip are up with the junction view
+PASS 2:3: the alerts are at the bottom, over the arrival panel
+PASS 2:3: the recenter button (top right) and the scale bar (top left) under the banner and the junction view
+PASS 2:3: the scale bar steps aside when the alerts reach it, and only then
+PASS 2:3: nothing covers the alerts' buttons (×, Stop here, Find R&R)
+PASS 2:3: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)
+PASS 2:3: the recenter button can be tapped
+PASS 2:3: with the junction view closed it moves up under the banner
+PASS 2:3: a tap on it changes the map scale
+PASS 2:3: moved away it shows Re-centre, and a tap brings the map back to the car
+PASS 2:3: a tap on the R&R card's × closes it
+PASS 2:3: a tap on the break chip's × closes it
+PASS 2:3: no page errors
+PASS small phone: the R&R card and the break chip are up with the junction view
+PASS small phone: the alerts are at the bottom, over the arrival panel
+PASS small phone: the recenter button (top right) and the scale bar (top left) under the banner and the junction view
+PASS small phone: the scale bar steps aside when the alerts reach it, and only then
+PASS small phone: nothing covers the alerts' buttons (×, Stop here, Find R&R)
+PASS small phone: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)
+PASS small phone: the recenter button can be tapped
+PASS small phone: no page errors
+PASS casual theme: the R&R card and the break chip are up with the junction view
+PASS casual theme: the alerts are at the bottom, over the arrival panel
+PASS casual theme: the recenter button (top right) and the scale bar (top left) under the banner and the junction view
+PASS casual theme: the scale bar steps aside when the alerts reach it, and only then
+PASS casual theme: nothing covers the alerts' buttons (×, Stop here, Find R&R)
+PASS casual theme: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)
+PASS casual theme: the recenter button can be tapped
+PASS casual theme: no page errors
+PASS landscape: the R&R card and the break chip are up with the junction view
+PASS landscape: the alerts are at the bottom, over the arrival panel
+PASS landscape: the recenter button and the scale bar in the map's top corners
+PASS landscape: nothing covers the alerts' buttons (×, Stop here, Find R&R)
+PASS landscape: no overlaps (alerts, recenter, scale, speed, banner, junction view, arrival panel)
+PASS landscape: the recenter button can be tapped
+PASS landscape: no page errors
+PASS full view: the R&R card and the break chip are up with the junction view
+PASS full view: the recenter button and the scale bar step aside under it, as before
+PASS full view: no page errors
+
+47/47 passed

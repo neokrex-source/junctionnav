@@ -1,0 +1,510 @@
+{
+  "results": [
+    {
+      "name": "Speaking style: polite assistant (default) or short and plain",
+      "ok": true,
+      "detail": {
+        "style": [
+          "Polite assistant: speaks to you like a personal butler",
+          "Short and plain prompts"
+        ],
+        "styleValue": "butler",
+        "address": [
+          "Sir (tuan, 旦那様)",
+          "Ma’am (puan, 奥様)",
+          "My first name (when signed in)",
+          "Nothing, just speak"
+        ],
+        "addressValue": "sir",
+        "engine": [
+          "The phone’s own voices (work offline)",
+          "Google natural voices (Google key, internet)",
+          "Google Gemini voices (Gemini key, internet)"
+        ],
+        "engineValue": "phone",
+        "pretrip": true,
+        "pretripLabel": "Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car"
+      }
+    },
+    {
+      "name": "Call me: sir (default), ma’am, my first name, nothing",
+      "ok": true,
+      "detail": [
+        "Sir (tuan, 旦那様)",
+        "Ma’am (puan, 奥様)",
+        "My first name (when signed in)",
+        "Nothing, just speak"
+      ]
+    },
+    {
+      "name": "Voices from: the phone (default), Google natural voices or Google Gemini voices",
+      "ok": true,
+      "detail": [
+        "The phone’s own voices (work offline)",
+        "Google natural voices (Google key, internet)",
+        "Google Gemini voices (Gemini key, internet)"
+      ]
+    },
+    {
+      "name": "the pre-trip reminder is on by default",
+      "ok": true,
+      "detail": {
+        "style": [
+          "Polite assistant: speaks to you like a personal butler",
+          "Short and plain prompts"
+        ],
+        "styleValue": "butler",
+        "address": [
+          "Sir (tuan, 旦那様)",
+          "Ma’am (puan, 奥様)",
+          "My first name (when signed in)",
+          "Nothing, just speak"
+        ],
+        "addressValue": "sir",
+        "engine": [
+          "The phone’s own voices (work offline)",
+          "Google natural voices (Google key, internet)",
+          "Google Gemini voices (Gemini key, internet)"
+        ],
+        "engineValue": "phone",
+        "pretrip": true,
+        "pretripLabel": "Before drives over 30 minutes, remind me to check the Touch n Go balance, fuel and the car"
+      }
+    },
+    {
+      "name": "Settings → Guidance → Elevation: the height strip and the hills, both on by default",
+      "ok": true,
+      "detail": {
+        "elevation": true,
+        "hills": true,
+        "label": "Elevation"
+      }
+    },
+    {
+      "name": "Google voices list Google’s voices for the language and gender, the most natural first",
+      "ok": true,
+      "detail": {
+        "phoneHidden": true,
+        "cloudHidden": false,
+        "voices": [
+          "Most natural for the language",
+          "Charon (Chirp 3 HD, en-GB, most natural)",
+          "B (Standard, en-GB)"
+        ]
+      }
+    },
+    {
+      "name": "Test voice speaks with Google’s voice and says which one",
+      "ok": true,
+      "detail": {
+        "note": "Google voice: Charon (Chirp 3 HD, en-GB, most natural).",
+        "synth": [
+          {
+            "text": "Good morning, sir. In 300 metres, keep left for the exit to Kuala Lumpur.",
+            "voice": "en-GB-Chirp3-HD-Charon",
+            "key": "test-key"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Call me is not used in the plain style",
+      "ok": true
+    },
+    {
+      "name": "no page errors in Settings",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "greets the driver: \"Good morning, sir. Heading to …\"",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 06:40.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+      ]
+    },
+    {
+      "name": "over 30 minutes: reminds to check the Touch n Go balance, fuel and the car",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+        "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+      ]
+    },
+    {
+      "name": "in order: the greeting with the trip time, the check, then the first instruction",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+        "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+      ]
+    },
+    {
+      "name": "the \"Before you go\" card lists the Touch n Go balance, fuel, tyres, lights and wipers",
+      "ok": true,
+      "detail": {
+        "hidden": false,
+        "text": "Before you go Touch n Go balance (this route has tolls) Enough fuel Tyres, lights and wipers"
+      }
+    },
+    {
+      "name": "the card goes once the car is on its way",
+      "ok": true
+    },
+    {
+      "name": "the height strip shows on the junction view, and goes with Elevation off",
+      "ok": true,
+      "detail": {
+        "found": "r3:1",
+        "off": true,
+        "vert": false
+      }
+    },
+    {
+      "name": "with hills off the 3D view gets no ground heights",
+      "ok": true,
+      "detail": {
+        "terrain": false
+      }
+    },
+    {
+      "name": "while the check is said, the drive waits (simulator held) and the card offers Start now",
+      "ok": true,
+      "detail": {
+        "paused": true,
+        "predrive": true,
+        "start": true,
+        "wait": "Guidance starts after this check.",
+        "said": [
+          "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+          "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers."
+        ]
+      }
+    },
+    {
+      "name": "when it has been said to the end, navigation starts with the first instruction",
+      "ok": true,
+      "detail": {
+        "paused": false,
+        "said": [
+          "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+          "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers.",
+          "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+        ],
+        "start": false
+      }
+    },
+    {
+      "name": "other prompts wait until it is over (nothing cuts in)",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+        "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+      ]
+    },
+    {
+      "name": "Start now ends the check at once (the voice stops) and guidance starts",
+      "ok": true,
+      "detail": {
+        "predrive": 0,
+        "paused": false,
+        "cancels": 2,
+        "said": [
+          "Good morning, sir. Heading to Sungai Buloh (demo): about 1 hour 15 minutes, arriving around 06:40.",
+          "Before we set off on a longer drive, sir, a quick check: your Touch n Go balance, that you have enough fuel, and the car itself: tyres, lights and wipers.",
+          "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+        ]
+      }
+    },
+    {
+      "name": "a 20-minute drive: no check before setting off",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Demo: about 20 minutes, arriving around 9:00 am.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo"
+      ]
+    },
+    {
+      "name": "a heads-up before the destination: \"Your destination is … ahead, sir.\"",
+      "ok": true,
+      "detail": [
+        "In 400 metres, at the end of the road, turn left onto Jalan Sungai Buloh, sir.",
+        "At the end of the road, turn left onto Jalan Sungai Buloh",
+        "Your destination is 150 metres ahead, sir.",
+        "We have arrived, sir."
+      ]
+    },
+    {
+      "name": "\"We have arrived, sir.\" at the destination itself, not 300 m before",
+      "ok": true,
+      "detail": {
+        "arrivedAt": 28.95601308912046,
+        "nearAt": 151.17823531152317,
+        "said": [
+          "In 400 metres, at the end of the road, turn left onto Jalan Sungai Buloh, sir.",
+          "At the end of the road, turn left onto Jalan Sungai Buloh",
+          "Your destination is 150 metres ahead, sir.",
+          "We have arrived, sir."
+        ]
+      }
+    },
+    {
+      "name": "guidance ends after arriving",
+      "ok": true
+    },
+    {
+      "name": "no page errors on the drive",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "with Google’s voice, the greeting and first instruction come from Google",
+      "ok": true,
+      "detail": [
+        {
+          "text": "Good morning, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 06:41.",
+          "voice": "en-GB-Chirp3-HD-Charon",
+          "key": "test-key"
+        },
+        {
+          "text": "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "voice": "en-GB-Chirp3-HD-Charon",
+          "key": "test-key"
+        },
+        {
+          "text": "Take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "voice": "en-GB-Chirp3-HD-Charon",
+          "key": "test-key"
+        },
+        {
+          "text": "Take the ramp on the right toward Kuala Lumpur and Ipoh",
+          "voice": "en-GB-Chirp3-HD-Charon",
+          "key": "test-key"
+        },
+        {
+          "text": "Speed camera just ahead, sir. Please slow down to 90.",
+          "voice": "en-GB-Chirp3-HD-Charon",
+          "key": "test-key"
+        }
+      ]
+    },
+    {
+      "name": "and the phone’s voice stays quiet",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "the next turn’s \"now\" prompt is fetched ahead of time",
+      "ok": true,
+      "detail": {
+        "nextNow": "Take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+        "texts": [
+          "Good morning, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 06:41.",
+          "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "Take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "Take the ramp on the right toward Kuala Lumpur and Ipoh"
+        ]
+      }
+    },
+    {
+      "name": "a prompt heard before plays from the phone without asking Google again",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "Google’s voice refused: the phone’s voice says it",
+      "ok": true,
+      "detail": [
+        "Check the phone voice takes over."
+      ]
+    },
+    {
+      "name": "and a notice says what to turn on",
+      "ok": true,
+      "detail": "Google’s voice needs the Cloud Text-to-Speech API enabled for the Google key’s project. The phone’s voice speaks instead."
+    },
+    {
+      "name": "after that, the phone speaks at once",
+      "ok": true
+    },
+    {
+      "name": "no page errors with Google’s voice",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "Gemini voices: their own rows, the women’s voices with Sulafat (warm) first, and a key field kept hidden",
+      "ok": true,
+      "detail": {
+        "rows": [
+          false,
+          false,
+          true
+        ],
+        "voices": [
+          "Best for directions: Sulafat (warm)",
+          "Sulafat (warm)",
+          "Erinome (clear)",
+          "Despina (smooth)",
+          "Vindemiatrix (gentle)",
+          "Achernar (soft)",
+          "Callirrhoe (easy-going)",
+          "Aoede (breezy)",
+          "Kore (firm)",
+          "Autonoe (bright)",
+          "Zephyr (bright)",
+          "Leda (youthful)",
+          "Laomedeia (upbeat)",
+          "Gacrux (mature)",
+          "Pulcherrima (forward)"
+        ],
+        "keyType": "password",
+        "note": "Paste a Gemini API key below to use these voices; the phone’s voice speaks until then.",
+        "hint": "Google’s newest voices (Gemini 3.8 TTS), asked to speak calmly and clearly like a friendly passenger giving directions, much like the new Google Maps guidance, in the language you choose. It is not the Google Maps voice itself, which Google keeps for its own app. Get a key at aistudio.google.com (Get API key); it stays on this phone. Each prompt is fetched once and kept on the phone, and prompts heard before cost nothing: at Google’s paid rates an hour of driving comes to a few US cents. Without internet, or when Gemini is slow, the phone’s voice speaks instead."
+      }
+    },
+    {
+      "name": "without a key it says to paste one; its \"i\" says where to get one and that it is not the Maps voice itself",
+      "ok": true,
+      "detail": {
+        "rows": [
+          false,
+          false,
+          true
+        ],
+        "voices": [
+          "Best for directions: Sulafat (warm)",
+          "Sulafat (warm)",
+          "Erinome (clear)",
+          "Despina (smooth)",
+          "Vindemiatrix (gentle)",
+          "Achernar (soft)",
+          "Callirrhoe (easy-going)",
+          "Aoede (breezy)",
+          "Kore (firm)",
+          "Autonoe (bright)",
+          "Zephyr (bright)",
+          "Leda (youthful)",
+          "Laomedeia (upbeat)",
+          "Gacrux (mature)",
+          "Pulcherrima (forward)"
+        ],
+        "keyType": "password",
+        "note": "Paste a Gemini API key below to use these voices; the phone’s voice speaks until then.",
+        "hint": "Google’s newest voices (Gemini 3.8 TTS), asked to speak calmly and clearly like a friendly passenger giving directions, much like the new Google Maps guidance, in the language you choose. It is not the Google Maps voice itself, which Google keeps for its own app. Get a key at aistudio.google.com (Get API key); it stays on this phone. Each prompt is fetched once and kept on the phone, and prompts heard before cost nothing: at Google’s paid rates an hour of driving comes to a few US cents. Without internet, or when Gemini is slow, the phone’s voice speaks instead."
+      }
+    },
+    {
+      "name": "a man’s voice: Charon (informative) first",
+      "ok": true,
+      "detail": [
+        "Best for directions: Charon (informative)",
+        "Charon (informative)",
+        "Iapetus (clear)"
+      ]
+    },
+    {
+      "name": "Test voice asks Gemini 3.8 Flash-Lite TTS with the key typed (in a header), the voice and the style note, and says which voice spoke",
+      "ok": true,
+      "detail": {
+        "note": "Gemini voice: Sulafat (warm).",
+        "calls": [
+          {
+            "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+            "key": "gem-key",
+            "text": "Good morning, sir. In 300 metres, keep left for the exit to Kuala Lumpur.",
+            "style": "calm, warm and clear, like a friendly passenger giving directions",
+            "voice": "Sulafat"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no page errors (Gemini settings)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "with the Gemini voice, the greeting and first instruction come from Gemini, in Sulafat’s voice",
+      "ok": true,
+      "detail": [
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "Good morning, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 06:41.",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        },
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        },
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "Take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        },
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "Take the ramp on the right toward Kuala Lumpur and Ipoh",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        },
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "Speed camera just ahead, sir. Please slow down to 90.",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        },
+        {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+          "key": "gem-key",
+          "text": "Check the phone voice takes over.",
+          "style": "calm, warm and clear, like a friendly passenger giving directions",
+          "voice": "Sulafat"
+        }
+      ]
+    },
+    {
+      "name": "and the phone’s voice stays quiet",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "a prompt heard before plays from the phone without asking Gemini again",
+      "ok": true,
+      "detail": [
+        "Good morning, sir. Heading to Sungai Buloh (demo): about 6 minutes, arriving around 06:41.",
+        "In 2.6 kilometres, take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+        "Take the right fork toward Kuala Lumpur and Lebuhraya Demo",
+        "Take the ramp on the right toward Kuala Lumpur and Ipoh"
+      ]
+    },
+    {
+      "name": "the Gemini key refused: the phone’s voice says it, and a notice says so",
+      "ok": true,
+      "detail": {
+        "toast": "The Gemini key was not accepted (create one at aistudio.google.com). The phone’s voice speaks instead.",
+        "spoken": [
+          "Check the phone voice takes over."
+        ]
+      }
+    },
+    {
+      "name": "no page errors with the Gemini voice",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+PASS a Places chip leads the chips under the search bar
+PASS the tab has Discover (open) and Saved
+PASS Discover offers Attractions, Hotels, Foods, Resorts, Theme parks and Shopping malls
+PASS Foods are fetched when tapped: OpenStreetMap asked for eateries around the map centre
+PASS the same eatery from OpenStreetMap and Wikivoyage is one card, a traveller pick, with its Instagram and TikTok
+PASS a photo where the source has one
+PASS chain fast food is left out; the night market from Wikivoyage is in
+PASS the places are on the map, with their photos
+PASS the markers are in view between the search bar and the list
+PASS it says where it looked and when
+PASS Attractions: the towers once (OpenStreetMap, Wikivoyage and Wikipedia together), the district left out
+PASS photos from Wikidata for places with an item and no photo
+PASS landmarks from Wikipedia too (KL Tower)
+PASS the place page shows the photo with its credit from Commons
+PASS the words about it, and where they are from
+PASS the source links: OpenStreetMap, Wikipedia, Wikidata, Wikivoyage and the website
+PASS Look it up on TikTok, Instagram, Facebook and Google Maps
+PASS its opening hours and details
+PASS an attraction has Tickets & tours: Klook, GetYourGuide, Viator, Trip.com and Tripadvisor at that place, opening outside the app
+PASS without a Tripadvisor key nothing is asked of it
+PASS Save to lists Favourites and Want to go
+PASS saved to Want to go and to a new group made there
+PASS your note and link show on the place page
+PASS back goes to Discover, the places still on the map
+PASS Refresh asks the sources again
+PASS Wikipedia down: malls from the other sources, and a note saying so
+PASS Saved lists the groups with how many places each has
+PASS a group lists its places with their photo and your note
+PASS Show on map puts the group on the map
+PASS Move to puts it in another group (here Favourites)
+PASS Rename
+PASS Delete group asks once, then deletes it
+PASS New group from the Saved tab
+PASS groups, places, notes and photos are kept after a reload
+PASS in Malay: Tempat, Tarikan, Hotel, Makanan, Resort, Taman tema, Pusat beli-belah
+PASS the app names itself to the Wikimedia APIs (Api-User-Agent)
+PASS no page errors
+PASS Hotels asks OpenStreetMap for places to stay, and Tripadvisor for its nearest hotels
+PASS the same hotel from OpenStreetMap and Tripadvisor is one card: its stars, its Tripadvisor bubbles and reviews
+PASS a hotel Tripadvisor lists and OpenStreetMap does not is added; a guest house from OpenStreetMap is in
+PASS the better reviewed, higher class hotel comes first
+PASS the hotel page shows the rating with its rank, linked to its Tripadvisor page
+PASS Book a stay: Booking.com, Agoda, Expedia, Trip.com and Tripadvisor at that hotel
+PASS Tripadvisor is among the sources
+PASS a food place has no booking row, and Foods spend no Tripadvisor calls
+PASS a key Tripadvisor does not accept: the other sources still answer, and the note says why
+PASS no page errors with Tripadvisor
+
+47/47 passed

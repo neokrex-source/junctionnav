@@ -1,0 +1,8 @@
+[33m[plugin vite:reporter] 
+(!) /home/runner/work/junctionnav/junctionnav/src/native/appMode.ts is dynamically imported by /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts, /home/runner/work/junctionnav/junctionnav/src/main.ts but also statically imported by /home/runner/work/junctionnav/junctionnav/src/ui/settingsDialog.ts, dynamic import will not move module into another chunk.
+[39m
+[33m
+(!) Some chunks are larger than 1500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m

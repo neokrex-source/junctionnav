@@ -1,0 +1,19 @@
+PASS a shared short link of a named place opens its card at the coordinates Google Maps found
+PASS with its address under the name; the link followed, then Google Maps asked once, with 30 s for it
+PASS while it waits: "Asking Google Maps where the place is…", put away once the place is found
+PASS the search box shows the place
+PASS the same link straight after is not opened twice
+PASS a geo: link opens its point
+PASS a Google Maps link tapped in another app opens its place
+PASS the sign-in link is still the sign-in link (no place opened)
+PASS no page errors (shared)
+PASS a link pasted into search says "Asking Google Maps where the place is…" while it looks
+PASS then lists the place
+PASS typing something else meanwhile is not overwritten by the link’s result
+PASS no page errors (search box)
+PASS on the web a short link says it opens in the Android app
+PASS no page errors (web)
+PASS while navigating, a shared place offers Add as stop and Go here instead
+PASS no page errors (navigating)
+
+17/17 passed

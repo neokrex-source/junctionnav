@@ -1,0 +1,272 @@
+{
+  "ref": "quality/validation",
+  "sha": "92cfe54",
+  "run": "52895243301",
+  "when": "2026-12-31T03:46:54.292Z",
+  "unit": {
+    "tsc": "success",
+    "vitest": "success",
+    "build": "success",
+    "tests": {
+      "passed": 710,
+      "failed": 0,
+      "skipped": 13,
+      "files": 258
+    },
+    "failedTests": [],
+    "tscErrors": []
+  },
+  "checks": [
+    {
+      "name": "alert",
+      "status": "pass",
+      "ok": 38,
+      "failed": 0,
+      "exit": 0,
+      "secs": 79,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "alerts-tap",
+      "status": "pass",
+      "ok": 47,
+      "failed": 0,
+      "exit": 0,
+      "secs": 50,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "align",
+      "status": "pass",
+      "ok": 13,
+      "failed": 0,
+      "exit": 0,
+      "secs": 36,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "drivecam",
+      "status": "pass",
+      "ok": 41,
+      "failed": 0,
+      "exit": 0,
+      "secs": 86,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "eta",
+      "status": "pass",
+      "ok": 19,
+      "failed": 0,
+      "exit": 0,
+      "secs": 40,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "jv-lanes",
+      "status": "pass",
+      "ok": 16,
+      "failed": 0,
+      "exit": 0,
+      "secs": 53,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "jv-splits",
+      "status": "pass",
+      "ok": 16,
+      "failed": 0,
+      "exit": 0,
+      "secs": 24,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "lang",
+      "status": "pass",
+      "ok": 51,
+      "failed": 0,
+      "exit": 0,
+      "secs": 64,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "local-mode",
+      "status": "pass",
+      "ok": 15,
+      "failed": 0,
+      "exit": 0,
+      "secs": 22,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "myplaces",
+      "status": "pass",
+      "ok": 50,
+      "failed": 0,
+      "exit": 0,
+      "secs": 38,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "offline-auto",
+      "status": "pass",
+      "ok": 19,
+      "failed": 0,
+      "exit": 0,
+      "secs": 58,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "offline-countries",
+      "status": "pass",
+      "ok": 14,
+      "failed": 0,
+      "exit": 0,
+      "secs": 10,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "pins",
+      "status": "pass",
+      "ok": 24,
+      "failed": 0,
+      "exit": 0,
+      "secs": 19,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "places",
+      "status": "pass",
+      "ok": 31,
+      "failed": 0,
+      "exit": 0,
+      "secs": 25,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "places-tab",
+      "status": "pass",
+      "ok": 47,
+      "failed": 0,
+      "exit": 0,
+      "secs": 20,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "rest",
+      "status": "pass",
+      "ok": 24,
+      "failed": 0,
+      "exit": 0,
+      "secs": 30,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "rest-guide",
+      "status": "pass",
+      "ok": 20,
+      "failed": 0,
+      "exit": 0,
+      "secs": 157,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "routebar",
+      "status": "pass",
+      "ok": 31,
+      "failed": 0,
+      "exit": 0,
+      "secs": 152,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "share",
+      "status": "pass",
+      "ok": 17,
+      "failed": 0,
+      "exit": 0,
+      "secs": 25,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "speed",
+      "status": "pass",
+      "ok": 44,
+      "failed": 0,
+      "exit": 0,
+      "secs": 191,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "tomtom",
+      "status": "pass",
+      "ok": 29,
+      "failed": 0,
+      "exit": 0,
+      "secs": 93,
+      "fails": [],
+      "dir": "check-results-0"
+    },
+    {
+      "name": "tomtom-map",
+      "status": "pass",
+      "ok": 22,
+      "failed": 0,
+      "exit": 0,
+      "secs": 49,
+      "fails": [],
+      "dir": "check-results-1"
+    },
+    {
+      "name": "traffic",
+      "status": "pass",
+      "ok": 55,
+      "failed": 0,
+      "exit": 0,
+      "secs": 51,
+      "fails": [],
+      "dir": "check-results-2"
+    },
+    {
+      "name": "voice",
+      "status": "pass",
+      "ok": 8,
+      "failed": 0,
+      "exit": 0,
+      "secs": 6,
+      "fails": [],
+      "dir": "check-results-3"
+    },
+    {
+      "name": "voice-style",
+      "status": "pass",
+      "ok": 43,
+      "failed": 0,
+      "exit": 0,
+      "secs": 65,
+      "fails": [],
+      "dir": "check-results-0"
+    }
+  ],
+  "ok": true
+}
