@@ -160,6 +160,25 @@ describe('driving through a tunnel', () => {
     expect(Math.abs(p.s - realS)).toBeLessThan(3);
   });
 
+  it('jumps to the real position when GPS returns far ahead of an estimate that fell behind', () => {
+    const { r, eng, t } = setup();
+    let time = 1e6;
+    // In slowly (8 m/s), so the estimate moves at 8 m/s while the car speeds up inside.
+    for (let s = t.fromS - 60; s <= t.fromS + 20; s += 8, time += 1000) {
+      eng.update({ lngLat: r.line.pointAt(s), accuracy: 4, heading: r.line.bearingAt(s), speed: 8, time });
+    }
+    for (let k = 1; k <= 10; k++) eng.update(eng.deadReckon(time + k * 1000)!);
+    const estimate = eng.progress!.s;
+    expect(estimate).toBeLessThan(t.toS - 200);
+    // GPS back just past the exit, far ahead of the estimate.
+    const realS = t.toS + 40;
+    expect(realS - estimate).toBeGreaterThan(Math.max(250, 22 * 15));
+    const p = eng.update({ lngLat: r.line.pointAt(realS), accuracy: 5, heading: r.line.bearingAt(realS), speed: 22, time: time + 11_000 })!;
+    expect(p.dr).toBe(false);
+    expect(p.onRoute).toBe(true);
+    expect(Math.abs(p.s - realS)).toBeLessThan(3);
+  });
+
   it('ignores wild network fixes inside the tunnel instead of going off route', () => {
     const { r, eng, t } = setup();
     let time = 1e6;
