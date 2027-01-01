@@ -632,6 +632,13 @@ main, which builds and publishes the installer. When the app's page closes or ad
 the report keeps what the phone looked like then (`info.diag`: whether the emulator was still connected, whether
 the app was running, and the crash, memory and WebView lines of the Android log).
 
+**main is protected.** A ruleset lets changes into main only through a pull request whose head commit passed
+Validate's `report` and Android's `apk` checks; main cannot be force-pushed or deleted. Work branches must start
+with `quality/`, `fix/` or `feature/`, since only those run the checks. Both workflows run on every push, and their
+first job (`scripts/ci/changed.sh`) decides whether there is anything to check: on a work branch it compares the
+whole branch with main, so a branch that changes only docs skips the checks (GitHub counts a skipped check as
+passed) and can still merge.
+
 ## Known limits and next steps
 
 - **Traffic news is headlines only.** It is as good as the outlets' reporting and an hour or so behind live data; roads are matched by name, so a story naming a road but about the other direction is still flagged. Live traffic needs a TomTom key.
