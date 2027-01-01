@@ -8,18 +8,8 @@ name: Validate
 on:
   workflow_dispatch:
   push:
+    # Every push: the 'changes' job below decides whether there is anything to check.
     branches: [main, 'quality/**', 'fix/**', 'feature/**']
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'public/**'
-      - 'scripts/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
-      - 'vite*.ts'
-      - '.github/workflows/validate.yml'
 
 permissions:
   contents: write
@@ -29,7 +19,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Is there anything to check? main requires this workflow's report check, and a skipped job counts as passed,
+  # so a push that changes none of these paths (only docs, say) skips the rest. See scripts/ci/changed.sh.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: c
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          bash scripts/ci/changed.sh '^(src/|tests/|public/|scripts/|index\.html$|package(-lock)?\.json$|tsconfig\.json$|vite[^/]*\.ts$|\.github/workflows/validate\.yml$)'
+
   unit:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -85,6 +92,8 @@ jobs:
         run: exit 1
 
   browser:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -137,8 +146,9 @@ jobs:
           retention-days: 14
 
   report:
-    needs: [unit, browser]
-    if: always()
+    needs: [changes, unit, browser]
+    # Skipped (passed) only when there was nothing to check; if 'changes' itself failed, this runs and fails.
+    if: ${{ always() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
