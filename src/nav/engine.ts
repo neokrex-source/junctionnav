@@ -248,7 +248,12 @@ export class NavEngine {
     // to the last real position so the first GPS fix after the tunnel can pull it back.
     const recovering = !fix.dr && this.estimating;
     const lo = recovering ? Math.max(0, (this.real?.s ?? this.lastS) - 60) : Math.max(0, this.lastS - 40);
-    let proj = line.project(fix.lngLat, lo, this.lastS + ahead);
+    // ...and forward past the tunnel's exit: the estimate moves at the speed the car went in at, so
+    // after going in slowly and speeding up inside, GPS comes back far ahead of it, and a good fix
+    // there must count at once rather than wait for the estimate to reach the exit.
+    const span = recovering && this.real ? this.tunnelNear(this.real.s, 60, 0) : undefined;
+    const hi = Math.max(this.lastS + ahead, span ? span.toS + ahead : 0);
+    let proj = line.project(fix.lngLat, lo, hi);
     const threshold = Math.max(35, Math.min(80, fix.accuracy * 1.5));
     // In a tunnel a poor or far-off GPS fix is worse than an estimate.
     if (!fix.dr && this.tunnelNear(this.lastS) && (fix.accuracy > 40 || proj.dist > threshold)) {
